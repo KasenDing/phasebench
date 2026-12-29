@@ -1,0 +1,36 @@
+schema_version: "1.0"
+experiment_id: thermo_baoab_equipartition
+domain: thermo
+solver: thermo.langevin_baoab_1d
+seed: 42
+
+physics:
+  potential_type: harmonic
+  mass: 1.0
+  kBT: 1.0
+  gamma: 1.0
+  k_spring: 1.0
+
+compute_profiles:
+  web_preview:
+    n_trajectories: 2000
+    n_therm: 200
+    n_steps: 300
+    dt: 0.05
+    sample_every: 5
+  paper_grade:
+    n_trajectories: 20000
+    n_therm: 500
+    n_steps: 1000
+    dt: 0.02
+    sample_every: 10
+
+audit_thresholds:
+  max_kinetic_equipartition_error: 0.05
+  max_potential_equipartition_error: 0.05
+
+observables:
+  - name: thermo.kinetic_temperature
+    params:
+      n_bootstrap: 200
+      bootstrap_seed: 7

@@ -46,6 +46,10 @@ from phasebench.domains.thermo.jarzynski_1d import (
     FreeEnergyObservable,
     LangevinJarzynski1DSolver,
 )
+from phasebench.domains.thermo.langevin_baoab import (
+    KineticTemperatureObservable,
+    LangevinBAOABSolver,
+)
 
 
 def _repo_root() -> Path:
@@ -62,6 +66,7 @@ def _default_solvers() -> dict[str, Solver]:
         XY2DSolver(),
         LangevinJarzynski1DSolver(),
         CrooksBARSolver(),
+        LangevinBAOABSolver(),
     ]
     return {solver.name: solver for solver in solvers}
 
@@ -77,6 +82,7 @@ def _default_observables() -> dict[str, Observable]:
         HelicityModulusObservable(),
         FreeEnergyObservable(),
         CrooksFreeEnergyObservable(),
+        KineticTemperatureObservable(),
     ]
     return {obs.name: obs for obs in obs_list}
 
