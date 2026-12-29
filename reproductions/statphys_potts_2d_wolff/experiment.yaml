@@ -1,0 +1,47 @@
+schema_version: "1.0"
+experiment_id: statphys_potts_2d_wolff
+domain: statphys
+solver: statphys.potts_2d_wolff
+seed: 42
+
+physics:
+  q: 3
+  J: 1.0
+  kB: 1.0
+  temperature: 0.994973
+
+compute_profiles:
+  web_preview:
+    L: 16
+    n_therm: 250
+    n_clusters: 800
+    sample_every: 2
+    init_mode: aligned
+  paper_grade:
+    L: 48
+    n_therm: 1500
+    n_clusters: 4000
+    sample_every: 4
+    init_mode: aligned
+
+audit_thresholds:
+  max_thermalization_drift: 0.15
+
+observables:
+  - name: statphys.potts_order_parameter
+    params:
+      n_bootstrap: 200
+      bootstrap_seed: 7
+  - name: statphys.potts_specific_heat
+    params:
+      n_bootstrap: 200
+      bootstrap_seed: 7
+  - name: statphys.binder_cumulant
+    params:
+      n_bootstrap: 200
+      bootstrap_seed: 7
+
+sweep:
+  physics.temperature: [0.75, 0.88, 0.95, 0.994973, 1.05, 1.15, 1.35]
+
+figures: []
