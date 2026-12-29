@@ -693,11 +693,127 @@ class BAOABEquipartitionRecipe:
         )
 
 
+class Ising2DBinderCrossingRecipe:
+    """Renders multi-size L Binder cumulant U4(T) finite-size scaling curves with Tc crossing."""
+
+    name = "ising_2d_binder_crossing"
+    supported_domains = ("statphys",)
+
+    def render(
+        self,
+        runs: Sequence[RunArtifact],
+        style: JournalStyle,
+        out_dir: Path,
+        options: dict[str, Any] | None = None,
+    ) -> FigureArtifact:
+        if not runs:
+            raise ValueError("Ising2DBinderCrossingRecipe requires at least one RunArtifact")
+        opts = options or {}
+        resolved = apply_journal_style(style)
+
+        tc = 2.0 / np.log(1.0 + np.sqrt(2.0))
+        u4_crit = 0.6107
+
+        grouped: dict[int, list[tuple[float, float, float]]] = {}
+        all_temps: list[float] = []
+        for run in runs:
+            data = np.load(run.data_h5_path)
+            coupling_j = max(float(data["J"]), 1e-12)
+            t_norm = float(data["temperature"]) / coupling_j
+            lattice_size = int(np.asarray(data["final_spins"]).shape[0])
+
+            obs = run.observables.get("statphys.binder_cumulant")
+            if obs is not None and isinstance(obs.value, (int, float)):
+                u4_val = float(obs.value)
+                err_val = float(obs.stderr or 0.0)
+            else:
+                mags = np.asarray(data["magnetizations"], dtype=np.float64)
+                m2 = float(np.mean(mags ** 2))
+                u4_val = 0.0 if m2 <= 0.0 else float(1.0 - np.mean(mags ** 4) / (3.0 * m2 * m2))
+                err_val = 0.0
+
+            grouped.setdefault(lattice_size, []).append((t_norm, u4_val, err_val))
+            all_temps.append(t_norm)
+
+        series_colors = (
+            resolved.palette[0],
+            resolved.palette[1],
+            resolved.palette[4],
+            resolved.palette[5],
+            resolved.palette[3],
+        )
+        markers = ("o", "s", "^", "D", "v")
+
+        w_in = mm_to_inches(resolved.width_mm)
+        h_in = w_in * 0.68
+        fig, ax = plt.subplots(figsize=(w_in, h_in), dpi=300)
+
+        ax.axhline(0.0, color="#CBD5E1", lw=0.6, zorder=0)
+        ax.axhline(2.0 / 3.0, color="#CBD5E1", lw=0.6, ls="--", zorder=0)
+        ax.axvline(
+            tc,
+            color=resolved.palette[2],
+            lw=0.95,
+            ls="--",
+            label=rf"$T_c = {tc:.3f}$",
+            zorder=1,
+        )
+        ax.axhline(
+            u4_crit,
+            color=resolved.palette[3],
+            lw=0.8,
+            ls=":",
+            label=rf"$U_4^* = {u4_crit:.3f}$",
+            zorder=1,
+        )
+
+        for idx, lattice_size in enumerate(sorted(grouped)):
+            pts = sorted(grouped[lattice_size], key=lambda item: item[0])
+            ts = np.array([p[0] for p in pts], dtype=np.float64)
+            u4s = np.array([p[1] for p in pts], dtype=np.float64)
+            errs = np.array([p[2] for p in pts], dtype=np.float64)
+            color = series_colors[idx % len(series_colors)]
+            marker = markers[idx % len(markers)]
+
+            if len(pts) >= 2:
+                ax.plot(ts, u4s, color=color, lw=1.15, alpha=0.9, zorder=2)
+            ax.errorbar(
+                ts,
+                u4s,
+                yerr=errs,
+                fmt=marker,
+                color=color,
+                markersize=3.6,
+                capsize=1.8,
+                lw=0.85,
+                label=rf"$L = {lattice_size}$",
+                zorder=3,
+            )
+
+        t_lo = min(1.8, float(min(all_temps)) - 0.12)
+        t_hi = max(2.8, float(max(all_temps)) + 0.12)
+        ax.set_xlabel(r"Temperature $T / J$")
+        ax.set_ylabel(r"Binder cumulant $U_4$")
+        ax.set_xlim(t_lo, t_hi)
+        ax.set_ylim(-0.06, 0.74)
+        n_entries = len(grouped) + 2
+        ax.legend(loc="lower left", ncol=2 if n_entries > 4 else 1, columnspacing=0.9)
+
+        return _save_and_qc(
+            fig,
+            out_dir,
+            stem=str(opts.get("stem", self.name)),
+            runs=runs,
+            export_macros=bool(opts.get("export_tex_macros", True)),
+        )
+
+
 RECIPES: dict[str, FigureRecipe] = {
     Tunneling1DRecipe.name: Tunneling1DRecipe(),
     TDSE2DProbabilityRecipe.name: TDSE2DProbabilityRecipe(),
     LindbladQubitRecipe.name: LindbladQubitRecipe(),
     Ising2DOrderParamRecipe.name: Ising2DOrderParamRecipe(),
+    Ising2DBinderCrossingRecipe.name: Ising2DBinderCrossingRecipe(),
     XY2DHelicityRecipe.name: XY2DHelicityRecipe(),
     JarzynskiWorkRecipe.name: JarzynskiWorkRecipe(),
     CrooksBARRecipe.name: CrooksBARRecipe(),

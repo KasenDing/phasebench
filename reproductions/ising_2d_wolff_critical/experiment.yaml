@@ -40,6 +40,6 @@ sweep:
   physics.temperature: [1.2, 1.8, 2.0, 2.269185, 2.6, 3.2, 5.0]
 
 figures:
-  - recipe: ising_2d_order_parameter
+  - recipe: ising_2d_binder_crossing
     style: nature_single
     export_tex_macros: true
