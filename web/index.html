@@ -1,0 +1,1135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhaseBench — 2D Quantum Wavepacket Probe</title>
+  <style>
+    :root {
+      --navy: #162D4C;
+      --navy-soft: #244068;
+      --teal: #0F766E;
+      --teal-soft: #E6F4F2;
+      --burgundy: #9E2A2B;
+      --burgundy-soft: #F9EBEB;
+      --bg: #FAFBFC;
+      --surface: #FFFFFF;
+      --border: #DCE2E8;
+      --text: #1A2433;
+      --muted: #5A6778;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.45;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    header {
+      border-bottom: 1px solid var(--border);
+      background: var(--surface);
+      padding: 14px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+      color: var(--navy);
+    }
+
+    .brand span {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .badge-row {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 11px;
+      font-family: var(--mono);
+      padding: 3px 8px;
+      border-radius: 3px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--navy);
+    }
+
+    .badge.teal {
+      border-color: #B7DCD8;
+      background: var(--teal-soft);
+      color: var(--teal);
+    }
+
+    main {
+      max-width: 1160px;
+      margin: 22px auto;
+      padding: 0 20px 32px;
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) 320px;
+      gap: 20px;
+      align-items: start;
+    }
+
+    @media (max-width: 900px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .panel {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      box-shadow: 0 1px 2px rgba(22, 45, 76, 0.04);
+    }
+
+    .canvas-card {
+      padding: 16px;
+    }
+
+    .canvas-toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+      flex-wrap: wrap;
+    }
+
+    .preset-group {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      font-family: var(--sans);
+      font-size: 12.5px;
+      font-weight: 500;
+      padding: 6px 11px;
+      border-radius: 4px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      transition: background 0.12s, border-color 0.12s, color 0.12s;
+    }
+
+    button:hover {
+      border-color: var(--navy);
+      color: var(--navy);
+    }
+
+    button.active {
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #FFFFFF;
+    }
+
+    button.primary {
+      background: var(--teal);
+      border-color: var(--teal);
+      color: #FFFFFF;
+    }
+
+    button.primary:hover {
+      background: #0C5E58;
+      border-color: #0C5E58;
+      color: #FFFFFF;
+    }
+
+    button.measure {
+      background: var(--burgundy-soft);
+      border-color: #DFB7B7;
+      color: var(--burgundy);
+    }
+
+    button.measure:hover {
+      background: var(--burgundy);
+      border-color: var(--burgundy);
+      color: #FFFFFF;
+    }
+
+    button.export {
+      width: 100%;
+      background: var(--navy);
+      border-color: var(--navy);
+      color: #FFFFFF;
+      font-weight: 600;
+      padding: 9px 12px;
+    }
+
+    button.export:hover {
+      background: var(--navy-soft);
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 620px;
+      margin: 0 auto;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      background: #FFFFFF;
+      touch-action: none;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    .canvas-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 10px;
+      font-size: 11.5px;
+      color: var(--muted);
+      font-family: var(--mono);
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .phase-legend {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .phase-bar {
+      width: 84px;
+      height: 8px;
+      border-radius: 2px;
+      border: 1px solid var(--border);
+      background: linear-gradient(90deg, #9E2A2B, #B45309, #0F766E, #162D4C, #6D28D9, #9E2A2B);
+    }
+
+    .sidebar {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .section-title {
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--navy);
+      margin: 0 0 8px 0;
+    }
+
+    .metrics {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .metric {
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 7px 9px;
+      background: var(--bg);
+    }
+
+    .metric-label {
+      font-size: 10.5px;
+      color: var(--muted);
+      display: block;
+    }
+
+    .metric-val {
+      font-family: var(--mono);
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--navy);
+    }
+
+    .control-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      margin-bottom: 10px;
+    }
+
+    .control-group:last-child {
+      margin-bottom: 0;
+    }
+
+    .control-head {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text);
+    }
+
+    .control-head code {
+      font-family: var(--mono);
+      color: var(--teal);
+      font-weight: 600;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--teal);
+      cursor: pointer;
+    }
+
+    .btn-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .btn-row-3 {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 6px;
+    }
+
+    .divider {
+      border: 0;
+      border-top: 1px solid var(--border);
+      margin: 0;
+    }
+
+    .status-note {
+      font-size: 11.5px;
+      font-family: var(--mono);
+      color: var(--muted);
+      min-height: 16px;
+    }
+
+    .status-note.ok { color: var(--teal); }
+    .status-note.warn { color: var(--burgundy); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(22, 45, 76, 0.35);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open { display: flex; }
+
+    .modal {
+      width: min(640px, 100%);
+      max-height: 85vh;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(22, 45, 76, 0.18);
+    }
+
+    .modal-header {
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .modal-header h2 {
+      margin: 0;
+      font-size: 14px;
+      color: var(--navy);
+      font-family: var(--mono);
+    }
+
+    .modal-body {
+      padding: 12px 16px;
+      overflow: auto;
+      background: var(--bg);
+    }
+
+    .modal-body pre {
+      margin: 0;
+      font-family: var(--mono);
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text);
+      white-space: pre;
+    }
+
+    .modal-footer {
+      padding: 10px 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      background: var(--surface);
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PhaseBench</h1>
+      <span>2D TDSE Wavepacket Probe · ħ = m = 1</span>
+    </div>
+    <div class="badge-row">
+      <span class="badge">Schema v1.0</span>
+      <span class="badge teal">Staggered Leapfrog · 96×96</span>
+      <span class="badge">Zero-Backend</span>
+    </div>
+  </header>
+
+  <main>
+    <section class="panel canvas-card">
+      <div class="canvas-toolbar">
+        <div class="preset-group" role="group" aria-label="Simulation presets">
+          <button id="preset-double-slit" class="active" data-preset="double_slit">Double-Slit</button>
+          <button id="preset-tunneling" data-preset="tunneling_barrier">Tunneling Barrier</button>
+          <button id="preset-harmonic" data-preset="harmonic_trap">Harmonic Trap</button>
+        </div>
+        <div class="preset-group" role="group" aria-label="Draw mode">
+          <button id="mode-draw" class="active" data-mode="draw">Draw Barrier</button>
+          <button id="mode-erase" data-mode="erase">Erase</button>
+          <button id="btn-clear-v">Clear V</button>
+        </div>
+      </div>
+
+      <div class="canvas-wrap">
+        <canvas id="sim-canvas" width="96" height="96"></canvas>
+      </div>
+
+      <div class="canvas-footer">
+        <span>Drag on canvas to paint potential V(x,y) · Right-click erases</span>
+        <span class="phase-legend">
+          <span>arg(ψ)</span>
+          <span class="phase-bar" aria-hidden="true"></span>
+          <span>−π … +π</span>
+        </span>
+      </div>
+    </section>
+
+    <aside class="panel sidebar">
+      <div>
+        <h2 class="section-title">Live Audit Telemetry</h2>
+        <div class="metrics">
+          <div class="metric">
+            <span class="metric-label">Norm ‖ψ‖²</span>
+            <span class="metric-val" id="m-norm">1.0000</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Time t</span>
+            <span class="metric-val" id="m-time">0.00</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Kinetic Eₖ = kₓ²/2</span>
+            <span class="metric-val" id="m-ek">0.72</span>
+          </div>
+          <div class="metric">
+            <span class="metric-label">Frame Rate</span>
+            <span class="metric-val" id="m-fps">-- fps</span>
+          </div>
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div>
+        <h2 class="section-title">Parameters</h2>
+        <div class="control-group">
+          <div class="control-head">
+            <label for="slider-kx">Initial momentum kₓ</label>
+            <code id="val-kx">1.20</code>
+          </div>
+          <input id="slider-kx" type="range" min="-2.0" max="2.0" step="0.05" value="1.20" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-head">
+            <label for="slider-v0">Barrier height V₀</label>
+            <code id="val-v0">1.50</code>
+          </div>
+          <input id="slider-v0" type="range" min="0.1" max="3.0" step="0.05" value="1.50" />
+        </div>
+
+        <div class="control-group">
+          <div class="control-head">
+            <label for="slider-brush">Brush radius (cells)</label>
+            <code id="val-brush">2</code>
+          </div>
+          <input id="slider-brush" type="range" min="1" max="6" step="1" value="2" />
+        </div>
+      </div>
+
+      <hr class="divider" />
+
+      <div>
+        <h2 class="section-title">Execution</h2>
+        <div class="btn-row" style="margin-bottom: 8px;">
+          <button id="btn-play" class="primary">Pause</button>
+          <button id="btn-reset">Reset</button>
+        </div>
+        <button id="btn-measure" class="measure" style="width: 100%;">Measure (Collapse ψ)</button>
+        <div id="measure-status" class="status-note" style="margin-top: 8px;">No measurement yet.</div>
+      </div>
+
+      <hr class="divider" />
+
+      <div>
+        <h2 class="section-title">Schema Export</h2>
+        <button id="btn-export" class="export">Export experiment.yaml</button>
+        <div id="export-status" class="status-note" style="margin-top: 8px;">
+          Exports v1.0 spec with web_preview &amp; paper_grade profiles.
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <div class="modal-backdrop" id="yaml-modal" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <div class="modal-header">
+        <h2 id="modal-title">experiment.yaml (schema_version: "1.0")</h2>
+        <button id="btn-close-modal">Close</button>
+      </div>
+      <div class="modal-body">
+        <pre id="yaml-preview"></pre>
+      </div>
+      <div class="modal-footer">
+        <button id="btn-copy-yaml">Copy YAML</button>
+        <button id="btn-download-yaml" class="primary">Download .yaml</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      "use strict";
+
+      // Grid configuration (ħ = m = dx = 1)
+      const N = 96;
+      const SIZE = N * N;
+      const DX = 1.0;
+      const INV_2DX2 = 0.5 / (DX * DX);
+      const ABSORB_WIDTH = 9;
+      const SUBSTEPS_PER_FRAME = 4;
+
+      // Simulation state (Visscher staggered-time leapfrog)
+      let psiR = new Float64Array(SIZE);      // R^{n + 1/2}
+      let psiRPrev = new Float64Array(SIZE);  // R^{n - 1/2}
+      let psiI = new Float64Array(SIZE);      // I^{n}
+      let V = new Float64Array(SIZE);         // Potential energy grid
+      let damp = new Float64Array(SIZE);      // Absorbing boundary mask (CAP proxy)
+      let probCache = new Float64Array(SIZE); // |psi|^2 cache for display & collapse
+
+      let simTime = 0.0;
+      let dt = 0.22;
+      let running = true;
+      let currentPreset = "double_slit";
+      let drawMode = "draw";
+      let kx = 1.20;
+      let v0 = 1.50;
+      let brushRadius = 2;
+      let lastMeasure = null; // { x, y, age }
+
+      // Rendering buffers
+      const canvas = document.getElementById("sim-canvas");
+      const ctx = canvas.getContext("2d", { alpha: false });
+      const offscreen = document.createElement("canvas");
+      offscreen.width = N;
+      offscreen.height = N;
+      const offCtx = offscreen.getContext("2d", { alpha: false });
+      const imgData = offCtx.createImageData(N, N);
+      const pixels = imgData.data;
+
+      // UI references
+      const mNorm = document.getElementById("m-norm");
+      const mTime = document.getElementById("m-time");
+      const mEk = document.getElementById("m-ek");
+      const mFps = document.getElementById("m-fps");
+      const sliderKx = document.getElementById("slider-kx");
+      const sliderV0 = document.getElementById("slider-v0");
+      const sliderBrush = document.getElementById("slider-brush");
+      const valKx = document.getElementById("val-kx");
+      const valV0 = document.getElementById("val-v0");
+      const valBrush = document.getElementById("val-brush");
+      const btnPlay = document.getElementById("btn-play");
+      const btnReset = document.getElementById("btn-reset");
+      const btnMeasure = document.getElementById("btn-measure");
+      const btnClearV = document.getElementById("btn-clear-v");
+      const btnExport = document.getElementById("btn-export");
+      const measureStatus = document.getElementById("measure-status");
+      const exportStatus = document.getElementById("export-status");
+      const yamlModal = document.getElementById("yaml-modal");
+      const yamlPreview = document.getElementById("yaml-preview");
+      const btnCloseModal = document.getElementById("btn-close-modal");
+      const btnCopyYaml = document.getElementById("btn-copy-yaml");
+      const btnDownloadYaml = document.getElementById("btn-download-yaml");
+
+      // Precompute smooth quadratic absorbing boundary mask
+      function initAbsorber() {
+        for (let y = 0; y < N; y++) {
+          const dyEdge = Math.min(y, N - 1 - y);
+          for (let x = 0; x < N; x++) {
+            const dxEdge = Math.min(x, N - 1 - x);
+            const d = Math.min(dxEdge, dyEdge);
+            if (d >= ABSORB_WIDTH) {
+              damp[y * N + x] = 1.0;
+            } else {
+              const s = (ABSORB_WIDTH - d) / ABSORB_WIDTH;
+              damp[y * N + x] = Math.exp(-0.045 * s * s);
+            }
+          }
+        }
+      }
+
+      // Compute safe symplectic timestep for Visscher leapfrog
+      function updateTimeStep() {
+        let vMax = 0.0;
+        for (let i = 0; i < SIZE; i++) {
+          if (V[i] > vMax) vMax = V[i];
+        }
+        const hNorm = 4.0 / (DX * DX) + Math.max(vMax, 0.0);
+        dt = Math.min(0.24, 1.45 / hNorm);
+      }
+
+      // Action of discrete Hamiltonian H on field arr at cell (x, y)
+      function applyHAt(arr, x, y, idx) {
+        const c = arr[idx];
+        const l = x > 0 ? arr[idx - 1] : 0.0;
+        const r = x < N - 1 ? arr[idx + 1] : 0.0;
+        const u = y > 0 ? arr[idx - N] : 0.0;
+        const d = y < N - 1 ? arr[idx + N] : 0.0;
+        const lap = (l + r + u + d - 4.0 * c);
+        return -INV_2DX2 * lap + V[idx] * c;
+      }
+
+      // Initialize normalized 2D Gaussian wavepacket and stagger R by +dt/2
+      function initWavepacket(x0, y0, sigma, pX, pY) {
+        let normSq = 0.0;
+        const inv2s2 = 1.0 / (2.0 * sigma * sigma);
+        for (let y = 0; y < N; y++) {
+          const dy = y - y0;
+          for (let x = 0; x < N; x++) {
+            const dx = x - x0;
+            const idx = y * N + x;
+            const env = Math.exp(-(dx * dx + dy * dy) * inv2s2);
+            const phase = pX * dx + pY * dy;
+            const re = env * Math.cos(phase);
+            const im = env * Math.sin(phase);
+            psiR[idx] = re;
+            psiI[idx] = im;
+            normSq += re * re + im * im;
+          }
+        }
+        const invNorm = 1.0 / Math.sqrt(normSq || 1.0);
+        for (let i = 0; i < SIZE; i++) {
+          psiR[i] *= invNorm;
+          psiI[i] *= invNorm;
+        }
+        // Leapfrog half-step initialization: R^{+1/2} = R^0 + (dt/2) H I^0
+        const r0 = new Float64Array(psiR);
+        updateTimeStep();
+        for (let y = 0; y < N; y++) {
+          for (let x = 0; x < N; x++) {
+            const idx = y * N + x;
+            const hi = applyHAt(psiI, x, y, idx);
+            psiR[idx] = r0[idx] + 0.5 * dt * hi;
+            psiRPrev[idx] = r0[idx] - 0.5 * dt * hi;
+          }
+        }
+      }
+
+      // Build preset potential and wavepacket
+      function loadPreset(preset, preserveV = false) {
+        currentPreset = preset;
+        simTime = 0.0;
+        lastMeasure = null;
+        measureStatus.textContent = "No measurement yet.";
+        measureStatus.className = "status-note";
+
+        if (!preserveV) {
+          V.fill(0.0);
+          if (preset === "double_slit") {
+            const wallX = Math.round(N * 0.48);
+            const wallHalfThick = 1;
+            const slitSep = 11;
+            const slitHalfW = 2;
+            const cy = Math.round(N * 0.5);
+            for (let y = 0; y < N; y++) {
+              const inSlit1 = Math.abs(y - (cy - slitSep)) <= slitHalfW;
+              const inSlit2 = Math.abs(y - (cy + slitSep)) <= slitHalfW;
+              if (inSlit1 || inSlit2) continue;
+              for (let x = wallX - wallHalfThick; x <= wallX + wallHalfThick; x++) {
+                V[y * N + x] = v0;
+              }
+            }
+          } else if (preset === "tunneling_barrier") {
+            const xStart = Math.round(N * 0.47);
+            const xEnd = Math.round(N * 0.52);
+            for (let y = 0; y < N; y++) {
+              for (let x = xStart; x <= xEnd; x++) {
+                V[y * N + x] = v0;
+              }
+            }
+          } else if (preset === "harmonic_trap") {
+            const cx = N * 0.5;
+            const cy = N * 0.5;
+            const omega = 0.065;
+            const k = 0.5 * omega * omega;
+            for (let y = 0; y < N; y++) {
+              const dy = y - cy;
+              for (let x = 0; x < N; x++) {
+                const dx = x - cx;
+                V[y * N + x] = Math.min(3.5, k * (dx * dx + dy * dy));
+              }
+            }
+          }
+        }
+
+        if (preset === "harmonic_trap") {
+          initWavepacket(N * 0.34, N * 0.5, 5.2, 0.0, 0.55);
+        } else {
+          initWavepacket(N * 0.25, N * 0.5, 6.2, kx, 0.0);
+        }
+        updateTimeStep();
+      }
+
+      // Single Visscher leapfrog step with optional border absorption
+      function stepSolver() {
+        const useDamp = currentPreset !== "harmonic_trap";
+        for (let y = 0; y < N; y++) {
+          for (let x = 0; x < N; x++) {
+            const idx = y * N + x;
+            const rCur = psiR[idx];
+            psiRPrev[idx] = rCur;
+            psiR[idx] = rCur + dt * applyHAt(psiI, x, y, idx);
+          }
+        }
+        for (let y = 0; y < N; y++) {
+          for (let x = 0; x < N; x++) {
+            const idx = y * N + x;
+            psiI[idx] -= dt * applyHAt(psiR, x, y, idx);
+            if (useDamp) {
+              const g = damp[idx];
+              if (g < 1.0) {
+                psiR[idx] *= g;
+                psiRPrev[idx] *= g;
+                psiI[idx] *= g;
+              }
+            }
+          }
+        }
+        simTime += dt;
+      }
+
+      // Convert phase angle [-pi, pi] to restrained academic RGB color
+      function phaseToRGB(angle) {
+        // Hue 0..1 shifted so 0 aligns near Muted Teal / Navy tones
+        let h = (angle / (2 * Math.PI) + 0.5) % 1.0;
+        const s = 0.72;
+        const l = 0.43;
+        const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+        const p = 2 * l - q;
+        const hue2rgb = (t) => {
+          if (t < 0) t += 1;
+          if (t > 1) t -= 1;
+          if (t < 1 / 6) return p + (q - p) * 6 * t;
+          if (t < 1 / 2) return q;
+          if (t < 2 / 3) return p + (q - p) * (2 / 3 - t) * 6;
+          return p;
+        };
+        return [
+          Math.round(hue2rgb(h + 1 / 3) * 255),
+          Math.round(hue2rgb(h) * 255),
+          Math.round(hue2rgb(h - 1 / 3) * 255)
+        ];
+      }
+
+      // Render |psi|^2 density (brightness) + arg(psi) phase (hue) + potential V(x,y)
+      function render() {
+        let norm = 0.0;
+        let maxP = 1e-6;
+        for (let i = 0; i < SIZE; i++) {
+          const rMid = 0.5 * (psiR[i] + psiRPrev[i]);
+          const p = Math.max(0.0, psiR[i] * psiRPrev[i] + psiI[i] * psiI[i]);
+          probCache[i] = p;
+          norm += p;
+          if (p > maxP) maxP = p;
+          void rMid;
+        }
+
+        const scaleP = 1.0 / maxP;
+        const bgR = 250, bgG = 251, bgB = 252; // #FAFBFC
+
+        for (let i = 0; i < SIZE; i++) {
+          const pNorm = Math.sqrt(probCache[i] * scaleP); // gamma=0.5 boosts faint tunneling tails
+          const alpha = Math.min(1.0, pNorm * 1.15);
+          const rMid = 0.5 * (psiR[i] + psiRPrev[i]);
+          const angle = Math.atan2(psiI[i], rMid);
+          const [cr, cg, cb] = phaseToRGB(angle);
+
+          let rr = bgR + (cr - bgR) * alpha;
+          let gg = bgG + (cg - bgG) * alpha;
+          let bb = bgB + (cb - bgB) * alpha;
+
+          // Overlay potential barrier V(x,y) in Oxford Navy (#162D4C)
+          const vi = V[i];
+          if (vi > 0.01) {
+            const vAlpha = currentPreset === "harmonic_trap"
+              ? Math.min(0.28, vi * 0.085)
+              : Math.min(0.86, 0.32 + (vi / 3.0) * 0.54);
+            rr = rr * (1 - vAlpha) + 22 * vAlpha;
+            gg = gg * (1 - vAlpha) + 45 * vAlpha;
+            bb = bb * (1 - vAlpha) + 76 * vAlpha;
+          }
+
+          const p4 = i * 4;
+          pixels[p4] = rr;
+          pixels[p4 + 1] = gg;
+          pixels[p4 + 2] = bb;
+          pixels[p4 + 3] = 255;
+        }
+
+        offCtx.putImageData(imgData, 0, 0);
+
+        // Upscale crisp bilinear wavefield to display canvas
+        const dw = canvas.width;
+        const dh = canvas.height;
+        ctx.imageSmoothingEnabled = true;
+        ctx.drawImage(offscreen, 0, 0, dw, dh);
+
+        // Draw subtle absorbing boundary frame for non-confining presets
+        if (currentPreset !== "harmonic_trap") {
+          const padX = (ABSORB_WIDTH / N) * dw;
+          const padY = (ABSORB_WIDTH / N) * dh;
+          ctx.save();
+          ctx.strokeStyle = "rgba(22, 45, 76, 0.22)";
+          ctx.lineWidth = 1;
+          ctx.setLineDash([4, 4]);
+          ctx.strokeRect(padX, padY, dw - 2 * padX, dh - 2 * padY);
+          ctx.restore();
+        }
+
+        // Draw Burgundy collapse crosshair if recently measured
+        if (lastMeasure && lastMeasure.age < 120) {
+          const mx = (lastMeasure.x / N) * dw;
+          const my = (lastMeasure.y / N) * dh;
+          const fade = Math.max(0.2, 1.0 - lastMeasure.age / 120);
+          ctx.save();
+          ctx.strokeStyle = `rgba(158, 42, 43, ${fade.toFixed(2)})`;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.arc(mx, my, 10, 0, 2 * Math.PI);
+          ctx.moveTo(mx - 16, my);
+          ctx.lineTo(mx + 16, my);
+          ctx.moveTo(mx, my - 16);
+          ctx.lineTo(mx, my + 16);
+          ctx.stroke();
+          ctx.restore();
+          lastMeasure.age += 1;
+        }
+
+        mNorm.textContent = norm.toFixed(4);
+        mTime.textContent = simTime.toFixed(2);
+      }
+
+      // Projective measurement: sample (x, y) from |psi|^2 and collapse wavepacket
+      function measureCollapse() {
+        let total = 0.0;
+        for (let i = 0; i < SIZE; i++) total += probCache[i];
+        if (total <= 1e-12) return;
+
+        let target = Math.random() * total;
+        let chosen = 0;
+        let cum = 0.0;
+        for (let i = 0; i < SIZE; i++) {
+          cum += probCache[i];
+          if (cum >= target) {
+            chosen = i;
+            break;
+          }
+        }
+        const mx = chosen % N;
+        const my = Math.floor(chosen / N);
+        initWavepacket(mx, my, 3.0, 0.0, 0.0);
+        lastMeasure = { x: mx, y: my, age: 0 };
+        measureStatus.textContent = `Collapsed at (x=${mx}, y=${my}) · σ=3.0`;
+        measureStatus.className = "status-note warn";
+      }
+
+      // Build 100% schema-valid experiment.yaml matching schemas/experiment.schema.json
+      function buildExperimentYAML() {
+        const solverMap = {
+          double_slit: "quantum.tdse_2d_split_step",
+          tunneling_barrier: "quantum.tdse_2d_split_step",
+          harmonic_trap: "quantum.tdse_2d_split_step"
+        };
+        const expId = `probe_${currentPreset}`.replace(/[^a-z0-9_-]/g, "_").slice(0, 64);
+        const omega = currentPreset === "harmonic_trap" ? 0.065 : 0.0;
+        const barrierWidth = currentPreset === "tunneling_barrier" ? 5 : (currentPreset === "double_slit" ? 3 : 0);
+
+        return [
+          `schema_version: "1.0"`,
+          `experiment_id: ${expId}`,
+          `domain: quantum`,
+          `solver: ${solverMap[currentPreset]}`,
+          `seed: 42`,
+          `physics:`,
+          `  preset: ${currentPreset}`,
+          `  hbar: 1.0`,
+          `  mass: 1.0`,
+          `  domain_length: ${N.toFixed(1)}`,
+          `  wavepacket_x0: ${(currentPreset === "harmonic_trap" ? N * 0.34 : N * 0.25).toFixed(2)}`,
+          `  wavepacket_y0: ${(N * 0.5).toFixed(2)}`,
+          `  wavepacket_sigma: ${currentPreset === "harmonic_trap" ? "5.2" : "6.2"}`,
+          `  momentum_kx: ${kx.toFixed(3)}`,
+          `  momentum_ky: ${currentPreset === "harmonic_trap" ? "0.550" : "0.000"}`,
+          `  barrier_height: ${v0.toFixed(3)}`,
+          `  barrier_width: ${barrierWidth}`,
+          `  harmonic_omega: ${omega.toFixed(3)}`,
+          `  boundary: ${currentPreset === "harmonic_trap" ? "periodic" : "absorbing_cap"}`,
+          `compute_profiles:`,
+          `  web_preview:`,
+          `    grid_size: [${N}, ${N}]`,
+          `    dt: ${dt.toFixed(4)}`,
+          `    steps: 400`,
+          `    integrator: staggered_leapfrog`,
+          `  paper_grade:`,
+          `    grid_size: [512, 512]`,
+          `    dt: 0.02`,
+          `    steps: 4000`,
+          `    integrator: split_step_fft`,
+          `audit_thresholds:`,
+          `  max_norm_drift: 1.0e-6`,
+          `  max_energy_drift: 1.0e-4`,
+          `observables:`,
+          `  - name: probability_norm`,
+          `    params: {}`,
+          `  - name: transmission_probability`,
+          `    params:`,
+          `      x_split: ${(N * 0.55).toFixed(1)}`,
+          `figures:`,
+          `  - recipe: quantum_wavefield_plate`,
+          `    style: aps_prl_single`,
+          `    export_tex_macros: true`,
+          `    options:`,
+          `      show_phase: true`,
+          `      show_potential_contour: true`,
+          ``
+        ].join("\n");
+      }
+
+      // Painting barrier onto V(x,y)
+      let painting = false;
+      let paintValue = v0;
+
+      function paintAtEvent(evt) {
+        const rect = canvas.getBoundingClientRect();
+        const cx = Math.floor(((evt.clientX - rect.left) / rect.width) * N);
+        const cy = Math.floor(((evt.clientY - rect.top) / rect.height) * N);
+        const r2 = brushRadius * brushRadius;
+        for (let dy = -brushRadius; dy <= brushRadius; dy++) {
+          const y = cy + dy;
+          if (y < 0 || y >= N) continue;
+          for (let dx = -brushRadius; dx <= brushRadius; dx++) {
+            const x = cx + dx;
+            if (x < 0 || x >= N) continue;
+            if (dx * dx + dy * dy <= r2) {
+              V[y * N + x] = paintValue;
+            }
+          }
+        }
+        updateTimeStep();
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        painting = true;
+        const isErase = e.button === 2 || drawMode === "erase";
+        paintValue = isErase ? 0.0 : v0;
+        canvas.setPointerCapture(e.pointerId);
+        paintAtEvent(e);
+      });
+
+      canvas.addEventListener("pointermove", (e) => {
+        if (!painting) return;
+        paintAtEvent(e);
+      });
+
+      canvas.addEventListener("pointerup", () => { painting = false; });
+      canvas.addEventListener("pointercancel", () => { painting = false; });
+      canvas.addEventListener("contextmenu", (e) => e.preventDefault());
+
+      // Preset buttons
+      document.querySelectorAll("[data-preset]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-preset]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          loadPreset(btn.dataset.preset, false);
+        });
+      });
+
+      // Draw/erase toggle
+      document.querySelectorAll("[data-mode]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-mode]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          drawMode = btn.dataset.mode;
+        });
+      });
+
+      btnClearV.addEventListener("click", () => {
+        V.fill(0.0);
+        updateTimeStep();
+      });
+
+      // Sliders
+      sliderKx.addEventListener("input", () => {
+        kx = parseFloat(sliderKx.value);
+        valKx.textContent = kx.toFixed(2);
+        mEk.textContent = (0.5 * kx * kx).toFixed(2);
+      });
+      sliderKx.addEventListener("change", () => {
+        if (currentPreset !== "harmonic_trap") {
+          loadPreset(currentPreset, true);
+        }
+      });
+
+      sliderV0.addEventListener("input", () => {
+        const prevV0 = v0;
+        v0 = parseFloat(sliderV0.value);
+        valV0.textContent = v0.toFixed(2);
+        if (currentPreset !== "harmonic_trap" && prevV0 > 0) {
+          const ratio = v0 / prevV0;
+          for (let i = 0; i < SIZE; i++) {
+            if (V[i] > 0.01) V[i] = Math.min(3.5, V[i] * ratio);
+          }
+          updateTimeStep();
+        }
+      });
+
+      sliderBrush.addEventListener("input", () => {
+        brushRadius = parseInt(sliderBrush.value, 10);
+        valBrush.textContent = String(brushRadius);
+      });
+
+      // Execution controls
+      btnPlay.addEventListener("click", () => {
+        running = !running;
+        btnPlay.textContent = running ? "Pause" : "Play";
+      });
+
+      btnReset.addEventListener("click", () => loadPreset(currentPreset, false));
+      btnMeasure.addEventListener("click", measureCollapse);
+
+      // Export modal controls
+      let latestYaml = "";
+      btnExport.addEventListener("click", () => {
+        latestYaml = buildExperimentYAML();
+        yamlPreview.textContent = latestYaml;
+        yamlModal.classList.add("open");
+      });
+
+      btnCloseModal.addEventListener("click", () => yamlModal.classList.remove("open"));
+      yamlModal.addEventListener("click", (e) => {
+        if (e.target === yamlModal) yamlModal.classList.remove("open");
+      });
+
+      btnCopyYaml.addEventListener("click", async () => {
+        try {
+          await navigator.clipboard.writeText(latestYaml);
+          exportStatus.textContent = "Copied experiment.yaml to clipboard.";
+          exportStatus.className = "status-note ok";
+        } catch {
+          exportStatus.textContent = "Select text in modal to copy manually.";
+          exportStatus.className = "status-note warn";
+        }
+      });
+
+      btnDownloadYaml.addEventListener("click", () => {
+        const blob = new Blob([latestYaml], { type: "text/yaml;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "experiment.yaml";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        exportStatus.textContent = "Downloaded experiment.yaml.";
+        exportStatus.className = "status-note ok";
+      });
+
+      // High-DPI canvas sizing
+      function resizeCanvas() {
+        const rect = canvas.parentElement.getBoundingClientRect();
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const side = Math.max(288, Math.floor(Math.min(rect.width, rect.height) * dpr));
+        if (canvas.width !== side || canvas.height !== side) {
+          canvas.width = side;
+          canvas.height = side;
+        }
+      }
+      window.addEventListener("resize", resizeCanvas);
+
+      // Animation loop
+      let frameCount = 0;
+      let lastFpsTs = performance.now();
+
+      function tick(now) {
+        if (running) {
+          for (let s = 0; s < SUBSTEPS_PER_FRAME; s++) {
+            stepSolver();
+          }
+        }
+        render();
+
+        frameCount += 1;
+        if (now - lastFpsTs >= 500) {
+          const fps = Math.round((frameCount * 1000) / (now - lastFpsTs));
+          mFps.textContent = `${fps} fps`;
+          frameCount = 0;
+          lastFpsTs = now;
+        }
+        requestAnimationFrame(tick);
+      }
+
+      initAbsorber();
+      resizeCanvas();
+      loadPreset("double_slit", false);
+      requestAnimationFrame(tick);
+    })();
+  </script>
+</body>
+</html>
