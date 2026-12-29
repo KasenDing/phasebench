@@ -1,18 +1,29 @@
 cff-version: 1.2.0
 title: "PhaseBench: Closed-Loop Computational Physics Workbench"
-message: "If you use PhaseBench in your research, please cite it using these metadata."
+message: "If you use PhaseBench in academic work, please cite it using the metadata below."
 type: software
-authors:
-  - family-names: "Ding"
-    given-names: "Kasen"
-    alias: "KasenDing"
+version: "0.1.0"
+date-released: "2026-12-29"
+license: MIT
 repository-code: "https://github.com/KasenDing/phasebench"
 url: "https://github.com/KasenDing/phasebench"
-license: MIT
+authors:
+  - family-names: Ding
+    given-names: Kasen
+    alias: KasenDing
+abstract: >-
+  PhaseBench is a schema-first, closed-loop computational physics workbench spanning
+  quantum mechanics, statistical physics, and stochastic thermodynamics. It pairs
+  physics-audited numerical solvers and analytical benchmarks with reproducible
+  experiment ledgers, 1:1 journal-width publication figure recipes with automated
+  layout quality control, zero-backend browser probes, and an MCP server interface.
 keywords:
-  - computational-physics
-  - quantum-mechanics
-  - statistical-physics
+  - computational physics
+  - quantum mechanics
+  - statistical physics
   - thermodynamics
-  - scientific-visualization
-  - reproducible-research
+  - reproducible science
+  - scientific visualization
+  - monte carlo
+  - schrodinger equation
+  - langevin dynamics

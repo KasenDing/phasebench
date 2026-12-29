@@ -7,7 +7,7 @@ PhaseBench avoids linear, waterfall-style phases. All development is organized i
 
 Any contributor or maintainer can pick up work on an open track without blocking on others.
 
-## Track A — Core Engine & Schema (`core/`, `schemas/`) — Complete (v1.0)
+## Track A — Core Engine & Schema (`core/`, `schemas/`) — Complete (v0.1.0)
 
 **Goal**: Provide a minimal, rock-solid execution, provenance, and closed-loop iteration substrate.
 
@@ -18,32 +18,32 @@ Any contributor or maintainer can pick up work on an open track without blocking
 - [x] CLI entry points (`phasebench list`, `validate`, `run`, `plot`)
 - [ ] Optional native HDF5 backend (currently compressed NumPy `.npz` archives)
 
-## Track B — Physics Domain Plugins (`domains/`) — Active
+## Track B — Physics Domain Plugins (`domains/`) — Complete (v0.1.0)
 
-**Goal**: Deliver audited, benchmarked numerical solvers across three parallel sub-tracks.
+**Goal**: Deliver audited, benchmarked numerical solvers across three parallel sub-tracks (9 solvers and 10 observables in v0.1.0).
 
 - **Sub-track B1: Quantum (`domains/quantum/`)**
-  - [x] 1D Split-Step FFT time-dependent Schrödinger solver (`quantum.tdse_1d_split_step`) with CAP absorbing boundaries
-  - [x] Analytical transmission/norm/energy audit tests
-  - [ ] 2D Split-Step FFT TDSE (`quantum.tdse_2d_split_step`)
-  - [ ] Open quantum systems (Lindblad master equation) & small spin-chain ED
+  - [x] 1D Split-Step FFT time-dependent Schrödinger solver (`quantum.tdse_1d_split_step`) with CAP absorbing boundaries & `quantum.transmission_coeff`
+  - [x] 2D Split-Step FFT TDSE (`quantum.tdse_2d_split_step`) with double-slit diffraction & `quantum.transmission_2d`
+  - [x] Open quantum systems Lindblad RK4 master equation (`quantum.lindblad_rk4`) with `quantum.excited_population` & `quantum.purity`
+  - [ ] Small spin-chain exact diagonalization (v0.2.0)
 - **Sub-track B2: Statistical Physics (`domains/statphys/`)**
-  - [x] 2D Ising Metropolis Monte Carlo (`statphys.ising_2d_mc`) with Onsager $T_c$ benchmark
-  - [x] 2D XY model (`statphys.xy_2d_mc`) with helicity modulus and BKT benchmark
-  - [x] Bootstrap error-bar observables (`statphys.magnetization`, `statphys.helicity_modulus`)
-  - [ ] Wolff cluster updates near $T_c$ for critical slowing-down mitigation
+  - [x] 2D Ising Metropolis Monte Carlo (`statphys.ising_2d_mc`) with Onsager $T_c$ benchmark & `statphys.magnetization`
+  - [x] 2D Ising single-cluster Wolff Monte Carlo (`statphys.ising_2d_wolff`) with `statphys.binder_cumulant`
+  - [x] 2D XY model (`statphys.xy_2d_mc`) with `statphys.helicity_modulus` and BKT transition benchmark
+  - [ ] 3D Ising / Potts cluster updates (v0.2.0)
 - **Sub-track B3: Thermodynamics (`domains/thermo/`)**
-  - [x] 1D overdamped Langevin + Jarzynski equality (`thermo.langevin_jarzynski_1d`)
-  - [x] Bootstrap Jarzynski free-energy estimator (`thermo.jarzynski_free_energy`)
-  - [ ] Crooks fluctuation theorem bidirectional estimator (`thermo.crooks_bar`)
-  - [ ] Underdamped Langevin / BAOAB integrator with equipartition audit
+  - [x] 1D overdamped Langevin + Jarzynski equality (`thermo.langevin_jarzynski_1d`) with `thermo.jarzynski_free_energy`
+  - [x] Crooks fluctuation theorem bidirectional BAR estimator (`thermo.crooks_bar`) with `thermo.crooks_free_energy`
+  - [x] 1D underdamped Langevin BAOAB integrator (`thermo.langevin_baoab_1d`) with equipartition audit & `thermo.kinetic_temperature`
+  - [ ] Kramers double-well escape rate & steady-state entropy production (v0.2.0)
 
-## Track C — Publication Figures & Visual QC (`viz/`) — Complete (v1.0)
+## Track C — Publication Figures & Visual QC (`viz/`) — Complete (v0.1.0)
 
 **Goal**: Turn audited `RunArtifact` outputs directly into journal-ready vector plates with zero manual touch-ups.
 
 - [x] 1:1 physical print presets (`aps_prl_single`, `aps_prl_double`, `nature_single`, `nature_double`)
-- [x] Built-in `FigureRecipe` library (`tunneling_1d_multipanel`, `ising_2d_order_parameter`, `jarzynski_work_distribution`)
+- [x] 9 built-in `FigureRecipe` classes covering every solver (`tunneling_1d_multipanel`, `tdse_2d_probability_map`, `lindblad_qubit_decoherence`, `ising_2d_order_parameter`, `ising_2d_binder_crossing`, `xy_2d_helicity_modulus`, `jarzynski_work_distribution`, `crooks_work_overlap`, `baoab_equipartition_convergence`)
 - [x] Automated LaTeX numerical macro export (`macros.py`)
 - [x] Post-render visual QC inspection (`qc.py`)
 - [x] CLI figure pipeline (`phasebench plot`)
@@ -53,9 +53,8 @@ Any contributor or maintainer can pick up work on an open track without blocking
 
 **Goal**: Provide a zero-backend, 60 fps browser sandbox for fast parameter intuition that exports directly to `experiment.yaml`.
 
-- [x] 2D Schrödinger real-time canvas (`web/index.html`) with freehand potential drawing
-- [x] Built-in presets (`double_slit`, `tunneling_barrier`, `harmonic_trap`) and YAML export
-- [x] Interactive 2D Ising spin-lattice probe (`web/ising.html`) with live $|M|$, $\langle |M| \rangle$, $E/N$ telemetry and YAML export
+- [x] 2D Schrödinger real-time canvas (`web/index.html`) with freehand potential drawing, 3 presets, and YAML export
+- [x] Interactive 2D Ising live-temperature probe (`web/ising.html`) with Binder cumulant readout
 - [ ] Live GitHub Pages deployment
 - [ ] WebGL2 / WebGPU solver option for `512x512` lattices
 
@@ -65,5 +64,6 @@ Any contributor or maintainer can pick up work on an open track without blocking
 
 - [x] Zero-dependency JSON-RPC 2.0 MCP server (`phasebench-mcp`) exposing `phasebench_list`, `phasebench_validate`, `phasebench_run_single`, `phasebench_run_sweep`, and `phasebench_iterate_step`
 - [x] Cross-host `SKILL.md` and `program.md` execution contracts
-- [x] Reference reproductions under `reproductions/` (`quantum_tunneling_1d`, `ising_2d_phase_transition`, `jarzynski_1d_work`, `xy_2d_bkt_transition`)
+- [x] 9 reference reproductions under `reproductions/` (paired 1-to-1 with all 9 solvers and 9 `FigureRecipe`s)
+- [x] Zero-friction GitHub Codespaces environment (`.devcontainer/devcontainer.json`)
 - [ ] Community Reproduction Gallery with arXiv DOI links and automated audit badges
