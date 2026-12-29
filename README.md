@@ -2,7 +2,8 @@
 
 # PhaseBench
 
-**Closed-loop computational physics workbench for quantum mechanics, statistical physics, and thermodynamics.**
+**Closed-loop computational physics workbench**<br>
+Quantum mechanics · Statistical physics · Thermodynamics
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162D4C.svg)](LICENSE)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11+-162D4C.svg)](pyproject.toml)
@@ -13,25 +14,25 @@
 
 </div>
 
-PhaseBench unifies interactive parameter intuition, physics-audited numerical solvers, reproducible experiment ledgers, and 1:1 publication-grade vector figures behind a single schema-first contract.
-
 <p align="center">
   <img src="docs/assets/architecture.svg" alt="PhaseBench Closed-Loop Architecture" width="100%"/>
 </p>
 
+PhaseBench unifies interactive parameter intuition, physics-audited numerical solvers, reproducible experiment ledgers, and 1:1 publication-grade vector figures behind a single schema-first contract.
+
 ## Parallel Workstreams
 
-Instead of serial phases, PhaseBench is organized into **five decoupled workstreams** anchored on `schemas/experiment.schema.json` and `src/phasebench/core/contracts.py`. External contributors can work on any open track independently without waiting on other tracks.
+Instead of serial phases, PhaseBench is organized into **five decoupled tracks** anchored on `schemas/experiment.schema.json` and `src/phasebench/core/contracts.py`. External contributors can work on any open track independently without blocking on others.
 
-| Track | Scope | Status | Depends On | Open Entry Points |
-| :--- | :--- | :--- | :--- | :--- |
-| **Core & Schema** | `core/`, `schemas/` | Active | — | `ExperimentRunner`, HDF5/JSONL ledger, sweep scheduler |
-| **Physics Domains** | `domains/{quantum,statphys,thermo}/` | Open for PRs | `contracts.py` | 1D/2D TDSE, Lindblad, Ising/XY MC, Jarzynski/Crooks solvers |
-| **Publication Figures** | `viz/` | Open for PRs | `RunArtifact` | APS/Nature 1:1 styles, multi-panel recipes, post-render visual QC |
-| **Interactive Web Probe** | `web/` | Open for PRs | `experiment.schema.json` | 60 fps WebGL/WebGPU sandbox, freehand potentials, YAML export |
-| **Agent Loop & Papers** | `agent/`, `reproductions/` | Open for PRs | `ExperimentRunner` | MCP server, `SKILL.md`, paper figure reproductions |
+| Track | Path | Status | Focus & Open Entry Points |
+| :--- | :--- | :--- | :--- |
+| **Core & Schema** | `core/` | Active | `ExperimentRunner`, HDF5/JSONL ledger, sweep scheduler |
+| **Physics Domains** | `domains/` | Open | `quantum` (TDSE, Lindblad), `statphys` (Ising/XY MC), `thermo` (Jarzynski/Crooks) |
+| **Publication Figures** | `viz/` | Open | 1:1 APS/Nature styles, multi-panel recipes, LaTeX macros, post-render visual QC |
+| **Interactive Probe** | `web/` | Open | 60 fps WebGL/WebGPU sandbox, freehand potentials, YAML export |
+| **Agent Loop & Papers** | `agent/` | Open | MCP server, `SKILL.md`, and `reproductions/` paper case studies |
 
-See [WORKSTREAMS.md](WORKSTREAMS.md) for per-track acceptance gates and parallel issue scopes.
+See [WORKSTREAMS.md](WORKSTREAMS.md) for per-track contract dependencies, acceptance gates, and open checklists.
 
 ## Quick Start
 
