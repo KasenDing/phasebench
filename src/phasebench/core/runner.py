@@ -52,6 +52,10 @@ from phasebench.domains.thermo.jarzynski_1d import (
     FreeEnergyObservable,
     LangevinJarzynski1DSolver,
 )
+from phasebench.domains.thermo.kramers_escape import (
+    KramersEscape1DSolver,
+    KramersEscapeRateObservable,
+)
 from phasebench.domains.thermo.langevin_baoab import (
     KineticTemperatureObservable,
     LangevinBAOABSolver,
@@ -74,6 +78,7 @@ def _default_solvers() -> dict[str, Solver]:
         LangevinJarzynski1DSolver(),
         CrooksBARSolver(),
         LangevinBAOABSolver(),
+        KramersEscape1DSolver(),
     ]
     return {solver.name: solver for solver in solvers}
 
@@ -93,6 +98,7 @@ def _default_observables() -> dict[str, Observable]:
         FreeEnergyObservable(),
         CrooksFreeEnergyObservable(),
         KineticTemperatureObservable(),
+        KramersEscapeRateObservable(),
     ]
     return {obs.name: obs for obs in obs_list}
 
