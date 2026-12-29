@@ -1,0 +1,41 @@
+schema_version: "1.0"
+experiment_id: ising_2d_phase_transition
+domain: statphys
+solver: statphys.ising_2d_mc
+seed: 42
+
+physics:
+  J: 1.0
+  kB: 1.0
+  temperature: 2.0
+
+compute_profiles:
+  web_preview:
+    L: 16
+    n_therm: 250
+    n_sweeps: 400
+    sample_every: 2
+    init_mode: aligned
+  paper_grade:
+    L: 64
+    n_therm: 1500
+    n_sweeps: 3000
+    sample_every: 5
+    init_mode: aligned
+
+audit_thresholds:
+  max_thermalization_drift: 0.08
+
+observables:
+  - name: statphys.magnetization
+    params:
+      n_bootstrap: 200
+      bootstrap_seed: 7
+
+sweep:
+  physics.temperature: [1.8, 2.0, 2.2, 2.2692, 2.4, 2.7]
+
+figures:
+  - recipe: ising_2d_order_parameter
+    style: nature_single
+    export_tex_macros: true

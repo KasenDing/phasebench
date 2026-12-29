@@ -17,6 +17,9 @@ dependencies = [
   "pyyaml>=6.0",
 ]
 
+[project.scripts]
+phasebench = "phasebench.cli:main"
+
 [project.optional-dependencies]
 quantum = [
   "numpy>=2.0",
