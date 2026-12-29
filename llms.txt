@@ -1,0 +1,12 @@
+# PhaseBench Repository Index (llms.txt)
+
+PhaseBench is a closed-loop computational physics workbench covering quantum mechanics, statistical physics, and thermodynamics.
+
+## Key Entry Points
+- README.md: Project overview, architecture diagram, quickstart, and roadmap.
+- AGENTS.md: Maintainer and AI coding agent operating contract, hard constraints, and periodic self-audit protocol.
+- CONTRIBUTING.md: External contributor workflow and PR standards.
+- schemas/experiment.schema.json: Canonical JSON Schema for Web-to-Python experiment specs.
+- src/phasebench/core/contracts.py: Core Python protocols (Solver, Observable, FigureRecipe, ExperimentRunner).
+- src/phasebench/core/registry.py: Plugin registry for solvers, observables, and figure recipes.
+- tests/_meta/test_repo_contract.py: Repository structural and schema contract checks.

@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+title: "PhaseBench: Closed-Loop Computational Physics Workbench"
+message: "If you use PhaseBench in your research, please cite it using these metadata."
+type: software
+authors:
+  - family-names: "Ding"
+    given-names: "Kasen"
+    alias: "KasenDing"
+repository-code: "https://github.com/KasenDing/phasebench"
+url: "https://github.com/KasenDing/phasebench"
+license: MIT
+keywords:
+  - computational-physics
+  - quantum-mechanics
+  - statistical-physics
+  - thermodynamics
+  - scientific-visualization
+  - reproducible-research
