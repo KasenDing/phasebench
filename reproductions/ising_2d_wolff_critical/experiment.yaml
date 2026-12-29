@@ -1,0 +1,45 @@
+schema_version: "1.0"
+experiment_id: ising_2d_wolff_critical
+domain: statphys
+solver: statphys.ising_2d_wolff
+seed: 42
+
+physics:
+  J: 1.0
+  kB: 1.0
+  temperature: 2.269185
+
+compute_profiles:
+  web_preview:
+    L: 16
+    n_therm: 200
+    n_clusters: 600
+    sample_every: 2
+    init_mode: aligned
+  paper_grade:
+    L: 64
+    n_therm: 1500
+    n_clusters: 4000
+    sample_every: 4
+    init_mode: aligned
+
+audit_thresholds:
+  max_thermalization_drift: 0.15
+
+observables:
+  - name: statphys.magnetization
+    params:
+      n_bootstrap: 200
+      bootstrap_seed: 7
+  - name: statphys.binder_cumulant
+    params:
+      n_bootstrap: 200
+      bootstrap_seed: 7
+
+sweep:
+  physics.temperature: [1.2, 1.8, 2.0, 2.269185, 2.6, 3.2, 5.0]
+
+figures:
+  - recipe: ising_2d_order_parameter
+    style: nature_single
+    export_tex_macros: true

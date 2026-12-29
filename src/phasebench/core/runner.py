@@ -31,7 +31,12 @@ from phasebench.domains.quantum.lindblad_rk4 import (
     LindbladRK4Solver,
 )
 from phasebench.domains.quantum.tdse_1d import TDSE1DSolver, TransmissionCoeffObservable
+from phasebench.domains.quantum.tdse_2d import TDSE2DSolver, Transmission2DObservable
 from phasebench.domains.statphys.ising_2d import Ising2DSolver, MagnetizationObservable
+from phasebench.domains.statphys.ising_2d_wolff import (
+    BinderCumulantObservable,
+    Ising2DWolffSolver,
+)
 from phasebench.domains.statphys.xy_2d import HelicityModulusObservable, XY2DSolver
 from phasebench.domains.thermo.crooks_bar import (
     CrooksBARSolver,
@@ -50,8 +55,10 @@ def _repo_root() -> Path:
 def _default_solvers() -> dict[str, Solver]:
     solvers: list[Solver] = [
         TDSE1DSolver(),
+        TDSE2DSolver(),
         LindbladRK4Solver(),
         Ising2DSolver(),
+        Ising2DWolffSolver(),
         XY2DSolver(),
         LangevinJarzynski1DSolver(),
         CrooksBARSolver(),
@@ -62,9 +69,11 @@ def _default_solvers() -> dict[str, Solver]:
 def _default_observables() -> dict[str, Observable]:
     obs_list: list[Observable] = [
         TransmissionCoeffObservable(),
+        Transmission2DObservable(),
         FinalExcitedPopObservable(),
         FinalPurityObservable(),
         MagnetizationObservable(),
+        BinderCumulantObservable(),
         HelicityModulusObservable(),
         FreeEnergyObservable(),
         CrooksFreeEnergyObservable(),
