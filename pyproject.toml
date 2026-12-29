@@ -19,6 +19,7 @@ dependencies = [
 
 [project.scripts]
 phasebench = "phasebench.cli:main"
+phasebench-mcp = "phasebench.agent.mcp_server:main"
 
 [project.optional-dependencies]
 quantum = [
