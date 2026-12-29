@@ -1,0 +1,50 @@
+schema_version: "1.0"
+experiment_id: quantum_tunneling_1d
+domain: quantum
+solver: quantum.tdse_1d_split_step
+seed: 42
+
+physics:
+  hbar: 1.0
+  mass: 1.0
+  potential_type: barrier
+  x0: -35.0
+  sigma0: 5.0
+  k0: 2.0
+  barrier_center: 0.0
+  barrier_width: 2.0
+  barrier_height: 2.2
+  cap_width: 12.0
+  cap_strength: 0.0
+
+compute_profiles:
+  web_preview:
+    nx: 512
+    x_min: -80.0
+    x_max: 80.0
+    dt: 0.02
+    n_steps: 1500
+    record_every: 50
+  paper_grade:
+    nx: 2048
+    x_min: -100.0
+    x_max: 100.0
+    dt: 0.005
+    n_steps: 6000
+    record_every: 100
+
+audit_thresholds:
+  max_norm_error: 1.0e-8
+  max_energy_drift: 1.0e-4
+
+observables:
+  - name: quantum.transmission_coeff
+    params:
+      x_split: 4.0
+
+figures:
+  - recipe: tunneling_1d_multipanel
+    style: aps_prl_single
+    export_tex_macros: true
+    options:
+      snapshot_times: [0.0, 10.0, 20.0, 30.0]
