@@ -1,0 +1,43 @@
+schema_version: "1.0"
+experiment_id: xy_2d_bkt_transition
+domain: statphys
+solver: statphys.xy_2d_mc
+seed: 42
+
+physics:
+  J: 1.0
+  kB: 1.0
+  temperature: 0.893
+
+compute_profiles:
+  web_preview:
+    L: 16
+    n_therm: 250
+    n_sweeps: 400
+    sample_every: 2
+    delta_theta: 0.8
+    init_mode: aligned
+  paper_grade:
+    L: 64
+    n_therm: 2000
+    n_sweeps: 4000
+    sample_every: 5
+    delta_theta: 0.8
+    init_mode: aligned
+
+audit_thresholds:
+  max_thermalization_drift: 0.1
+
+observables:
+  - name: statphys.helicity_modulus
+    params:
+      n_bootstrap: 200
+      bootstrap_seed: 7
+
+sweep:
+  physics.temperature: [0.3, 0.5, 0.7, 0.85, 0.893, 0.95, 1.1, 1.4]
+
+figures:
+  - recipe: xy_2d_helicity_modulus
+    style: nature_single
+    export_tex_macros: true
