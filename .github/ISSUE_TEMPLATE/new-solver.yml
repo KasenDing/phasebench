@@ -1,0 +1,36 @@
+name: New Physics Solver Proposal
+description: Propose a new Solver + Observable plugin for quantum, statphys, or thermo.
+title: "[Track B] Add solver: "
+labels: ["track:domains", "enhancement"]
+body:
+  - type: dropdown
+    id: domain
+    attributes:
+      label: Physics Domain
+      options:
+        - quantum
+        - statphys
+        - thermo
+    validations:
+      required: true
+  - type: input
+    id: solver_name
+    attributes:
+      label: Proposed Solver Identifier
+      placeholder: "e.g., statphys.xy_2d_mc"
+    validations:
+      required: true
+  - type: textarea
+    id: physics_spec
+    attributes:
+      label: Governing Equations & Numerical Method
+      description: Briefly describe the model, integrator/sampling scheme, and boundary conditions.
+    validations:
+      required: true
+  - type: textarea
+    id: audit_and_benchmark
+    attributes:
+      label: Physical Invariant Audit & Analytical Benchmark
+      description: Specify the conservation law or convergence residual for `Solver.audit()` and the analytical test baseline for `tests/analytical/`.
+    validations:
+      required: true

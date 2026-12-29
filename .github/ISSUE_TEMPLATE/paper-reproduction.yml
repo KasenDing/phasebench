@@ -1,0 +1,26 @@
+name: Paper Reproduction Submission
+description: Propose or submit a schema-driven reproduction under reproductions/.
+title: "[Track E] Reproduction: "
+labels: ["track:agent", "reproduction"]
+body:
+  - type: input
+    id: reference
+    attributes:
+      label: Paper Title & arXiv / DOI Link
+      placeholder: "e.g., Jarzynski (1997), PRL 78, 2690"
+    validations:
+      required: true
+  - type: textarea
+    id: target_figure
+    attributes:
+      label: Target Observables & Figure(s)
+      description: Which physical quantities and figures from the paper will be reproduced?
+    validations:
+      required: true
+  - type: textarea
+    id: profiles
+    attributes:
+      label: Compute Profiles
+      description: Confirm both `web_preview` (runs in <5s on CPU for CI) and `paper_grade` profiles will be provided.
+    validations:
+      required: true

@@ -1,19 +1,11 @@
 ## Summary
 
-<!-- Briefly describe what this PR adds or fixes. -->
+Briefly describe what this PR adds or fixes, and which track (`Track A`–`Track E`) it belongs to.
 
-## Category
+## Verification Checklist
 
-- [ ] Domain solver / observable
-- [ ] Publication figure recipe
-- [ ] Paper reproduction
-- [ ] Web sandbox / preset
-- [ ] Core / docs / CI
-
-## Verification
-
-- [ ] `uv run ruff check src tests` passes
-- [ ] `uv run pytest` passes
-- [ ] Physical conservation audit (`AuditReport`) passes (if applicable)
-- [ ] Analytical benchmark test included (for new solvers)
-- [ ] Schema updated first (if configuration fields changed)
+- [ ] `pytest` passes locally (including analytical benchmark tests for any solver change)
+- [ ] `ruff check src tests` reports zero errors
+- [ ] Any new or modified `experiment.yaml` passes `phasebench validate <spec>`
+- [ ] Physical audit thresholds (`Solver.audit()`) are enforced and pass under `web_preview`
+- [ ] Any new publication figure passes `src/phasebench/viz/qc.py` with zero overlap/clipping errors
