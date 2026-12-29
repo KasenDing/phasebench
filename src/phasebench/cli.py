@@ -11,13 +11,42 @@ from typing import Sequence
 import jsonschema
 import yaml
 
+from phasebench.core.contracts import AuditReport, ObservableValue, RunArtifact
 from phasebench.core.runner import DefaultExperimentRunner, _repo_root
+from phasebench.viz.recipes import RECIPES, get_recipe, resolve_style
+
+
+def _load_run_artifact(run_dir: Path) -> tuple[RunArtifact, dict]:
+    meta_path = run_dir / "metadata.json"
+    if not meta_path.exists():
+        raise FileNotFoundError(f"metadata.json not found in {run_dir}")
+    meta = json.loads(meta_path.read_text(encoding="utf-8"))
+    audit_raw = meta["audit"]
+    audit = AuditReport(
+        passed=bool(audit_raw["passed"]),
+        residuals=dict(audit_raw["residuals"]),
+        thresholds=dict(audit_raw["thresholds"]),
+        warnings=tuple(audit_raw.get("warnings", [])),
+    )
+    observables = {
+        k: ObservableValue(**v) for k, v in meta.get("observables", {}).items()
+    }
+    artifact = RunArtifact(
+        run_id=str(meta["run_id"]),
+        git_commit=str(meta.get("git_commit", "unknown")),
+        spec_path=Path(meta["spec_path"]),
+        data_h5_path=Path(meta["data_path"]),
+        audit=audit,
+        observables=observables,
+    )
+    return artifact, meta
 
 
 def _cmd_list(args: argparse.Namespace) -> int:
     runner = DefaultExperimentRunner()
     solvers = sorted(runner._solvers.keys())
     observables = sorted(runner._observables.keys())
+    recipes = sorted(RECIPES.keys())
     repro_root = _repo_root() / "reproductions"
     reproductions = (
         sorted(p.parent.name for p in repro_root.glob("*/experiment.yaml"))
@@ -30,6 +59,7 @@ def _cmd_list(args: argparse.Namespace) -> int:
                 {
                     "solvers": solvers,
                     "observables": observables,
+                    "recipes": recipes,
                     "reproductions": reproductions,
                 },
                 indent=2,
@@ -42,6 +72,9 @@ def _cmd_list(args: argparse.Namespace) -> int:
         print(f"  - {name}")
     print("Observables:")
     for name in observables:
+        print(f"  - {name}")
+    print("Figure Recipes:")
+    for name in recipes:
         print(f"  - {name}")
     print("Reproductions:")
     for name in reproductions:
@@ -66,7 +99,7 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     return 0
 
 
-def _print_artifact(artifact: object) -> None:
+def _print_artifact(artifact: RunArtifact) -> None:
     audit_status = "PASS" if artifact.audit.passed else "FAIL"
     print(f"[{audit_status}] run_id={artifact.run_id} data={artifact.data_h5_path}")
     for key, val in artifact.audit.residuals.items():
@@ -107,6 +140,34 @@ def _cmd_run(args: argparse.Namespace) -> int:
     return 0 if all_passed else 1
 
 
+def _cmd_plot(args: argparse.Namespace) -> int:
+    run_dirs = [Path(p) for p in args.run_dirs]
+    loaded = [_load_run_artifact(d) for d in run_dirs]
+    artifacts = [item[0] for item in loaded]
+    first_spec = loaded[0][1].get("spec", {})
+    fig_specs = first_spec.get("figures") or []
+
+    recipe_name = args.recipe or (fig_specs[0]["recipe"] if fig_specs else None)
+    if not recipe_name:
+        print("Error: --recipe is required when spec has no figures entry.", file=sys.stderr)
+        return 2
+
+    style_name = args.style or (fig_specs[0].get("style") if fig_specs else "nature_single")
+    out_dir = Path(args.out_dir) if args.out_dir else (run_dirs[0] / "figures")
+
+    recipe = get_recipe(recipe_name)
+    style = resolve_style(style_name)
+    fig_art = recipe.render(artifacts, style=style, out_dir=out_dir)
+
+    qc_tag = "QC PASS" if fig_art.qc_passed else "QC FAIL"
+    print(f"[{qc_tag}] pdf={fig_art.pdf_path} svg={fig_art.svg_path}")
+    if fig_art.tex_macros_path:
+        print(f"  tex_macros={fig_art.tex_macros_path}")
+    for issue in fig_art.qc_issues:
+        print(f"  qc_issue: {issue}", file=sys.stderr)
+    return 0 if fig_art.qc_passed else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="phasebench",
@@ -114,7 +175,10 @@ def build_parser() -> argparse.ArgumentParser:
     )
     sub = parser.add_subparsers(dest="command", required=True)
 
-    p_list = sub.add_parser("list", help="List registered solvers, observables, and reproductions.")
+    p_list = sub.add_parser(
+        "list",
+        help="List registered solvers, observables, recipes, and reproductions.",
+    )
     p_list.add_argument("--json", action="store_true", help="Output as JSON.")
     p_list.set_defaults(func=_cmd_list)
 
@@ -146,6 +210,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Maximum parallel workers for sweeps (default: 4).",
     )
     p_run.set_defaults(func=_cmd_run)
+
+    p_plot = sub.add_parser(
+        "plot",
+        help="Render 1:1 publication figure and LaTeX macros from one or more run directories.",
+    )
+    p_plot.add_argument("run_dirs", nargs="+", help="One or more run artifact directories.")
+    p_plot.add_argument("--recipe", default=None, help="FigureRecipe name (defaults to spec).")
+    p_plot.add_argument("--style", default=None, help="Journal style name (e.g. nature_single).")
+    p_plot.add_argument("--out-dir", default=None, help="Output directory for PDF/SVG/PNG/TeX.")
+    p_plot.set_defaults(func=_cmd_plot)
 
     return parser
 
