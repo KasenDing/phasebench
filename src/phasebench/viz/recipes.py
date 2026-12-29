@@ -10,7 +10,9 @@ import matplotlib
 import numpy as np
 
 matplotlib.use("Agg")
+from matplotlib.colors import LinearSegmentedColormap
 import matplotlib.pyplot as plt
+from matplotlib.ticker import MaxNLocator
 
 from phasebench.core.contracts import FigureArtifact, FigureRecipe, JournalStyle, RunArtifact
 from phasebench.viz.macros import export_tex_macros
@@ -526,13 +528,180 @@ class LindbladQubitRecipe:
         )
 
 
+class TDSE2DProbabilityRecipe:
+    """Renders 2D TDSE final probability density heatmap with barrier and CAP overlays."""
+
+    name = "tdse_2d_probability_map"
+    supported_domains = ("quantum",)
+
+    def render(
+        self,
+        runs: Sequence[RunArtifact],
+        style: JournalStyle,
+        out_dir: Path,
+        options: dict[str, Any] | None = None,
+    ) -> FigureArtifact:
+        if not runs:
+            raise ValueError("TDSE2DProbabilityRecipe requires at least one RunArtifact")
+        opts = options or {}
+        resolved = apply_journal_style(style)
+        run = runs[0]
+        data = np.load(run.data_h5_path)
+
+        x = np.asarray(data["x"], dtype=np.float64)
+        y = np.asarray(data["y"], dtype=np.float64)
+        prob = np.abs(np.asarray(data["psi"])) ** 2
+        pot = np.asarray(data["potential"], dtype=np.float64)
+        cap = np.asarray(data["cap"], dtype=np.float64)
+
+        cmap = LinearSegmentedColormap.from_list(
+            "phasebench_navy",
+            ["#FFFFFF", "#E2ECF5", "#5B8FB9", resolved.palette[0]],
+        )
+
+        w_in = mm_to_inches(resolved.width_mm)
+        h_in = w_in * 0.68
+        fig, ax = plt.subplots(figsize=(w_in, h_in), dpi=300)
+
+        extent = [float(x[0]), float(x[-1]), float(y[0]), float(y[-1])]
+        vmax = float(max(np.max(prob), 1e-12))
+        im = ax.imshow(
+            prob.T,
+            origin="lower",
+            extent=extent,
+            aspect="equal",
+            cmap=cmap,
+            vmin=0.0,
+            vmax=vmax,
+            interpolation="bilinear",
+        )
+
+        if np.max(pot) > 0.0:
+            wall_mask = np.ma.masked_where(pot.T <= 0.0, np.ones_like(pot.T))
+            wall_cmap = LinearSegmentedColormap.from_list(
+                "wall_crimson",
+                [resolved.palette[2], resolved.palette[2]],
+            )
+            ax.imshow(
+                wall_mask,
+                origin="lower",
+                extent=extent,
+                aspect="equal",
+                cmap=wall_cmap,
+                alpha=0.72,
+                interpolation="nearest",
+            )
+
+        if np.max(cap) > 0.0:
+            xx, yy = np.meshgrid(x, y, indexing="ij")
+            ax.contour(
+                xx,
+                yy,
+                cap,
+                levels=[1e-6],
+                colors=[resolved.palette[3]],
+                linewidths=0.7,
+                linestyles=":",
+            )
+
+        cbar = fig.colorbar(im, ax=ax, fraction=0.046, pad=0.04)
+        cbar.set_label(r"$|\psi(x, y, t_f)|^2$")
+        cbar.locator = MaxNLocator(nbins=4)
+        cbar.update_ticks()
+
+        ax.set_xlabel(r"Position $x$")
+        ax.set_ylabel(r"Position $y$")
+        ax.xaxis.set_major_locator(MaxNLocator(nbins=5))
+        ax.yaxis.set_major_locator(MaxNLocator(nbins=5))
+
+        return _save_and_qc(
+            fig,
+            out_dir,
+            stem=str(opts.get("stem", self.name)),
+            runs=runs,
+            export_macros=bool(opts.get("export_tex_macros", True)),
+        )
+
+
+class BAOABEquipartitionRecipe:
+    """Renders BAOAB underdamped Langevin kinetic and potential energy equipartition convergence."""
+
+    name = "baoab_equipartition_convergence"
+    supported_domains = ("thermo",)
+
+    def render(
+        self,
+        runs: Sequence[RunArtifact],
+        style: JournalStyle,
+        out_dir: Path,
+        options: dict[str, Any] | None = None,
+    ) -> FigureArtifact:
+        if not runs:
+            raise ValueError("BAOABEquipartitionRecipe requires at least one RunArtifact")
+        opts = options or {}
+        resolved = apply_journal_style(style)
+        run = runs[0]
+        data = np.load(run.data_h5_path)
+
+        times = np.asarray(data["times"], dtype=np.float64)
+        k_bt = max(float(data["kBT"]), 1e-12)
+        ke_norm = np.asarray(data["kinetic_energy_mean"], dtype=np.float64) / k_bt
+        pe_norm = np.asarray(data["potential_energy_mean"], dtype=np.float64) / k_bt
+
+        w_in = mm_to_inches(resolved.width_mm)
+        h_in = w_in * 0.68
+        fig, ax = plt.subplots(figsize=(w_in, h_in), dpi=300)
+
+        ax.axhline(
+            0.5,
+            color=resolved.palette[2],
+            lw=1.05,
+            ls="--",
+            label=r"$\frac{1}{2}k_B T$ exact",
+        )
+        ax.plot(
+            times,
+            ke_norm,
+            color=resolved.palette[0],
+            lw=1.35,
+            ls="-",
+            label=r"$\langle K(t) \rangle / k_B T$",
+        )
+        ax.plot(
+            times,
+            pe_norm,
+            color=resolved.palette[1],
+            lw=1.25,
+            ls="-.",
+            label=r"$\langle U(t) \rangle / k_B T$",
+        )
+
+        y_min = min(0.32, float(min(np.min(ke_norm), np.min(pe_norm))) - 0.08)
+        y_max = max(0.76, float(max(np.max(ke_norm), np.max(pe_norm))) + 0.14)
+        ax.set_xlabel(r"Time $t$")
+        ax.set_ylabel(r"Mean energy $/ k_B T$")
+        ax.set_xlim(float(times[0]), float(times[-1]))
+        ax.set_ylim(y_min, y_max)
+        ax.legend(loc="upper right")
+
+        return _save_and_qc(
+            fig,
+            out_dir,
+            stem=str(opts.get("stem", self.name)),
+            runs=runs,
+            export_macros=bool(opts.get("export_tex_macros", True)),
+        )
+
+
 RECIPES: dict[str, FigureRecipe] = {
     Tunneling1DRecipe.name: Tunneling1DRecipe(),
-    Ising2DOrderParamRecipe.name: Ising2DOrderParamRecipe(),
-    JarzynskiWorkRecipe.name: JarzynskiWorkRecipe(),
-    XY2DHelicityRecipe.name: XY2DHelicityRecipe(),
-    CrooksBARRecipe.name: CrooksBARRecipe(),
+    TDSE2DProbabilityRecipe.name: TDSE2DProbabilityRecipe(),
     LindbladQubitRecipe.name: LindbladQubitRecipe(),
+    Ising2DOrderParamRecipe.name: Ising2DOrderParamRecipe(),
+    XY2DHelicityRecipe.name: XY2DHelicityRecipe(),
+    JarzynskiWorkRecipe.name: JarzynskiWorkRecipe(),
+    CrooksBARRecipe.name: CrooksBARRecipe(),
+    BAOABEquipartitionRecipe.name: BAOABEquipartitionRecipe(),
 }
 
 

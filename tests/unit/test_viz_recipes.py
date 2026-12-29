@@ -1,4 +1,4 @@
-"""Unit tests for all 6 1:1 FigureRecipes and phasebench plot CLI."""
+"""Unit tests for all 8 1:1 FigureRecipes and phasebench plot CLI."""
 
 from __future__ import annotations
 
@@ -14,15 +14,17 @@ from phasebench.viz.recipes import RECIPES, get_recipe, resolve_style
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_all_six_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
+def test_all_eight_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
     runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
     cases = [
         ("quantum_tunneling_1d", "tunneling_1d_multipanel", "aps_prl_single"),
-        ("ising_2d_phase_transition", "ising_2d_order_parameter", "nature_single"),
-        ("jarzynski_1d_work", "jarzynski_work_distribution", "nature_single"),
-        ("xy_2d_bkt_transition", "xy_2d_helicity_modulus", "nature_single"),
-        ("crooks_1d_bar", "crooks_work_overlap", "nature_single"),
+        ("quantum_tdse_2d_double_slit", "tdse_2d_probability_map", "aps_prl_single"),
         ("quantum_lindblad_qubit", "lindblad_qubit_decoherence", "aps_prl_single"),
+        ("ising_2d_phase_transition", "ising_2d_order_parameter", "nature_single"),
+        ("xy_2d_bkt_transition", "xy_2d_helicity_modulus", "nature_single"),
+        ("jarzynski_1d_work", "jarzynski_work_distribution", "nature_single"),
+        ("crooks_1d_bar", "crooks_work_overlap", "nature_single"),
+        ("thermo_baoab_equipartition", "baoab_equipartition_convergence", "nature_single"),
     ]
     assert set(RECIPES.keys()) == {c[1] for c in cases}
 
@@ -74,6 +76,8 @@ def test_xy_2d_helicity_recipe_multi_temperature_runs(tmp_path: Path) -> None:
         "xy_2d_helicity_modulus",
         "crooks_work_overlap",
         "lindblad_qubit_decoherence",
+        "tdse_2d_probability_map",
+        "baoab_equipartition_convergence",
     ],
 )
 def test_new_recipes_reject_empty_runs(tmp_path: Path, recipe_name: str) -> None:
@@ -89,6 +93,8 @@ def test_new_recipes_reject_empty_runs(tmp_path: Path, recipe_name: str) -> None
         ("xy_2d_bkt_transition", "xy_2d_helicity_modulus.pdf"),
         ("crooks_1d_bar", "crooks_work_overlap.pdf"),
         ("quantum_lindblad_qubit", "lindblad_qubit_decoherence.pdf"),
+        ("quantum_tdse_2d_double_slit", "tdse_2d_probability_map.pdf"),
+        ("thermo_baoab_equipartition", "baoab_equipartition_convergence.pdf"),
     ],
 )
 def test_cli_plot_subcommand(

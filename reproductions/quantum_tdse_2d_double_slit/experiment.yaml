@@ -50,3 +50,8 @@ observables:
   - name: quantum.transmission_2d
     params:
       x_split: 2.0
+
+figures:
+  - recipe: tdse_2d_probability_map
+    style: aps_prl_single
+    export_tex_macros: true

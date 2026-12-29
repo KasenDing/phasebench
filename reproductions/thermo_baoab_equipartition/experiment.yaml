@@ -34,3 +34,8 @@ observables:
     params:
       n_bootstrap: 200
       bootstrap_seed: 7
+
+figures:
+  - recipe: baoab_equipartition_convergence
+    style: nature_single
+    export_tex_macros: true
