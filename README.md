@@ -10,7 +10,7 @@ Quantum mechanics · Statistical physics · Thermodynamics
 [![Schema v1.0](https://img.shields.io/badge/Schema-v1.0-0F766E.svg)](schemas/experiment.schema.json)
 [![Workstreams](https://img.shields.io/badge/Workstreams-5_Parallel_Tracks-9E2A2B.svg)](WORKSTREAMS.md)
 
-[Workstreams](WORKSTREAMS.md) · [Roadmap](docs/ROADMAP.md) · [Web Probes](web/index.html) · [Architecture](#architecture) · [Quick Start](#quick-start) · [Contributing](CONTRIBUTING.md) · [Agent Rules](AGENTS.md)
+[Workstreams](WORKSTREAMS.md) · [Roadmap](docs/ROADMAP.md) · [Web Probe](web/index.html) · [Architecture](#architecture) · [Quick Start](#quick-start) · [Contributing](CONTRIBUTING.md) · [Agent Rules](AGENTS.md)
 
 </div>
 
@@ -27,10 +27,10 @@ Development is organized into **five decoupled tracks** anchored on `schemas/exp
 | Track | Path | Status | Focus & Current State |
 | :--- | :--- | :--- | :--- |
 | **Core & Schema** | `core/`, `schemas/` | Complete (v1.0) | `DefaultExperimentRunner`, `run_single`/`run_sweep`/`iterate_step`, `data.npz` + `ledger.jsonl` ledger |
-| **Physics Domains** | `domains/` | Active | `tdse_1d_split_step`, `ising_2d_mc`, `xy_2d_mc`, `langevin_jarzynski_1d` (next: 2D TDSE, Lindblad, Wolff, Crooks) |
-| **Publication Figures** | `viz/` | Complete (v1.0) | 1:1 APS/Nature styles, 3 built-in `FigureRecipe` classes, LaTeX macros, automated QC |
-| **Interactive Probe** | `web/` | Active | Zero-backend sandboxes (`web/index.html` 2D wavepacket, `web/ising.html` 2D Ising) with YAML export |
-| **Agent Loop & Papers** | `agent/`, `reproductions/` | Active | `phasebench-mcp` JSON-RPC 2.0 server, `SKILL.md`/`program.md`, 4 reference reproductions |
+| **Physics Domains** | `domains/` | Active | 6 audited solvers: `tdse_1d_split_step`, `lindblad_rk4`, `ising_2d_mc`, `xy_2d_mc`, `langevin_jarzynski_1d`, `crooks_bar` (next: 2D TDSE, Wolff, BAOAB) |
+| **Publication Figures** | `viz/` | Complete (v1.0) | 1:1 APS/Nature styles, 6 built-in `FigureRecipe` classes, LaTeX macros, automated layout QC |
+| **Interactive Probe** | `web/` | Active | Zero-backend `web/index.html` (2D wavepacket) & `web/ising.html` (2D Ising) probes with YAML export |
+| **Agent Loop & Papers** | `agent/`, `reproductions/` | Active | `phasebench-mcp` JSON-RPC 2.0 server, `SKILL.md`/`program.md`, 6 reference reproductions, Codespaces `.devcontainer` |
 
 See [WORKSTREAMS.md](WORKSTREAMS.md) for per-track checklists and [docs/ROADMAP.md](docs/ROADMAP.md) for milestone status.
 
@@ -42,6 +42,8 @@ cd phasebench
 uv sync --extra dev --extra quantum --extra viz
 uv run pytest
 ```
+
+Or launch a ready-to-run cloud workspace directly in **GitHub Codespaces** via `.devcontainer/devcontainer.json`.
 
 ### Core CLI & MCP Entry Points
 
@@ -67,12 +69,14 @@ phasebench-mcp
 
 ## Reproductions
 
-Self-contained reference experiments driven strictly by `experiment.yaml`:
+Self-contained reference experiments driven strictly by `experiment.yaml` (each paired with a built-in 1:1 `FigureRecipe`):
 
 - **`reproductions/quantum_tunneling_1d/`** — 1D split-step FFT wavepacket barrier tunneling (`quantum.tdse_1d_split_step`, `tunneling_1d_multipanel`).
+- **`reproductions/quantum_lindblad_qubit/`** — Open two-level qubit amplitude damping & pure dephasing under RK4 GKSL evolution (`quantum.lindblad_rk4`, `lindblad_qubit_decoherence`).
 - **`reproductions/ising_2d_phase_transition/`** — 2D Ising Metropolis temperature sweep against the Onsager exact curve (`statphys.ising_2d_mc`, `ising_2d_order_parameter`).
+- **`reproductions/xy_2d_bkt_transition/`** — 2D XY model helicity-modulus sweep targeting the Berezinskii–Kosterlitz–Thouless (BKT) transition (`statphys.xy_2d_mc`, `xy_2d_helicity_modulus`).
 - **`reproductions/jarzynski_1d_work/`** — 1D overdamped Langevin work distribution and Jarzynski free-energy estimator (`thermo.langevin_jarzynski_1d`, `jarzynski_work_distribution`).
-- **`reproductions/xy_2d_bkt_transition/`** — 2D XY model helicity-modulus sweep across the Berezinskii–Kosterlitz–Thouless (BKT) transition (`statphys.xy_2d_mc`).
+- **`reproductions/crooks_1d_bar/`** — Bidirectional Langevin forward/reverse work overlap and Bennett Acceptance Ratio (BAR) free-energy estimation (`thermo.crooks_bar`, `crooks_work_overlap`).
 
 ## Architecture
 
@@ -81,7 +85,7 @@ PhaseBench enforces a **thin core, wide plugins** boundary:
 - **`schemas/`** — Canonical JSON Schema (`experiment.schema.json`) shared by Python and Web clients, separating physics definitions from compute profiles (`web_preview` vs. `paper_grade`).
 - **`src/phasebench/core/`** — Typed protocols (`Solver`, `Observable`, `FigureRecipe`, `ExperimentRunner`), `AuditReport`, and `DefaultExperimentRunner` with schema validation and JSONL provenance logging (`data.npz` + `metadata.json` + `ledger.jsonl`).
 - **`src/phasebench/domains/`** — Self-contained domain plugins (`quantum`, `statphys`, `thermo`) with analytical benchmark tests and conservation audits.
-- **`src/phasebench/viz/`** — 1:1 physical-width journal styles (`aps_prl_single`, `aps_prl_double`, `nature_single`, `nature_double`), `FigureRecipe` library, LaTeX macro export (`macros.py`), and post-render layout QC (`qc.py`).
+- **`src/phasebench/viz/`** — 1:1 physical-width journal styles (`aps_prl_single`, `aps_prl_double`, `nature_single`, `nature_double`), 6 built-in `FigureRecipe` classes, LaTeX macro export (`macros.py`), and post-render layout QC (`qc.py`).
 - **`web/`** — Browser-native interactive probes ([`web/index.html`](web/index.html), [`web/ising.html`](web/ising.html)) with zero install and schema-valid YAML export.
 - **`src/phasebench/agent/`** — Lightweight MCP server (`mcp_server.py`), `SKILL.md`, and `program.md` closed-loop execution contracts.
 
