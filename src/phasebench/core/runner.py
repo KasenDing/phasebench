@@ -43,6 +43,10 @@ from phasebench.domains.statphys.ising_2d_wolff import (
     BinderCumulantObservable,
     Ising2DWolffSolver,
 )
+from phasebench.domains.statphys.ising_3d_wolff import (
+    Ising3DWolffSolver,
+    MagneticSusceptibilityObservable,
+)
 from phasebench.domains.statphys.potts_2d_wolff import (
     Potts2DWolffSolver,
     PottsOrderParameterObservable,
@@ -79,6 +83,7 @@ def _default_solvers() -> dict[str, Solver]:
         SpinChainEDSolver(),
         Ising2DSolver(),
         Ising2DWolffSolver(),
+        Ising3DWolffSolver(),
         Potts2DWolffSolver(),
         XY2DSolver(),
         LangevinJarzynski1DSolver(),
@@ -100,6 +105,7 @@ def _default_observables() -> dict[str, Observable]:
         EntanglementEntropyObservable(),
         MagnetizationObservable(),
         BinderCumulantObservable(),
+        MagneticSusceptibilityObservable(),
         PottsOrderParameterObservable(),
         PottsSpecificHeatObservable(),
         HelicityModulusObservable(),

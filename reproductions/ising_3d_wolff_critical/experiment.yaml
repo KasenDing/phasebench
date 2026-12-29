@@ -1,0 +1,46 @@
+schema_version: "1.0"
+experiment_id: ising_3d_wolff_critical
+domain: statphys
+solver: statphys.ising_3d_wolff
+seed: 42
+
+physics:
+  J: 1.0
+  kB: 1.0
+  temperature: 4.511523
+
+compute_profiles:
+  web_preview:
+    L: 10
+    n_therm: 150
+    n_clusters: 500
+    sample_every: 2
+    init_mode: aligned
+  paper_grade:
+    L: 16
+    n_therm: 800
+    n_clusters: 2500
+    sample_every: 4
+    init_mode: aligned
+
+audit_thresholds:
+  max_thermalization_drift: 0.18
+
+observables:
+  - name: statphys.magnetization
+    params:
+      n_bootstrap: 200
+      bootstrap_seed: 7
+  - name: statphys.binder_cumulant
+    params:
+      n_bootstrap: 200
+      bootstrap_seed: 7
+  - name: statphys.magnetic_susceptibility
+    params:
+      n_bootstrap: 200
+      bootstrap_seed: 7
+
+sweep:
+  physics.temperature: [3.6, 4.1, 4.35, 4.511523, 4.7, 5.0, 5.6]
+
+figures: []
