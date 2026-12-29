@@ -25,9 +25,18 @@ from phasebench.core.contracts import (
     RunArtifact,
     Solver,
 )
+from phasebench.domains.quantum.lindblad_rk4 import (
+    FinalExcitedPopObservable,
+    FinalPurityObservable,
+    LindbladRK4Solver,
+)
 from phasebench.domains.quantum.tdse_1d import TDSE1DSolver, TransmissionCoeffObservable
 from phasebench.domains.statphys.ising_2d import Ising2DSolver, MagnetizationObservable
 from phasebench.domains.statphys.xy_2d import HelicityModulusObservable, XY2DSolver
+from phasebench.domains.thermo.crooks_bar import (
+    CrooksBARSolver,
+    CrooksFreeEnergyObservable,
+)
 from phasebench.domains.thermo.jarzynski_1d import (
     FreeEnergyObservable,
     LangevinJarzynski1DSolver,
@@ -41,9 +50,11 @@ def _repo_root() -> Path:
 def _default_solvers() -> dict[str, Solver]:
     solvers: list[Solver] = [
         TDSE1DSolver(),
+        LindbladRK4Solver(),
         Ising2DSolver(),
         XY2DSolver(),
         LangevinJarzynski1DSolver(),
+        CrooksBARSolver(),
     ]
     return {solver.name: solver for solver in solvers}
 
@@ -51,9 +62,12 @@ def _default_solvers() -> dict[str, Solver]:
 def _default_observables() -> dict[str, Observable]:
     obs_list: list[Observable] = [
         TransmissionCoeffObservable(),
+        FinalExcitedPopObservable(),
+        FinalPurityObservable(),
         MagnetizationObservable(),
         HelicityModulusObservable(),
         FreeEnergyObservable(),
+        CrooksFreeEnergyObservable(),
     ]
     return {obs.name: obs for obs in obs_list}
 

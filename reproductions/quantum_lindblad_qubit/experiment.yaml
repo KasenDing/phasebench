@@ -1,0 +1,32 @@
+schema_version: "1.0"
+experiment_id: quantum_lindblad_qubit
+domain: quantum
+solver: quantum.lindblad_rk4
+seed: 42
+
+physics:
+  hbar: 1.0
+  omega: 1.0
+  drive: 0.0
+  gamma_1: 0.5
+  gamma_phi: 0.25
+  initial_state: superposition
+
+compute_profiles:
+  web_preview:
+    dt: 0.02
+    n_steps: 250
+    record_every: 10
+  paper_grade:
+    dt: 0.002
+    n_steps: 5000
+    record_every: 25
+
+audit_thresholds:
+  max_trace_error: 1.0e-8
+  max_hermiticity_error: 1.0e-8
+  max_negativity: 1.0e-8
+
+observables:
+  - name: quantum.excited_population
+  - name: quantum.purity
