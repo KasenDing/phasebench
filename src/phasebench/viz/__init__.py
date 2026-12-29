@@ -4,9 +4,12 @@ from phasebench.viz.macros import export_tex_macros
 from phasebench.viz.qc import inspect_figure
 from phasebench.viz.recipes import (
     RECIPES,
+    CrooksBARRecipe,
     Ising2DOrderParamRecipe,
     JarzynskiWorkRecipe,
+    LindbladQubitRecipe,
     Tunneling1DRecipe,
+    XY2DHelicityRecipe,
     get_recipe,
     resolve_style,
 )
@@ -16,9 +19,12 @@ __all__ = [
     "DEFAULT_PALETTE",
     "JOURNAL_STYLES",
     "RECIPES",
+    "CrooksBARRecipe",
     "Ising2DOrderParamRecipe",
     "JarzynskiWorkRecipe",
+    "LindbladQubitRecipe",
     "Tunneling1DRecipe",
+    "XY2DHelicityRecipe",
     "apply_journal_style",
     "export_tex_macros",
     "get_recipe",

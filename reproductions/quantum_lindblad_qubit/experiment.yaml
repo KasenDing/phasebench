@@ -30,3 +30,8 @@ audit_thresholds:
 observables:
   - name: quantum.excited_population
   - name: quantum.purity
+
+figures:
+  - recipe: lindblad_qubit_decoherence
+    style: aps_prl_single
+    export_tex_macros: true

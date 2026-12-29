@@ -1,23 +1,31 @@
-"""Unit tests for 1:1 FigureRecipes and phasebench plot CLI."""
+"""Unit tests for all 6 1:1 FigureRecipes and phasebench plot CLI."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+import yaml
+
 from phasebench.cli import main
 from phasebench.core.runner import DefaultExperimentRunner
-from phasebench.viz.recipes import get_recipe, resolve_style
+from phasebench.viz.recipes import RECIPES, get_recipe, resolve_style
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_all_three_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
+def test_all_six_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
     runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
     cases = [
         ("quantum_tunneling_1d", "tunneling_1d_multipanel", "aps_prl_single"),
         ("ising_2d_phase_transition", "ising_2d_order_parameter", "nature_single"),
         ("jarzynski_1d_work", "jarzynski_work_distribution", "nature_single"),
+        ("xy_2d_bkt_transition", "xy_2d_helicity_modulus", "nature_single"),
+        ("crooks_1d_bar", "crooks_work_overlap", "nature_single"),
+        ("quantum_lindblad_qubit", "lindblad_qubit_decoherence", "aps_prl_single"),
     ]
+    assert set(RECIPES.keys()) == {c[1] for c in cases}
+
     for repro_name, recipe_name, style_name in cases:
         spec = REPO_ROOT / "reproductions" / repro_name / "experiment.yaml"
         run = runner.run_single(spec, profile="web_preview")
@@ -36,15 +44,64 @@ def test_all_three_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
         assert fig_art.qc_passed, f"{recipe_name} QC issues: {fig_art.qc_issues}"
 
 
-def test_cli_plot_subcommand(tmp_path: Path, capsys) -> None:
+def test_xy_2d_helicity_recipe_multi_temperature_runs(tmp_path: Path) -> None:
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    base_spec_path = REPO_ROOT / "reproductions" / "xy_2d_bkt_transition" / "experiment.yaml"
+    base_spec = yaml.safe_load(base_spec_path.read_text(encoding="utf-8"))
+
+    runs = []
+    for idx, temp in enumerate([0.4, 0.893, 1.3]):
+        spec_copy = dict(base_spec)
+        spec_copy["physics"] = {**base_spec["physics"], "temperature": temp}
+        t_spec = tmp_path / f"xy_t{idx}.yaml"
+        t_spec.write_text(yaml.safe_dump(spec_copy, sort_keys=False), encoding="utf-8")
+        runs.append(runner.run_single(t_spec, profile="web_preview"))
+
+    recipe = get_recipe("xy_2d_helicity_modulus")
+    fig_art = recipe.render(
+        runs,
+        style=resolve_style("nature_single"),
+        out_dir=tmp_path / "figs" / "xy_multi",
+    )
+    assert fig_art.pdf_path.exists()
+    assert fig_art.preview_png.exists()
+    assert fig_art.qc_passed, f"xy_2d_helicity_modulus multi-run QC issues: {fig_art.qc_issues}"
+
+
+@pytest.mark.parametrize(
+    "recipe_name",
+    [
+        "xy_2d_helicity_modulus",
+        "crooks_work_overlap",
+        "lindblad_qubit_decoherence",
+    ],
+)
+def test_new_recipes_reject_empty_runs(tmp_path: Path, recipe_name: str) -> None:
+    recipe = get_recipe(recipe_name)
+    with pytest.raises(ValueError, match="at least one RunArtifact"):
+        recipe.render([], style=resolve_style("nature_single"), out_dir=tmp_path)
+
+
+@pytest.mark.parametrize(
+    ("repro_name", "expected_pdf"),
+    [
+        ("jarzynski_1d_work", "jarzynski_work_distribution.pdf"),
+        ("xy_2d_bkt_transition", "xy_2d_helicity_modulus.pdf"),
+        ("crooks_1d_bar", "crooks_work_overlap.pdf"),
+        ("quantum_lindblad_qubit", "lindblad_qubit_decoherence.pdf"),
+    ],
+)
+def test_cli_plot_subcommand(
+    tmp_path: Path, capsys, repro_name: str, expected_pdf: str
+) -> None:
     runs_dir = tmp_path / "runs"
     runner = DefaultExperimentRunner(runs_dir=runs_dir)
-    spec = REPO_ROOT / "reproductions" / "jarzynski_1d_work" / "experiment.yaml"
+    spec = REPO_ROOT / "reproductions" / repro_name / "experiment.yaml"
     run = runner.run_single(spec, profile="web_preview")
 
-    out_dir = tmp_path / "cli_figs"
+    out_dir = tmp_path / "cli_figs" / repro_name
     rc = main(["plot", str(runs_dir / run.run_id), "--out-dir", str(out_dir)])
     out = capsys.readouterr().out
     assert rc == 0, out
     assert "[QC PASS]" in out
-    assert (out_dir / "jarzynski_work_distribution.pdf").exists()
+    assert (out_dir / expected_pdf).exists()

@@ -260,10 +260,279 @@ class JarzynskiWorkRecipe:
         )
 
 
+class XY2DHelicityRecipe:
+    """Renders 2D XY helicity modulus vs. temperature with Nelson-Kosterlitz jump line."""
+
+    name = "xy_2d_helicity_modulus"
+    supported_domains = ("statphys",)
+
+    def render(
+        self,
+        runs: Sequence[RunArtifact],
+        style: JournalStyle,
+        out_dir: Path,
+        options: dict[str, Any] | None = None,
+    ) -> FigureArtifact:
+        if not runs:
+            raise ValueError("XY2DHelicityRecipe requires at least one RunArtifact")
+        opts = options or {}
+        resolved = apply_journal_style(style)
+
+        t_bkt = 0.893
+        points: list[tuple[float, float, float]] = []
+        for run in runs:
+            data = np.load(run.data_h5_path)
+            coupling_j = max(float(data["J"]), 1e-12)
+            temperature = float(data["temperature"])
+            k_b = float(data["kB"])
+            t_norm = temperature / coupling_j
+
+            obs = run.observables.get("statphys.helicity_modulus")
+            if obs is not None and isinstance(obs.value, (int, float)):
+                ups_val = float(obs.value) / coupling_j
+                err_val = float(obs.stderr or 0.0) / coupling_j
+            else:
+                cos_x = np.asarray(data["cos_x"], dtype=np.float64)
+                sin_x = np.asarray(data["sin_x"], dtype=np.float64)
+                n_sites = float(np.asarray(data["final_angles"]).size)
+                beta = 1.0 / max(k_b * temperature, 1e-12)
+                ups_samples = coupling_j * cos_x - beta * n_sites * (coupling_j**2) * (sin_x**2)
+                ups_val = float(np.mean(ups_samples)) / coupling_j
+                err_val = float(np.std(ups_samples) / np.sqrt(max(ups_samples.size, 1))) / coupling_j
+            points.append((t_norm, ups_val, err_val))
+
+        points.sort(key=lambda item: item[0])
+        temps = np.array([p[0] for p in points], dtype=np.float64)
+        upsilons = np.array([p[1] for p in points], dtype=np.float64)
+        errs = np.array([p[2] for p in points], dtype=np.float64)
+
+        t_min = min(0.2, float(np.min(temps)) - 0.1)
+        t_max = max(1.5, float(np.max(temps)) + 0.1)
+        t_nk = np.linspace(t_min, min(t_max, 1.45), 160)
+        y_nk = (2.0 / np.pi) * t_nk
+
+        w_in = mm_to_inches(resolved.width_mm)
+        h_in = w_in * 0.68
+        fig, ax = plt.subplots(figsize=(w_in, h_in), dpi=300)
+
+        ax.axhline(0.0, color="#CBD5E1", lw=0.65, zorder=0)
+        ax.plot(
+            t_nk,
+            y_nk,
+            color=resolved.palette[2],
+            lw=1.15,
+            ls="--",
+            label=r"$\Upsilon = \frac{2}{\pi}T$",
+        )
+        ax.axvline(
+            t_bkt,
+            color=resolved.palette[3],
+            lw=0.85,
+            ls=":",
+            label=rf"$T_{{\mathrm{{BKT}}}} \approx {t_bkt:.3f}$",
+        )
+        if len(points) >= 2:
+            ax.plot(temps, upsilons, color=resolved.palette[0], lw=1.1, alpha=0.85)
+        ax.errorbar(
+            temps,
+            upsilons,
+            yerr=errs,
+            fmt="o",
+            color=resolved.palette[1],
+            markeredgecolor=resolved.palette[0],
+            markeredgewidth=0.6,
+            markersize=3.8,
+            capsize=2.0,
+            lw=0.9,
+            label=r"MC $\Upsilon(T)$",
+        )
+
+        ax.set_xlabel(r"Temperature $T / J$")
+        ax.set_ylabel(r"Helicity modulus $\Upsilon / J$")
+        ax.set_xlim(t_min, t_max)
+        y_hi = max(1.12, float(np.max(upsilons + errs)) + 0.12)
+        y_lo = min(-0.08, float(np.min(upsilons - errs)) - 0.08)
+        ax.set_ylim(y_lo, y_hi)
+        ax.legend(loc="lower left")
+
+        return _save_and_qc(
+            fig,
+            out_dir,
+            stem=str(opts.get("stem", self.name)),
+            runs=runs,
+            export_macros=bool(opts.get("export_tex_macros", True)),
+        )
+
+
+class CrooksBARRecipe:
+    """Renders forward P_F(W) and reverse P_R(-W) work distributions with BAR crossing."""
+
+    name = "crooks_work_overlap"
+    supported_domains = ("thermo",)
+
+    def render(
+        self,
+        runs: Sequence[RunArtifact],
+        style: JournalStyle,
+        out_dir: Path,
+        options: dict[str, Any] | None = None,
+    ) -> FigureArtifact:
+        if not runs:
+            raise ValueError("CrooksBARRecipe requires at least one RunArtifact")
+        opts = options or {}
+        resolved = apply_journal_style(style)
+        run = runs[0]
+        data = np.load(run.data_h5_path)
+
+        k_bt = max(float(data["kBT"]), 1e-12)
+        wf = np.asarray(data["work_forward"], dtype=np.float64) / k_bt
+        neg_wr = -np.asarray(data["work_reverse"], dtype=np.float64) / k_bt
+        exact_df = float(data["exact_delta_f"]) / k_bt
+
+        obs = run.observables.get("thermo.crooks_free_energy")
+        bar_df = (
+            float(obs.value) / k_bt
+            if (obs is not None and isinstance(obs.value, (int, float)))
+            else exact_df
+        )
+
+        combined = np.concatenate([wf, neg_wr])
+        lo = float(np.percentile(combined, 0.5))
+        hi = float(np.percentile(combined, 99.5))
+        if hi <= lo:
+            lo, hi = float(np.min(combined)) - 0.5, float(np.max(combined)) + 0.5
+        bins = np.linspace(lo, hi, 36)
+
+        counts_f, edges = np.histogram(wf, bins=bins, density=True)
+        counts_r, _ = np.histogram(neg_wr, bins=bins, density=True)
+
+        w_in = mm_to_inches(resolved.width_mm)
+        h_in = w_in * 0.68
+        fig, ax = plt.subplots(figsize=(w_in, h_in), dpi=300)
+
+        ax.stairs(
+            counts_f,
+            edges,
+            fill=True,
+            facecolor=resolved.palette[0],
+            alpha=0.35,
+            edgecolor="none",
+            label=r"$P_F(W)$",
+        )
+        ax.stairs(counts_f, edges, fill=False, edgecolor=resolved.palette[0], lw=1.0)
+
+        ax.stairs(
+            counts_r,
+            edges,
+            fill=True,
+            facecolor=resolved.palette[1],
+            alpha=0.35,
+            edgecolor="none",
+            label=r"$P_R(-W)$",
+        )
+        ax.stairs(counts_r, edges, fill=False, edgecolor=resolved.palette[1], lw=1.0)
+
+        ax.axvline(
+            exact_df,
+            color=resolved.palette[2],
+            lw=1.15,
+            ls="--",
+            label=rf"$\Delta F = {exact_df:.2f}$",
+        )
+        ax.axvline(
+            bar_df,
+            color=resolved.palette[3],
+            lw=1.05,
+            ls=":",
+            label=rf"$\Delta F_{{\mathrm{{BAR}}}} = {bar_df:.2f}$",
+        )
+
+        y_max = float(max(np.max(counts_f), np.max(counts_r), 1e-12))
+        ax.set_xlabel(r"Work $W / k_B T$")
+        ax.set_ylabel(r"Density $P(W)$")
+        ax.set_xlim(lo, hi)
+        ax.set_ylim(0.0, y_max * 1.28)
+        ax.legend(loc="upper right")
+
+        return _save_and_qc(
+            fig,
+            out_dir,
+            stem=str(opts.get("stem", self.name)),
+            runs=runs,
+            export_macros=bool(opts.get("export_tex_macros", True)),
+        )
+
+
+class LindbladQubitRecipe:
+    """Renders open-qubit Lindblad trajectories: excited population, coherence, and purity."""
+
+    name = "lindblad_qubit_decoherence"
+    supported_domains = ("quantum",)
+
+    def render(
+        self,
+        runs: Sequence[RunArtifact],
+        style: JournalStyle,
+        out_dir: Path,
+        options: dict[str, Any] | None = None,
+    ) -> FigureArtifact:
+        if not runs:
+            raise ValueError("LindbladQubitRecipe requires at least one RunArtifact")
+        opts = options or {}
+        resolved = apply_journal_style(style)
+        run = runs[0]
+        data = np.load(run.data_h5_path)
+
+        times = np.asarray(data["times"], dtype=np.float64)
+        pop_e = np.asarray(data["pop_excited"], dtype=np.float64)
+        coh = np.asarray(data["coherence_abs"], dtype=np.float64)
+        purity = np.asarray(data["purity"], dtype=np.float64)
+
+        w_in = mm_to_inches(resolved.width_mm)
+        h_in = w_in * 0.68
+        fig, ax = plt.subplots(figsize=(w_in, h_in), dpi=300)
+
+        ax.axhline(0.5, color=resolved.palette[3], lw=0.65, ls=":", alpha=0.45, zorder=0)
+        ax.plot(times, pop_e, color=resolved.palette[0], lw=1.6, ls="-", label=r"$\rho_{11}(t)$")
+        ax.plot(
+            times,
+            coh,
+            color=resolved.palette[1],
+            lw=1.3,
+            ls=(0, (3.5, 2.5)),
+            label=r"$|\rho_{01}(t)|$",
+        )
+        ax.plot(
+            times,
+            purity,
+            color=resolved.palette[2],
+            lw=1.25,
+            ls="-.",
+            label=r"$\mathrm{Tr}(\rho^2)$",
+        )
+
+        ax.set_xlabel(r"Time $t$")
+        ax.set_ylabel("Qubit observable")
+        ax.set_xlim(float(times[0]), float(times[-1]))
+        ax.set_ylim(-0.04, 1.12)
+        ax.legend(loc="center right")
+
+        return _save_and_qc(
+            fig,
+            out_dir,
+            stem=str(opts.get("stem", self.name)),
+            runs=runs,
+            export_macros=bool(opts.get("export_tex_macros", True)),
+        )
+
+
 RECIPES: dict[str, FigureRecipe] = {
     Tunneling1DRecipe.name: Tunneling1DRecipe(),
     Ising2DOrderParamRecipe.name: Ising2DOrderParamRecipe(),
     JarzynskiWorkRecipe.name: JarzynskiWorkRecipe(),
+    XY2DHelicityRecipe.name: XY2DHelicityRecipe(),
+    CrooksBARRecipe.name: CrooksBARRecipe(),
+    LindbladQubitRecipe.name: LindbladQubitRecipe(),
 }
 
 

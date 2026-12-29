@@ -32,3 +32,8 @@ observables:
     params:
       n_bootstrap: 200
       bootstrap_seed: 11
+
+figures:
+  - recipe: crooks_work_overlap
+    style: nature_single
+    export_tex_macros: true
