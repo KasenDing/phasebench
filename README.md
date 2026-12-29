@@ -15,22 +15,22 @@ Quantum mechanics · Statistical physics · Thermodynamics
 </div>
 
 <p align="center">
-  <img src="docs/assets/architecture.svg" alt="PhaseBench Closed-Loop Architecture" width="100%"/>
+  <img src="docs/assets/hero_plate.svg" alt="PhaseBench Multi-Panel Physics Showcase Plate" width="100%"/>
 </p>
 
 PhaseBench unifies interactive parameter intuition, physics-audited numerical solvers, reproducible experiment ledgers, and 1:1 publication-grade vector figures behind a single schema-first contract.
 
 ## Parallel Workstreams
 
-Instead of serial phases, PhaseBench is organized into **five decoupled tracks** anchored on `schemas/experiment.schema.json` and `src/phasebench/core/contracts.py`. External contributors can work on any open track independently without blocking on others.
+Instead of serial phases, PhaseBench is organized into **five decoupled tracks** anchored on `schemas/experiment.schema.json` and `src/phasebench/core/contracts.py`. External contributors can advance any track independently without blocking on others.
 
-| Track | Path | Status | Focus & Open Entry Points |
+| Track | Path | Status | Focus & Entry Points |
 | :--- | :--- | :--- | :--- |
-| **Core & Schema** | `core/` | Active | `ExperimentRunner`, HDF5/JSONL ledger, sweep scheduler |
-| **Physics Domains** | `domains/` | Open | `quantum` (TDSE, Lindblad), `statphys` (Ising/XY MC), `thermo` (Jarzynski/Crooks) |
-| **Publication Figures** | `viz/` | Open | 1:1 APS/Nature styles, multi-panel recipes, LaTeX macros, post-render visual QC |
-| **Interactive Probe** | `web/` | Open | 60 fps WebGL/WebGPU sandbox, freehand potentials, YAML export |
-| **Agent Loop & Papers** | `agent/` | Open | MCP server, `SKILL.md`, and `reproductions/` paper case studies |
+| **Core & Schema** | `core/` | Active | `DefaultExperimentRunner`, NPZ/JSONL ledger, `iterate_step` |
+| **Physics Domains** | `domains/` | Active | `tdse_1d`, `ising_2d`, `jarzynski_1d` + analytical benchmarks |
+| **Publication Figures** | `viz/` | Active | 1:1 APS/Nature styles, visual QC (`0 FIX`), LaTeX macros |
+| **Interactive Probe** | `web/` | Active | 60 fps 2D quantum wavepacket canvas + `experiment.yaml` export |
+| **Agent Loop & Papers** | `agent/` | Active | Cross-host `SKILL.md`, `program.md`, `reproductions/quantum_tunneling_1d/` |
 
 See [WORKSTREAMS.md](WORKSTREAMS.md) for per-track contract dependencies, acceptance gates, and open checklists.
 
@@ -48,14 +48,15 @@ uv run pytest
 PhaseBench enforces a **thin core, wide plugins** boundary:
 
 - **`schemas/`** — Canonical JSON Schema (`experiment.schema.json`) shared by Python and Web clients, separating resolution-independent physics definitions from compute profiles (`web_preview` vs. `paper_grade`).
-- **`src/phasebench/core/`** — Minimal typed protocols (`Solver`, `Observable`, `FigureRecipe`, `ExperimentRunner`), physical audit structures (`AuditReport`), and plugin registry.
-- **`src/phasebench/domains/`** — Self-contained domain plugins. Every solver ships with conservation/convergence audits and analytical benchmark tests.
-- **`src/phasebench/viz/`** — 1:1 journal-width vector figure recipes (APS, Nature, Science), LaTeX numerical macro export, and automated post-render layout inspection (`0 FIX / 0 WARN`).
+- **`src/phasebench/core/`** — Minimal typed protocols (`Solver`, `Observable`, `FigureRecipe`, `ExperimentRunner`), physical audit structures (`AuditReport`), plugin registry, and `DefaultExperimentRunner`.
+- **`src/phasebench/domains/`** — Self-contained domain plugins (`quantum`, `statphys`, `thermo`). Every solver ships with conservation/convergence audits and analytical benchmark tests.
+- **`src/phasebench/viz/`** — 1:1 journal-width vector figure presets (APS PRL, Nature), LaTeX numerical macro export, and automated post-render layout inspection (`inspect_figure`).
+- **`web/`** — Zero-backend, 60 fps 2D Schrödinger sandbox exporting schema-valid `experiment.yaml`.
 - **`reproductions/`** — Self-contained paper reproductions driven strictly by `experiment.yaml`.
 
 ## Contributing & Governance
 
-- **External contributors**: Read [CONTRIBUTING.md](CONTRIBUTING.md) and pick any open track in [WORKSTREAMS.md](WORKSTREAMS.md).
+- **External contributors**: Read [CONTRIBUTING.md](CONTRIBUTING.md) and pick any open item in [WORKSTREAMS.md](WORKSTREAMS.md).
 - **Maintainers & AI agents**: Follow [AGENTS.md](AGENTS.md) for engineering constraints, visual quality standards, and periodic repository self-audits.
 - **Citation**: Use GitHub's **Cite this repository** button or [CITATION.cff](CITATION.cff).
 
