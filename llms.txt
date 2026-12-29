@@ -3,8 +3,9 @@
 PhaseBench is a closed-loop computational physics workbench covering quantum mechanics, statistical physics, and thermodynamics.
 
 ## Key Entry Points
-- README.md: Project overview, architecture diagram, quickstart, and roadmap.
-- AGENTS.md: Maintainer and AI coding agent operating contract, hard constraints, and periodic self-audit protocol.
+- README.md: Project overview, visual-first architecture plate, parallel workstream matrix, and quickstart.
+- WORKSTREAMS.md: Five decoupled parallel development tracks and acceptance checklists.
+- AGENTS.md: Maintainer and AI coding agent operating contract, visual quality rules, and periodic self-audit protocol.
 - CONTRIBUTING.md: External contributor workflow and PR standards.
 - schemas/experiment.schema.json: Canonical JSON Schema for Web-to-Python experiment specs.
 - src/phasebench/core/contracts.py: Core Python protocols (Solver, Observable, FigureRecipe, ExperimentRunner).

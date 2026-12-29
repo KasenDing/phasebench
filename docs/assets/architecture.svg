@@ -1,73 +1,150 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 300" width="960" height="300" role="img" aria-label="PhaseBench Closed-Loop Research Architecture">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 396" width="960" height="396" role="img" aria-label="PhaseBench Closed-Loop Computational Physics Architecture">
   <defs>
-    <marker id="arrow-navy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#162D4C"/>
+    <marker id="arr-navy" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 10 5 L 0 8.8 z" fill="#162D4C"/>
     </marker>
-    <marker id="arrow-crimson" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-      <path d="M 0 1.5 L 10 5 L 0 8.5 z" fill="#9E2A2B"/>
+    <marker id="arr-crimson" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 1.2 L 10 5 L 0 8.8 z" fill="#9E2A2B"/>
     </marker>
+    <radialGradient id="wave-inc" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#0F766E" stop-opacity="0.92"/>
+      <stop offset="55%" stop-color="#2DD4BF" stop-opacity="0.45"/>
+      <stop offset="100%" stop-color="#CCFBF1" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="phase-bg" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#9E2A2B" stop-opacity="0.88"/>
+      <stop offset="46%" stop-color="#E2A4A4" stop-opacity="0.55"/>
+      <stop offset="54%" stop-color="#93B4D8" stop-opacity="0.60"/>
+      <stop offset="100%" stop-color="#162D4C" stop-opacity="0.90"/>
+    </linearGradient>
+    <clipPath id="clip-probe"><rect x="42" y="138" width="166" height="108" rx="3"/></clipPath>
+    <clipPath id="clip-phase"><rect x="750" y="138" width="76" height="108" rx="3"/></clipPath>
   </defs>
 
-  <rect width="960" height="300" rx="10" fill="#F8FAFC" stroke="#E2E8F0" stroke-width="1.5"/>
+  <rect x="6" y="6" width="948" height="384" rx="10" fill="#FAFBFC" stroke="#CBD5E1" stroke-width="1.2"/>
 
-  <!-- Header -->
-  <text x="36" y="38" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="15" font-weight="700" fill="#162D4C" letter-spacing="0.4">PHASEBENCH CLOSED-LOOP WORKFLOW</text>
-  <text x="924" y="38" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" fill="#64748B">Quantum · Statistical Physics · Thermodynamics</text>
-  <line x1="36" y1="50" x2="924" y2="50" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="30" y="38" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="16" font-weight="700" fill="#162D4C" letter-spacing="0.5">PHASEBENCH</text>
+  <text x="160" y="38" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" fill="#475569">Closed-Loop Computational Physics Workbench</text>
+  <text x="930" y="38" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#64748B">Quantum · Statistical Physics · Thermodynamics</text>
+  <line x1="30" y1="52" x2="930" y2="52" stroke="#CBD5E1" stroke-width="1"/>
 
-  <!-- Box 1: Web Probe -->
-  <rect x="36" y="84" width="184" height="104" rx="8" fill="#FFFFFF" stroke="#162D4C" stroke-width="1.8"/>
-  <rect x="36" y="84" width="184" height="26" rx="8" fill="#162D4C"/>
-  <rect x="36" y="100" width="184" height="10" fill="#162D4C"/>
-  <text x="128" y="101" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF">1. Intuition Probe</text>
-  <text x="128" y="132" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#334155">Real-time Web Sandbox</text>
-  <text x="128" y="150" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#64748B">Interactive potentials,</text>
-  <text x="128" y="166" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#64748B">phase sweeps &amp; export</text>
+  <!-- Card 1: Probe -->
+  <rect x="30" y="74" width="190" height="206" rx="8" fill="#FFFFFF" stroke="#162D4C" stroke-width="1.6"/>
+  <path d="M 38 74 H 212 A 8 8 0 0 1 220 82 V 104 H 30 V 82 A 8 8 0 0 1 38 74 Z" fill="#162D4C"/>
+  <text x="42" y="93" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">1. Probe</text>
+  <text x="208" y="93" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#CBD5E1">web/</text>
 
-  <!-- Arrow 1 -> 2 -->
-  <line x1="220" y1="136" x2="262" y2="136" stroke="#162D4C" stroke-width="1.8" marker-end="url(#arrow-navy)"/>
-  <text x="241" y="126" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#475569">yaml</text>
+  <text x="125" y="128" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-style="italic" font-size="10.5" fill="#1E293B">|ψ(x, y, t)|²  +  V(x, y)</text>
+  <rect x="42" y="138" width="166" height="108" rx="3" fill="#F0FDFA" stroke="#CBD5E1" stroke-width="1"/>
+  <g clip-path="url(#clip-probe)">
+    <ellipse cx="82" cy="192" rx="28" ry="26" fill="url(#wave-inc)"/>
+    <ellipse cx="82" cy="192" rx="14" ry="15" fill="#0F766E" fill-opacity="0.35"/>
+    <path d="M 122 192 Q 160 184 206 192 Q 160 200 122 192 Z" fill="#0F766E" fill-opacity="0.45"/>
+    <path d="M 122 178 Q 165 162 206 164 Q 165 178 122 178 Z" fill="#14B8A6" fill-opacity="0.32"/>
+    <path d="M 122 206 Q 165 222 206 220 Q 165 206 122 206 Z" fill="#14B8A6" fill-opacity="0.32"/>
+    <path d="M 122 164 Q 162 146 204 144 Q 164 158 122 164 Z" fill="#5EEAD4" fill-opacity="0.28"/>
+    <path d="M 122 220 Q 162 238 204 240 Q 164 226 122 220 Z" fill="#5EEAD4" fill-opacity="0.28"/>
+    <rect x="115" y="138" width="7" height="31" fill="#162D4C"/>
+    <rect x="115" y="182" width="7" height="20" fill="#162D4C"/>
+    <rect x="115" y="215" width="7" height="31" fill="#162D4C"/>
+  </g>
+  <text x="125" y="266" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" fill="#475569">60 fps WebGL · Export YAML</text>
 
-  <!-- Box 2: Verified Solvers -->
-  <rect x="266" y="84" width="194" height="104" rx="8" fill="#FFFFFF" stroke="#162D4C" stroke-width="1.8"/>
-  <rect x="266" y="84" width="194" height="26" rx="8" fill="#162D4C"/>
-  <rect x="266" y="100" width="194" height="10" fill="#162D4C"/>
-  <text x="363" y="101" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF">2. Verified Solvers</text>
-  <text x="363" y="132" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#334155">Paper-Grade Numerics</text>
-  <text x="363" y="150" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#64748B">Conservation &amp; convergence</text>
-  <text x="363" y="166" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#64748B">AuditReport + error bars</text>
+  <line x1="221" y1="178" x2="262" y2="178" stroke="#162D4C" stroke-width="1.8" marker-end="url(#arr-navy)"/>
+  <text x="242" y="168" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#475569">yaml</text>
 
-  <!-- Arrow 2 -> 3 -->
-  <line x1="460" y1="136" x2="502" y2="136" stroke="#162D4C" stroke-width="1.8" marker-end="url(#arrow-navy)"/>
-  <text x="481" y="126" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#475569">hdf5</text>
+  <!-- Card 2: Solve & Audit -->
+  <rect x="266" y="74" width="190" height="206" rx="8" fill="#FFFFFF" stroke="#162D4C" stroke-width="1.6"/>
+  <path d="M 274 74 H 448 A 8 8 0 0 1 456 82 V 104 H 266 V 82 A 8 8 0 0 1 274 74 Z" fill="#162D4C"/>
+  <text x="278" y="93" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">2. Solve &amp; Audit</text>
+  <text x="444" y="93" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#CBD5E1">domains/</text>
 
-  <!-- Box 3: Experiment Ledger -->
-  <rect x="506" y="84" width="184" height="104" rx="8" fill="#FFFFFF" stroke="#162D4C" stroke-width="1.8"/>
-  <rect x="506" y="84" width="184" height="26" rx="8" fill="#162D4C"/>
-  <rect x="506" y="100" width="184" height="10" fill="#162D4C"/>
-  <text x="598" y="101" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF">3. Experiment Ledger</text>
-  <text x="598" y="132" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#334155">Provenance &amp; Sweeps</text>
-  <text x="598" y="150" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#64748B">Git SHA, seeds, residuals,</text>
-  <text x="598" y="166" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#64748B">observable metrics JSONL</text>
+  <text x="366" y="128" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#1E293B">Physics Audit</text>
+  <line x1="304" y1="138" x2="304" y2="244" stroke="#CBD5E1" stroke-width="1"/>
+  <line x1="304" y1="244" x2="442" y2="244" stroke="#CBD5E1" stroke-width="1"/>
+  <line x1="304" y1="158" x2="442" y2="158" stroke="#9E2A2B" stroke-width="1.3" stroke-dasharray="5,3"/>
+  <line x1="304" y1="196" x2="442" y2="196" stroke="#E2E8F0" stroke-width="0.8"/>
+  <line x1="304" y1="232" x2="442" y2="232" stroke="#E2E8F0" stroke-width="0.8"/>
+  <text x="299" y="161" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#64748B">10⁻⁵</text>
+  <text x="299" y="199" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#64748B">10⁻⁷</text>
+  <text x="299" y="235" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#64748B">10⁻⁹</text>
+  <text x="440" y="152" text-anchor="end" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9" font-weight="700" fill="#9E2A2B">tol</text>
+  <path d="M 306 196 C 338 197, 368 190, 404 190 C 420 190, 432 188, 441 187" fill="none" stroke="#162D4C" stroke-width="1.8"/>
+  <path d="M 306 232 C 332 228, 354 235, 384 228 C 408 223, 426 226, 441 223" fill="none" stroke="#0F766E" stroke-width="1.8"/>
+  <line x1="378" y1="208" x2="392" y2="208" stroke="#162D4C" stroke-width="1.6"/>
+  <text x="396" y="211" font-family="Georgia, serif" font-style="italic" font-size="8.8" fill="#334155">ΔE/E₀</text>
+  <line x1="378" y1="219" x2="392" y2="219" stroke="#0F766E" stroke-width="1.6"/>
+  <text x="396" y="222" font-family="Georgia, serif" font-style="italic" font-size="8.8" fill="#334155">Δ‖ψ‖²</text>
+  <text x="280" y="266" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#475569">AuditReport</text>
+  <rect x="396" y="253" width="46" height="18" rx="5" fill="#EDF9F7" stroke="#0F766E" stroke-width="1.1"/>
+  <text x="419" y="265" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="9.2" font-weight="700" fill="#0F766E">PASS</text>
 
-  <!-- Arrow 3 -> 4 -->
-  <line x1="690" y1="136" x2="732" y2="136" stroke="#162D4C" stroke-width="1.8" marker-end="url(#arrow-navy)"/>
-  <text x="711" y="126" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#475569">runs</text>
+  <line x1="457" y1="178" x2="498" y2="178" stroke="#162D4C" stroke-width="1.8" marker-end="url(#arr-navy)"/>
+  <text x="478" y="168" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#475569">hdf5</text>
 
-  <!-- Box 4: Publication Figures -->
-  <rect x="736" y="84" width="188" height="104" rx="8" fill="#FFFFFF" stroke="#9E2A2B" stroke-width="1.8"/>
-  <rect x="736" y="84" width="188" height="26" rx="8" fill="#9E2A2B"/>
-  <rect x="736" y="100" width="188" height="10" fill="#9E2A2B"/>
-  <text x="830" y="101" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#FFFFFF">4. Publication Output</text>
-  <text x="830" y="132" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" fill="#334155">1:1 Vector Figures &amp; TeX</text>
-  <text x="830" y="150" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#64748B">APS / Nature PDF &amp; SVG,</text>
-  <text x="830" y="166" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#64748B">LaTeX macros + layout QC</text>
+  <!-- Card 3: Ledger -->
+  <rect x="502" y="74" width="190" height="206" rx="8" fill="#FFFFFF" stroke="#162D4C" stroke-width="1.6"/>
+  <path d="M 510 74 H 684 A 8 8 0 0 1 692 82 V 104 H 502 V 82 A 8 8 0 0 1 510 74 Z" fill="#162D4C"/>
+  <text x="514" y="93" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">3. Ledger</text>
+  <text x="680" y="93" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#CBD5E1">core/</text>
 
-  <!-- Closed-Loop Feedback Bar -->
-  <path d="M 598 188 L 598 242 L 363 242 L 363 192" fill="none" stroke="#9E2A2B" stroke-width="1.8" stroke-dasharray="5,4" marker-end="url(#arrow-crimson)"/>
-  <rect x="392" y="226" width="178" height="32" rx="16" fill="#FDF2F2" stroke="#9E2A2B" stroke-width="1.4"/>
-  <text x="481" y="246" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="600" fill="#9E2A2B">Closed-Loop Iteration (Human / Agent)</text>
+  <rect x="514" y="120" width="166" height="36" rx="5" fill="#F3F6FA" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="524" y="135" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#162D4C">run_041</text>
+  <text x="524" y="149" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#64748B">sha:ec585cd</text>
+  <rect x="610" y="128" width="62" height="20" rx="4" fill="#EDF9F7" stroke="#0F766E" stroke-width="1"/>
+  <text x="641" y="141" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#0F766E">T=0.312</text>
 
-  <!-- Bottom Schema Strip -->
-  <text x="480" y="282" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#64748B">Single Source of Truth: schemas/experiment.schema.json · Thin Core Contracts · Analytical Benchmark CI</text>
+  <rect x="514" y="164" width="166" height="36" rx="5" fill="#F3F6FA" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="524" y="179" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#162D4C">run_042</text>
+  <text x="524" y="193" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#64748B">sha:6cbe325</text>
+  <rect x="610" y="172" width="62" height="20" rx="4" fill="#EDF9F7" stroke="#0F766E" stroke-width="1"/>
+  <text x="641" y="185" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#0F766E">T=0.448</text>
+
+  <rect x="514" y="208" width="166" height="36" rx="5" fill="#F3F6FA" stroke="#CBD5E1" stroke-width="1"/>
+  <text x="524" y="223" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" font-weight="700" fill="#162D4C">run_043</text>
+  <text x="524" y="237" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.5" fill="#64748B">sha:a91f02b</text>
+  <rect x="610" y="216" width="62" height="20" rx="4" fill="#FDF2F2" stroke="#9E2A2B" stroke-width="1"/>
+  <text x="641" y="229" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="8.8" font-weight="700" fill="#9E2A2B">tol fail</text>
+
+  <text x="597" y="266" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" fill="#475569">HDF5 · JSONL · Sweeps</text>
+
+  <line x1="693" y1="178" x2="734" y2="178" stroke="#162D4C" stroke-width="1.8" marker-end="url(#arr-navy)"/>
+  <text x="714" y="168" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="9.5" fill="#475569">runs</text>
+
+  <!-- Card 4: Publish -->
+  <rect x="738" y="74" width="192" height="206" rx="8" fill="#FFFFFF" stroke="#9E2A2B" stroke-width="1.7"/>
+  <path d="M 746 74 H 922 A 8 8 0 0 1 930 82 V 104 H 738 V 82 A 8 8 0 0 1 746 74 Z" fill="#9E2A2B"/>
+  <text x="750" y="93" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="12" font-weight="700" fill="#FFFFFF">4. Publish</text>
+  <text x="918" y="93" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-size="10" fill="#FECACA">viz/</text>
+
+  <text x="788" y="128" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" fill="#1E293B">(a) Phase</text>
+  <rect x="750" y="138" width="76" height="108" rx="3" fill="url(#phase-bg)" stroke="#CBD5E1" stroke-width="1"/>
+  <g clip-path="url(#clip-phase)">
+    <path d="M 792 246 Q 790 192 778 138" fill="none" stroke="#162D4C" stroke-width="2" stroke-dasharray="5,3"/>
+  </g>
+
+  <text x="876" y="128" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" fill="#1E293B">(b) Scaling</text>
+  <line x1="838" y1="138" x2="838" y2="246" stroke="#CBD5E1" stroke-width="1"/>
+  <line x1="838" y1="246" x2="916" y2="246" stroke="#CBD5E1" stroke-width="1"/>
+  <polyline points="846,154 862,168 878,190 894,214 910,231" fill="none" stroke="#9E2A2B" stroke-width="1.6"/>
+  <g stroke="#162D4C" stroke-width="1.1">
+    <line x1="846" y1="147" x2="846" y2="161"/><line x1="843" y1="147" x2="849" y2="147"/><line x1="843" y1="161" x2="849" y2="161"/>
+    <line x1="862" y1="160" x2="862" y2="176"/><line x1="859" y1="160" x2="865" y2="160"/><line x1="859" y1="176" x2="865" y2="176"/>
+    <line x1="878" y1="181" x2="878" y2="199"/><line x1="875" y1="181" x2="881" y2="181"/><line x1="875" y1="199" x2="881" y2="199"/>
+    <line x1="894" y1="207" x2="894" y2="221"/><line x1="891" y1="207" x2="897" y2="207"/><line x1="891" y1="221" x2="897" y2="221"/>
+    <line x1="910" y1="225" x2="910" y2="237"/><line x1="907" y1="225" x2="913" y2="225"/><line x1="907" y1="237" x2="913" y2="237"/>
+  </g>
+  <g fill="#9E2A2B">
+    <circle cx="846" cy="154" r="2.8"/><circle cx="862" cy="168" r="2.8"/><circle cx="878" cy="190" r="2.8"/><circle cx="894" cy="214" r="2.8"/><circle cx="910" cy="231" r="2.8"/>
+  </g>
+
+  <text x="834" y="266" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10" font-weight="700" fill="#9E2A2B">1:1 PDF / SVG · LaTeX Macros</text>
+
+  <!-- Closed-Loop Feedback -->
+  <path d="M 642 281 V 326 H 316 V 286" fill="none" stroke="#9E2A2B" stroke-width="1.8" stroke-dasharray="6,4" marker-end="url(#arr-crimson)"/>
+  <rect x="342" y="311" width="274" height="30" rx="15" fill="#FDF2F2" stroke="#9E2A2B" stroke-width="1.3"/>
+  <text x="479" y="330" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#9E2A2B">Closed-Loop Iteration (Human / Agent)</text>
+
+  <line x1="30" y1="358" x2="930" y2="358" stroke="#CBD5E1" stroke-width="0.9"/>
+  <text x="480" y="376" text-anchor="middle" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif" font-size="10.5" fill="#64748B">Single Source of Truth: schemas/experiment.schema.json · Thin Core Contracts · Analytical Benchmark CI</text>
 </svg>
