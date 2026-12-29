@@ -15,6 +15,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
 from phasebench.core.contracts import FigureArtifact, FigureRecipe, JournalStyle, RunArtifact
+from phasebench.domains.statphys.potts_2d_wolff import exact_potts_2d_tc
 from phasebench.domains.thermo.kramers_escape import (
     exact_kramers_asymptotic_rate,
     exact_pontryagin_mfpt,
@@ -1144,6 +1145,153 @@ class KramersEscapeRecipe:
         )
 
 
+class Potts2DTransitionRecipe:
+    """Renders 2D q-state Potts order parameter <m> and specific heat c_V/k_B vs T/T_c(q)."""
+
+    name = "potts_2d_phase_transition"
+    supported_domains = ("statphys",)
+
+    def render(
+        self,
+        runs: Sequence[RunArtifact],
+        style: JournalStyle,
+        out_dir: Path,
+        options: dict[str, Any] | None = None,
+    ) -> FigureArtifact:
+        if not runs:
+            raise ValueError("Potts2DTransitionRecipe requires at least one RunArtifact")
+        opts = options or {}
+        resolved = apply_journal_style(style)
+
+        grouped: dict[int, list[tuple[float, float, float, float, float]]] = {}
+        all_t_red: list[float] = []
+        all_cv: list[float] = []
+
+        for run in runs:
+            data = np.load(run.data_h5_path)
+            q = int(data["q"])
+            coupling_j = max(float(data["J"]), 1e-12)
+            k_b = max(float(data["kB"]), 1e-12)
+            temp = float(data["temperature"])
+            tc = (
+                float(data["exact_tc"])
+                if "exact_tc" in data
+                else exact_potts_2d_tc(q, coupling_j, k_b)
+            )
+            t_red = temp / max(tc, 1e-12)
+
+            obs_m = run.observables.get("statphys.potts_order_parameter")
+            if obs_m is not None and isinstance(obs_m.value, (int, float)):
+                m_val = float(obs_m.value)
+                m_err = float(obs_m.stderr or 0.0)
+            else:
+                m_arr = np.asarray(data["order_parameters"], dtype=np.float64)
+                m_val = float(np.mean(m_arr))
+                m_err = float(np.std(m_arr) / np.sqrt(max(m_arr.size, 1)))
+
+            obs_cv = run.observables.get("statphys.potts_specific_heat")
+            if obs_cv is not None and isinstance(obs_cv.value, (int, float)):
+                cv_val = float(obs_cv.value)
+                cv_err = float(obs_cv.stderr or 0.0)
+            else:
+                e_arr = np.asarray(data["energies"], dtype=np.float64)
+                n_sites = float(np.asarray(data["final_spins"]).size)
+                beta = 1.0 / max(k_b * temp, 1e-12)
+                cv_val = float((beta ** 2) * n_sites * np.var(e_arr))
+                cv_err = 0.0
+
+            grouped.setdefault(q, []).append((t_red, m_val, m_err, cv_val, cv_err))
+            all_t_red.append(t_red)
+            all_cv.append(cv_val + cv_err)
+
+        series_colors = (
+            resolved.palette[0],
+            resolved.palette[1],
+            resolved.palette[4],
+            resolved.palette[5],
+        )
+        markers = ("o", "s", "^", "D")
+
+        w_in = mm_to_inches(resolved.width_mm)
+        h_in = w_in * 0.96
+        fig, (ax_m, ax_cv) = plt.subplots(2, 1, sharex=True, figsize=(w_in, h_in), dpi=300)
+
+        t_lo = min(0.72, float(min(all_t_red)) - 0.05)
+        t_hi = max(1.32, float(max(all_t_red)) + 0.05)
+
+        ax_m.axvline(
+            1.0,
+            color=resolved.palette[2],
+            lw=0.9,
+            ls="--",
+            label=r"$T_c(q)$ exact",
+            zorder=1,
+        )
+        ax_cv.axvline(1.0, color=resolved.palette[2], lw=0.9, ls="--", zorder=1)
+
+        for idx, q in enumerate(sorted(grouped)):
+            pts = sorted(grouped[q], key=lambda item: item[0])
+            ts = np.array([p[0] for p in pts], dtype=np.float64)
+            ms = np.array([p[1] for p in pts], dtype=np.float64)
+            m_errs = np.array([p[2] for p in pts], dtype=np.float64)
+            cvs = np.array([p[3] for p in pts], dtype=np.float64)
+            cv_errs = np.array([p[4] for p in pts], dtype=np.float64)
+
+            color = series_colors[idx % len(series_colors)]
+            marker = markers[idx % len(markers)]
+            order_tag = "cont." if q <= 4 else "1st-ord."
+
+            if len(pts) >= 2:
+                ax_m.plot(ts, ms, color=color, lw=1.15, alpha=0.9, zorder=2)
+                ax_cv.plot(ts, cvs, color=color, lw=1.15, alpha=0.9, zorder=2)
+            ax_m.errorbar(
+                ts,
+                ms,
+                yerr=m_errs,
+                fmt=marker,
+                color=color,
+                markersize=3.6,
+                capsize=1.8,
+                lw=0.85,
+                label=rf"$q = {q}$ ({order_tag})",
+                zorder=3,
+            )
+            ax_cv.errorbar(
+                ts,
+                cvs,
+                yerr=cv_errs,
+                fmt=marker,
+                color=color,
+                markersize=3.6,
+                capsize=1.8,
+                lw=0.85,
+                zorder=3,
+            )
+
+        cv_hi = max(2.0, float(max(all_cv)) * 1.18)
+
+        ax_m.set_ylabel(r"Order param. $\langle m \rangle$")
+        ax_m.set_ylim(-0.06, 1.10)
+        ax_m.yaxis.set_major_locator(MaxNLocator(nbins=4))
+        ax_m.legend(loc="lower left", labelspacing=0.25)
+        ax_m.text(0.96, 0.88, "(a)", transform=ax_m.transAxes, ha="right", va="top", fontweight="bold")
+
+        ax_cv.set_xlabel(r"Reduced temperature $T / T_c(q)$")
+        ax_cv.set_ylabel(r"Specific heat $c_V / k_B$")
+        ax_cv.set_xlim(t_lo, t_hi)
+        ax_cv.set_ylim(-0.06 * cv_hi, cv_hi)
+        ax_cv.yaxis.set_major_locator(MaxNLocator(nbins=4))
+        ax_cv.text(0.96, 0.88, "(b)", transform=ax_cv.transAxes, ha="right", va="top", fontweight="bold")
+
+        return _save_and_qc(
+            fig,
+            out_dir,
+            stem=str(opts.get("stem", self.name)),
+            runs=runs,
+            export_macros=bool(opts.get("export_tex_macros", True)),
+        )
+
+
 RECIPES: dict[str, FigureRecipe] = {
     Tunneling1DRecipe.name: Tunneling1DRecipe(),
     TDSE2DProbabilityRecipe.name: TDSE2DProbabilityRecipe(),
@@ -1151,6 +1299,7 @@ RECIPES: dict[str, FigureRecipe] = {
     SpinChainQPTRecipe.name: SpinChainQPTRecipe(),
     Ising2DOrderParamRecipe.name: Ising2DOrderParamRecipe(),
     Ising2DBinderCrossingRecipe.name: Ising2DBinderCrossingRecipe(),
+    Potts2DTransitionRecipe.name: Potts2DTransitionRecipe(),
     XY2DHelicityRecipe.name: XY2DHelicityRecipe(),
     JarzynskiWorkRecipe.name: JarzynskiWorkRecipe(),
     CrooksBARRecipe.name: CrooksBARRecipe(),

@@ -44,4 +44,7 @@ observables:
 sweep:
   physics.temperature: [0.75, 0.88, 0.95, 0.994973, 1.05, 1.15, 1.35]
 
-figures: []
+figures:
+  - recipe: potts_2d_phase_transition
+    style: nature_single
+    export_tex_macros: true
