@@ -15,6 +15,10 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
 from phasebench.core.contracts import FigureArtifact, FigureRecipe, JournalStyle, RunArtifact
+from phasebench.domains.thermo.kramers_escape import (
+    exact_kramers_asymptotic_rate,
+    exact_pontryagin_mfpt,
+)
 from phasebench.viz.macros import export_tex_macros
 from phasebench.viz.qc import inspect_figure
 from phasebench.viz.styles import JOURNAL_STYLES, apply_journal_style, mm_to_inches
@@ -959,6 +963,187 @@ class SpinChainQPTRecipe:
         )
 
 
+class KramersEscapeRecipe:
+    """Renders double-well survival probability decay S(t) and Arrhenius escape-rate scaling."""
+
+    name = "kramers_escape_arrhenius"
+    supported_domains = ("thermo",)
+
+    def render(
+        self,
+        runs: Sequence[RunArtifact],
+        style: JournalStyle,
+        out_dir: Path,
+        options: dict[str, Any] | None = None,
+    ) -> FigureArtifact:
+        if not runs:
+            raise ValueError("KramersEscapeRecipe requires at least one RunArtifact")
+        opts = options or {}
+        resolved = apply_journal_style(style)
+
+        records: list[dict[str, Any]] = []
+        for run in runs:
+            data = np.load(run.data_h5_path)
+            barrier = float(data["barrier_height"])
+            k_bt = max(float(data["kBT"]), 1e-12)
+            gamma = max(float(data["gamma"]), 1e-12)
+            x_target = float(data["x_target"])
+            beta_du = barrier / k_bt
+
+            obs = run.observables.get("thermo.kramers_escape_rate")
+            if obs is not None and isinstance(obs.value, (int, float)):
+                rate_val = float(obs.value)
+                err_val = float(obs.stderr or 0.0)
+            else:
+                fpt = np.asarray(data["first_passage_times"], dtype=np.float64)
+                rate_val = float(1.0 / max(np.mean(fpt), 1e-12))
+                err_val = 0.0
+
+            records.append(
+                {
+                    "beta_du": beta_du,
+                    "barrier": barrier,
+                    "k_bt": k_bt,
+                    "gamma": gamma,
+                    "x_target": x_target,
+                    "rate": rate_val,
+                    "err": err_val,
+                    "exact_mfpt": float(data["exact_mfpt"]),
+                    "times": np.asarray(data["times"], dtype=np.float64),
+                    "survival": np.asarray(data["survival_fraction"], dtype=np.float64),
+                }
+            )
+
+        records.sort(key=lambda r: r["beta_du"])
+        ref = records[0]
+
+        w_in = mm_to_inches(resolved.width_mm)
+        h_in = w_in * 0.96
+        fig, (ax_surv, ax_arrh) = plt.subplots(2, 1, figsize=(w_in, h_in), dpi=300)
+
+        # Panel (a): Survival probability S(t) on semi-log scale (up to 3 representative barriers)
+        if len(records) <= 3:
+            surv_subset = records
+        else:
+            surv_subset = [records[0], records[len(records) // 2], records[-1]]
+
+        series_colors = (resolved.palette[0], resolved.palette[1], resolved.palette[4])
+        t_max_plot = 0.0
+        for idx, rec in enumerate(surv_subset):
+            times = rec["times"]
+            surv = rec["survival"]
+            mask = surv >= 0.02
+            if not np.any(mask):
+                mask = np.ones_like(surv, dtype=bool)
+            t_sel = times[mask]
+            s_sel = surv[mask]
+            t_max_plot = max(t_max_plot, float(t_sel[-1]))
+            color = series_colors[idx % len(series_colors)]
+            ax_surv.plot(
+                t_sel,
+                s_sel,
+                color=color,
+                lw=1.3,
+                label=rf"$\beta\Delta U = {rec['beta_du']:.1f}$",
+                zorder=2,
+            )
+            t_theory = np.linspace(0.0, float(t_sel[-1]), 120)
+            s_theory = np.exp(-t_theory / max(rec["exact_mfpt"], 1e-12))
+            ax_surv.plot(
+                t_theory,
+                s_theory,
+                color=resolved.palette[2] if len(surv_subset) == 1 else color,
+                lw=0.9,
+                ls="--",
+                alpha=0.85,
+                label=r"$\exp(-t/\tau_{\mathrm{MFPT}})$" if len(surv_subset) == 1 else None,
+                zorder=1,
+            )
+
+        ax_surv.set_yscale("log")
+        ax_surv.set_xlim(0.0, max(t_max_plot * 1.04, 1.0))
+        ax_surv.set_ylim(0.015, 1.45)
+        ax_surv.set_xlabel(r"Time $t$")
+        ax_surv.set_ylabel(r"Survival $S(t)$")
+        ax_surv.legend(loc="upper right", labelspacing=0.25)
+        ax_surv.text(0.04, 0.10, "(a)", transform=ax_surv.transAxes, ha="left", va="bottom", fontweight="bold")
+
+        # Panel (b): Arrhenius escape-rate scaling k vs beta * DeltaU
+        bdu_vals = np.array([r["beta_du"] for r in records], dtype=np.float64)
+        rates = np.array([r["rate"] for r in records], dtype=np.float64)
+        errs = np.array([r["err"] for r in records], dtype=np.float64)
+
+        bdu_lo = min(1.4, float(np.min(bdu_vals)) - 0.25)
+        bdu_hi = max(4.2, float(np.max(bdu_vals)) + 0.25)
+        bdu_grid = np.linspace(bdu_lo, bdu_hi, 24)
+        exact_curve = np.array(
+            [
+                1.0 / exact_pontryagin_mfpt(
+                    float(b * ref["k_bt"]), ref["k_bt"], ref["gamma"], x_target=ref["x_target"]
+                )
+                for b in bdu_grid
+            ],
+            dtype=np.float64,
+        )
+        asymp_curve = np.array(
+            [
+                exact_kramers_asymptotic_rate(float(b * ref["k_bt"]), ref["k_bt"], ref["gamma"])
+                for b in bdu_grid
+            ],
+            dtype=np.float64,
+        )
+
+        ax_arrh.plot(
+            bdu_grid,
+            exact_curve,
+            color=resolved.palette[0],
+            lw=1.25,
+            label="Exact MFPT",
+            zorder=1,
+        )
+        ax_arrh.plot(
+            bdu_grid,
+            asymp_curve,
+            color=resolved.palette[3],
+            lw=0.95,
+            ls=":",
+            label="Kramers asymp.",
+            zorder=1,
+        )
+        ax_arrh.errorbar(
+            bdu_vals,
+            rates,
+            yerr=errs,
+            fmt="o",
+            color=resolved.palette[1],
+            markeredgecolor=resolved.palette[0],
+            markeredgewidth=0.55,
+            markersize=3.8,
+            capsize=1.8,
+            lw=0.85,
+            label=r"Langevin $\hat{k}$",
+            zorder=3,
+        )
+
+        ax_arrh.set_yscale("log")
+        ax_arrh.set_xlim(bdu_lo, bdu_hi)
+        y_lo = min(float(np.min(exact_curve)), float(np.min(rates))) * 0.55
+        y_hi = max(float(np.max(asymp_curve)), float(np.max(rates))) * 1.65
+        ax_arrh.set_ylim(max(y_lo, 1e-4), y_hi)
+        ax_arrh.set_xlabel(r"Barrier height $\Delta U / k_B T$")
+        ax_arrh.set_ylabel(r"Escape rate $k$")
+        ax_arrh.legend(loc="lower left", labelspacing=0.25)
+        ax_arrh.text(0.96, 0.88, "(b)", transform=ax_arrh.transAxes, ha="right", va="top", fontweight="bold")
+
+        return _save_and_qc(
+            fig,
+            out_dir,
+            stem=str(opts.get("stem", self.name)),
+            runs=runs,
+            export_macros=bool(opts.get("export_tex_macros", True)),
+        )
+
+
 RECIPES: dict[str, FigureRecipe] = {
     Tunneling1DRecipe.name: Tunneling1DRecipe(),
     TDSE2DProbabilityRecipe.name: TDSE2DProbabilityRecipe(),
@@ -970,6 +1155,7 @@ RECIPES: dict[str, FigureRecipe] = {
     JarzynskiWorkRecipe.name: JarzynskiWorkRecipe(),
     CrooksBARRecipe.name: CrooksBARRecipe(),
     BAOABEquipartitionRecipe.name: BAOABEquipartitionRecipe(),
+    KramersEscapeRecipe.name: KramersEscapeRecipe(),
 }
 
 
