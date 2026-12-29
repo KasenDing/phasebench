@@ -15,6 +15,10 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
 from phasebench.core.contracts import FigureArtifact, FigureRecipe, JournalStyle, RunArtifact
+from phasebench.domains.statphys.ising_3d_wolff import (
+    ISING_3D_U4_CRIT,
+    exact_ising_3d_tc,
+)
 from phasebench.domains.statphys.potts_2d_wolff import exact_potts_2d_tc
 from phasebench.domains.thermo.kramers_escape import (
     exact_kramers_asymptotic_rate,
@@ -1292,6 +1296,166 @@ class Potts2DTransitionRecipe:
         )
 
 
+class Ising3DCriticalRecipe:
+    """Renders 3D Ising multi-size L Binder cumulant U4(T) crossing and susceptibility chi(T) peak."""
+
+    name = "ising_3d_binder_susceptibility"
+    supported_domains = ("statphys",)
+
+    def render(
+        self,
+        runs: Sequence[RunArtifact],
+        style: JournalStyle,
+        out_dir: Path,
+        options: dict[str, Any] | None = None,
+    ) -> FigureArtifact:
+        if not runs:
+            raise ValueError("Ising3DCriticalRecipe requires at least one RunArtifact")
+        opts = options or {}
+        resolved = apply_journal_style(style)
+
+        tc = exact_ising_3d_tc(1.0, 1.0)
+        u4_crit = ISING_3D_U4_CRIT
+
+        grouped: dict[int, list[tuple[float, float, float, float, float]]] = {}
+        all_temps: list[float] = []
+        all_u4_lo: list[float] = []
+        all_chi: list[float] = []
+
+        for run in runs:
+            data = np.load(run.data_h5_path)
+            coupling_j = max(float(data["J"]), 1e-12)
+            k_b = max(float(data["kB"]), 1e-12)
+            temp = float(data["temperature"])
+            t_norm = temp / coupling_j
+            spins = np.asarray(data["final_spins"])
+            lattice_size = int(spins.shape[0])
+            n_sites = float(spins.size)
+
+            obs_u4 = run.observables.get("statphys.binder_cumulant")
+            if obs_u4 is not None and isinstance(obs_u4.value, (int, float)):
+                u4_val = float(obs_u4.value)
+                u4_err = float(obs_u4.stderr or 0.0)
+            else:
+                mags = np.asarray(data["magnetizations"], dtype=np.float64)
+                m2 = float(np.mean(mags ** 2))
+                u4_val = 0.0 if m2 <= 0.0 else float(1.0 - np.mean(mags ** 4) / (3.0 * m2 * m2))
+                u4_err = 0.0
+
+            obs_chi = run.observables.get("statphys.magnetic_susceptibility")
+            if obs_chi is not None and isinstance(obs_chi.value, (int, float)):
+                chi_val = float(obs_chi.value) * coupling_j
+                chi_err = float(obs_chi.stderr or 0.0) * coupling_j
+            else:
+                mags = np.asarray(data["magnetizations"], dtype=np.float64)
+                beta = 1.0 / max(k_b * temp, 1e-12)
+                chi_val = float(beta * n_sites * np.var(mags)) * coupling_j
+                chi_err = 0.0
+
+            grouped.setdefault(lattice_size, []).append((t_norm, u4_val, u4_err, chi_val, chi_err))
+            all_temps.append(t_norm)
+            all_u4_lo.append(u4_val - u4_err)
+            all_chi.append(chi_val + chi_err)
+
+        series_colors = (
+            resolved.palette[0],
+            resolved.palette[1],
+            resolved.palette[4],
+            resolved.palette[5],
+        )
+        markers = ("o", "s", "^", "D")
+
+        w_in = mm_to_inches(resolved.width_mm)
+        h_in = w_in * 0.96
+        fig, (ax_u4, ax_chi) = plt.subplots(2, 1, sharex=True, figsize=(w_in, h_in), dpi=300)
+
+        t_lo = min(3.75, float(min(all_temps)) - 0.15)
+        t_hi = max(5.25, float(max(all_temps)) + 0.15)
+
+        ax_u4.axhline(0.0, color="#CBD5E1", lw=0.6, zorder=0)
+        ax_u4.axhline(2.0 / 3.0, color="#CBD5E1", lw=0.6, ls="--", zorder=0)
+        ax_u4.axvline(
+            tc,
+            color=resolved.palette[2],
+            lw=0.95,
+            ls="--",
+            label=rf"$T_c = {tc:.3f}$",
+            zorder=1,
+        )
+        ax_u4.axhline(
+            u4_crit,
+            color=resolved.palette[3],
+            lw=0.8,
+            ls=":",
+            label=rf"$U_4^* = {u4_crit:.3f}$",
+            zorder=1,
+        )
+        ax_chi.axvline(tc, color=resolved.palette[2], lw=0.95, ls="--", zorder=1)
+
+        for idx, lattice_size in enumerate(sorted(grouped)):
+            pts = sorted(grouped[lattice_size], key=lambda item: item[0])
+            ts = np.array([p[0] for p in pts], dtype=np.float64)
+            u4s = np.array([p[1] for p in pts], dtype=np.float64)
+            u4_errs = np.array([p[2] for p in pts], dtype=np.float64)
+            chis = np.array([p[3] for p in pts], dtype=np.float64)
+            chi_errs = np.array([p[4] for p in pts], dtype=np.float64)
+
+            color = series_colors[idx % len(series_colors)]
+            marker = markers[idx % len(markers)]
+
+            if len(pts) >= 2:
+                ax_u4.plot(ts, u4s, color=color, lw=1.15, alpha=0.9, zorder=2)
+                ax_chi.plot(ts, chis, color=color, lw=1.15, alpha=0.9, zorder=2)
+            ax_u4.errorbar(
+                ts,
+                u4s,
+                yerr=u4_errs,
+                fmt=marker,
+                color=color,
+                markersize=3.6,
+                capsize=1.8,
+                lw=0.85,
+                label=rf"$L = {lattice_size}$",
+                zorder=3,
+            )
+            ax_chi.errorbar(
+                ts,
+                chis,
+                yerr=chi_errs,
+                fmt=marker,
+                color=color,
+                markersize=3.6,
+                capsize=1.8,
+                lw=0.85,
+                zorder=3,
+            )
+
+        chi_hi = max(2.0, float(max(all_chi)) * 1.18)
+
+        u4_lo = max(-0.25, min(-0.06, float(min(all_u4_lo)) - 0.04))
+        ax_u4.set_ylabel(r"Binder cumulant $U_4$")
+        ax_u4.set_ylim(u4_lo, 0.74)
+        ax_u4.yaxis.set_major_locator(MaxNLocator(nbins=4))
+        n_entries = len(grouped) + 2
+        ax_u4.legend(loc="lower left", ncol=2 if n_entries > 4 else 1, columnspacing=0.9, labelspacing=0.25)
+        ax_u4.text(0.96, 0.88, "(a)", transform=ax_u4.transAxes, ha="right", va="top", fontweight="bold")
+
+        ax_chi.set_xlabel(r"Temperature $T / J$")
+        ax_chi.set_ylabel(r"Susceptibility $\chi J$")
+        ax_chi.set_xlim(t_lo, t_hi)
+        ax_chi.set_ylim(-0.06 * chi_hi, chi_hi)
+        ax_chi.yaxis.set_major_locator(MaxNLocator(nbins=4))
+        ax_chi.text(0.96, 0.88, "(b)", transform=ax_chi.transAxes, ha="right", va="top", fontweight="bold")
+
+        return _save_and_qc(
+            fig,
+            out_dir,
+            stem=str(opts.get("stem", self.name)),
+            runs=runs,
+            export_macros=bool(opts.get("export_tex_macros", True)),
+        )
+
+
 RECIPES: dict[str, FigureRecipe] = {
     Tunneling1DRecipe.name: Tunneling1DRecipe(),
     TDSE2DProbabilityRecipe.name: TDSE2DProbabilityRecipe(),
@@ -1299,6 +1463,7 @@ RECIPES: dict[str, FigureRecipe] = {
     SpinChainQPTRecipe.name: SpinChainQPTRecipe(),
     Ising2DOrderParamRecipe.name: Ising2DOrderParamRecipe(),
     Ising2DBinderCrossingRecipe.name: Ising2DBinderCrossingRecipe(),
+    Ising3DCriticalRecipe.name: Ising3DCriticalRecipe(),
     Potts2DTransitionRecipe.name: Potts2DTransitionRecipe(),
     XY2DHelicityRecipe.name: XY2DHelicityRecipe(),
     JarzynskiWorkRecipe.name: JarzynskiWorkRecipe(),

@@ -43,4 +43,7 @@ observables:
 sweep:
   physics.temperature: [3.6, 4.1, 4.35, 4.511523, 4.7, 5.0, 5.6]
 
-figures: []
+figures:
+  - recipe: ising_3d_binder_susceptibility
+    style: nature_single
+    export_tex_macros: true
