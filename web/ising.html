@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhaseBench — 2D Ising Spin-Lattice Probe</title>
+  <style>
+    :root {
+      --navy: #162D4C;
+      --teal: #0F766E;
+      --teal-soft: #E6F4F2;
+      --burgundy: #9E2A2B;
+      --bg: #FAFBFC;
+      --surface: #FFFFFF;
+      --border: #DCE2E8;
+      --text: #1A2433;
+      --muted: #5A6778;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.45; }
+    header {
+      border-bottom: 1px solid var(--border); background: var(--surface);
+      padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 18px; color: var(--navy); }
+    .brand span { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .nav-links { display: flex; gap: 8px; align-items: center; }
+    .nav-pill {
+      font-size: 12px; font-family: var(--mono); padding: 5px 10px; border-radius: 4px;
+      border: 1px solid var(--border); text-decoration: none; color: var(--navy); background: var(--bg);
+    }
+    .nav-pill.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    main {
+      max-width: 1120px; margin: 22px auto; padding: 0 20px 32px;
+      display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; align-items: start;
+    }
+    @media (max-width: 880px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .btn {
+      font-family: var(--sans); font-size: 12px; font-weight: 600; padding: 6px 12px;
+      border-radius: 4px; border: 1px solid var(--border); background: var(--surface); color: var(--navy); cursor: pointer;
+    }
+    .btn.primary { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .btn.teal { background: var(--teal); color: #FFF; border-color: var(--teal); }
+    .btn:hover { opacity: 0.9; }
+    canvas {
+      width: 100%; max-width: 560px; aspect-ratio: 1 / 1; display: block; margin: 0 auto;
+      border: 1px solid var(--border); border-radius: 4px; image-rendering: pixelated;
+    }
+    .telemetry {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px;
+      font-family: var(--mono); font-size: 12px;
+    }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 8px; text-align: center; }
+    .metric .label { display: block; font-size: 10px; color: var(--muted); }
+    .metric .val { font-size: 14px; font-weight: 700; color: var(--navy); }
+    .control-group { margin-bottom: 14px; }
+    .control-group label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    .control-group input[type="range"] { width: 100%; accent-color: var(--navy); }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .preset-btn {
+      flex: 1; font-size: 11px; font-family: var(--mono); padding: 4px 6px;
+      border: 1px solid var(--border); border-radius: 3px; background: var(--bg); color: var(--navy); cursor: pointer;
+    }
+    .preset-btn.crit { border-color: var(--burgundy); color: var(--burgundy); }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    pre.yaml-preview {
+      margin: 10px 0 0; padding: 10px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 4px; font-family: var(--mono); font-size: 11px; max-height: 220px; overflow: auto; white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PhaseBench</h1>
+      <span>2D Ising Spin-Lattice Probe · statphys.ising_2d_mc</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-pill" href="index.html">Quantum · 2D Wavepacket</a>
+      <a class="nav-pill active" href="ising.html">StatPhys · 2D Ising</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <div style="display:flex;gap:8px;">
+          <button id="btnToggle" class="btn primary">Pause</button>
+          <button id="btnRandom" class="btn">Reset Random</button>
+          <button id="btnAligned" class="btn">Reset Aligned</button>
+        </div>
+        <span id="fpsBadge" style="font-family:var(--mono);font-size:11px;color:var(--teal);">60 fps</span>
+      </div>
+      <canvas id="latticeCanvas" width="96" height="96"></canvas>
+      <div class="telemetry">
+        <div class="metric"><span class="label">|M| (instant)</span><span id="mInst" class="val">0.000</span></div>
+        <div class="metric"><span class="label">&lt;|M|&gt; (120 sw)</span><span id="mMean" class="val">0.000</span></div>
+        <div class="metric"><span class="label">E / N (J)</span><span id="eMean" class="val">0.000</span></div>
+        <div class="metric"><span class="label">Sweeps</span><span id="sweepCount" class="val">0</span></div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="control-group">
+        <label><span>Temperature T / J</span><span id="tempVal" style="font-family:var(--mono);">2.269</span></label>
+        <input id="tempSlider" type="range" min="1.20" max="3.50" step="0.001" value="2.269" />
+        <div class="preset-row">
+          <button class="preset-btn" data-temp="1.800">Ordered 1.80</button>
+          <button class="preset-btn crit" data-temp="2.269">T_c 2.269</button>
+          <button class="preset-btn" data-temp="3.000">Disordered 3.00</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label><span>Lattice Size L</span><span id="sizeVal" style="font-family:var(--mono);">96 × 96</span></label>
+        <div class="preset-row">
+          <button class="preset-btn size-btn" data-size="32">32</button>
+          <button class="preset-btn size-btn" data-size="64">64</button>
+          <button class="preset-btn size-btn" data-size="96">96</button>
+          <button class="preset-btn size-btn" data-size="128">128</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label><span>Sweeps / Frame</span><span id="spfVal" style="font-family:var(--mono);">2</span></label>
+        <input id="spfSlider" type="range" min="1" max="10" step="1" value="2" />
+      </div>
+
+      <div class="control-group">
+        <button id="btnExport" class="btn teal" style="width:100%;">Export experiment.yaml</button>
+        <div class="hint">Exports schema-valid v1.0 YAML for <code>phasebench run</code>.</div>
+        <pre id="yamlPreview" class="yaml-preview"></pre>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const canvas = document.getElementById("latticeCanvas");
+    const ctx = canvas.getContext("2d");
+    let L = 96;
+    let T = 2.269;
+    let sweepsPerFrame = 2;
+    let running = true;
+    let sweeps = 0;
+    let spins = new Int8Array(L * L);
+    let magHistory = [];
+    let exp4 = Math.exp(-4.0 / T);
+    let exp8 = Math.exp(-8.0 / T);
+
+    function initLattice(mode) {
+      spins = new Int8Array(L * L);
+      canvas.width = L;
+      canvas.height = L;
+      for (let i = 0; i < spins.length; i++) {
+        spins[i] = mode === "aligned" ? 1 : (Math.random() < 0.5 ? 1 : -1);
+      }
+      sweeps = 0;
+      magHistory = [];
+      updatePreview();
+      renderLattice();
+    }
+
+    function setTemp(newT) {
+      T = newT;
+      exp4 = Math.exp(-4.0 / T);
+      exp8 = Math.exp(-8.0 / T);
+      magHistory = [];
+      document.getElementById("tempSlider").value = T.toFixed(3);
+      document.getElementById("tempVal").textContent = T.toFixed(3);
+      updatePreview();
+    }
+
+    function checkerboardSweep() {
+      for (let parity = 0; parity < 2; parity++) {
+        for (let r = 0; r < L; r++) {
+          const rUp = (r === 0 ? L - 1 : r - 1) * L;
+          const rDn = (r === L - 1 ? 0 : r + 1) * L;
+          const row = r * L;
+          for (let c = (r + parity) & 1; c < L; c += 2) {
+            const idx = row + c;
+            const cLt = c === 0 ? L - 1 : c - 1;
+            const cRt = c === L - 1 ? 0 : c + 1;
+            const s = spins[idx];
+            const nb = spins[rUp + c] + spins[rDn + c] + spins[row + cLt] + spins[row + cRt];
+            const dE = 2 * s * nb;
+            if (dE <= 0 || (dE === 4 && Math.random() < exp4) || (dE === 8 && Math.random() < exp8)) {
+              spins[idx] = -s;
+            }
+          }
+        }
+      }
+      sweeps++;
+    }
+
+    function computeMetrics() {
+      let mSum = 0;
+      let eSum = 0;
+      for (let r = 0; r < L; r++) {
+        const row = r * L;
+        const rDn = (r === L - 1 ? 0 : r + 1) * L;
+        for (let c = 0; c < L; c++) {
+          const s = spins[row + c];
+          const cRt = c === L - 1 ? 0 : c + 1;
+          mSum += s;
+          eSum -= s * (spins[row + cRt] + spins[rDn + c]);
+        }
+      }
+      const n = L * L;
+      const absM = Math.abs(mSum) / n;
+      magHistory.push(absM);
+      if (magHistory.length > 120) magHistory.shift();
+      const meanM = magHistory.reduce((a, b) => a + b, 0) / magHistory.length;
+      return { absM, meanM, ePerSpin: eSum / n };
+    }
+
+    function renderLattice() {
+      const img = ctx.createImageData(L, L);
+      const data = img.data;
+      for (let i = 0; i < spins.length; i++) {
+        const p = i * 4;
+        if (spins[i] === 1) {
+          data[p] = 22; data[p + 1] = 45; data[p + 2] = 76; data[p + 3] = 255;
+        } else {
+          data[p] = 238; data[p + 1] = 242; data[p + 2] = 246; data[p + 3] = 255;
+        }
+      }
+      ctx.putImageData(img, 0, 0);
+    }
+
+    function buildIsingExperimentYAML() {
+      const tStr = T.toFixed(4);
+      const previewL = Math.min(L, 32);
+      const paperL = Math.max(L, 64);
+      return [
+        'schema_version: "1.0"',
+        'experiment_id: ising_2d_web_export',
+        'domain: statphys',
+        'solver: statphys.ising_2d_mc',
+        'seed: 42',
+        '',
+        'physics:',
+        '  J: 1.0',
+        '  kB: 1.0',
+        `  temperature: ${tStr}`,
+        '',
+        'compute_profiles:',
+        '  web_preview:',
+        `    L: ${previewL}`,
+        '    n_therm: 250',
+        '    n_sweeps: 400',
+        '    sample_every: 2',
+        '    init_mode: aligned',
+        '  paper_grade:',
+        `    L: ${paperL}`,
+        '    n_therm: 1500',
+        '    n_sweeps: 3000',
+        '    sample_every: 5',
+        '    init_mode: aligned',
+        '',
+        'audit_thresholds:',
+        '  max_thermalization_drift: 0.08',
+        '',
+        'observables:',
+        '  - name: statphys.magnetization',
+        '    params:',
+        '      n_bootstrap: 200',
+        '      bootstrap_seed: 7',
+        '',
+        'figures:',
+        '  - recipe: ising_2d_order_parameter',
+        '    style: nature_single',
+        '    export_tex_macros: true',
+      ].join('\n') + '\n';
+    }
+
+    function updatePreview() {
+      document.getElementById("yamlPreview").textContent = buildIsingExperimentYAML();
+    }
+
+    document.getElementById("btnToggle").addEventListener("click", (e) => {
+      running = !running;
+      e.target.textContent = running ? "Pause" : "Resume";
+    });
+    document.getElementById("btnRandom").addEventListener("click", () => initLattice("random"));
+    document.getElementById("btnAligned").addEventListener("click", () => initLattice("aligned"));
+    document.getElementById("tempSlider").addEventListener("input", (e) => setTemp(parseFloat(e.target.value)));
+    document.getElementById("spfSlider").addEventListener("input", (e) => {
+      sweepsPerFrame = parseInt(e.target.value, 10);
+      document.getElementById("spfVal").textContent = String(sweepsPerFrame);
+    });
+    document.querySelectorAll("[data-temp]").forEach((btn) => {
+      btn.addEventListener("click", () => setTemp(parseFloat(btn.dataset.temp)));
+    });
+    document.querySelectorAll(".size-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        L = parseInt(btn.dataset.size, 10);
+        document.getElementById("sizeVal").textContent = `${L} × ${L}`;
+        initLattice("random");
+      });
+    });
+    document.getElementById("btnExport").addEventListener("click", () => {
+      const blob = new Blob([buildIsingExperimentYAML()], { type: "text/yaml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "ising_2d_experiment.yaml";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    let lastTime = performance.now();
+    let frameCount = 0;
+    function tick(now) {
+      if (running) {
+        for (let i = 0; i < sweepsPerFrame; i++) checkerboardSweep();
+        renderLattice();
+        const m = computeMetrics();
+        document.getElementById("mInst").textContent = m.absM.toFixed(3);
+        document.getElementById("mMean").textContent = m.meanM.toFixed(3);
+        document.getElementById("eMean").textContent = m.ePerSpin.toFixed(3);
+        document.getElementById("sweepCount").textContent = String(sweeps);
+      }
+      frameCount++;
+      if (now - lastTime >= 500) {
+        const fps = Math.round((frameCount * 1000) / (now - lastTime));
+        document.getElementById("fpsBadge").textContent = `${fps} fps`;
+        frameCount = 0;
+        lastTime = now;
+      }
+      requestAnimationFrame(tick);
+    }
+
+    initLattice("random");
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
