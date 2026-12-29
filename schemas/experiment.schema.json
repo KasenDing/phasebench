@@ -1,0 +1,87 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/KasenDing/phasebench/schemas/experiment.schema.json",
+  "title": "PhaseBench Experiment Specification",
+  "description": "Canonical schema shared between the Web intuition probe and the Python execution engine.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "experiment_id",
+    "domain",
+    "solver",
+    "seed",
+    "physics",
+    "compute_profiles",
+    "audit_thresholds"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0"
+    },
+    "experiment_id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$"
+    },
+    "domain": {
+      "type": "string",
+      "enum": ["quantum", "statphys", "thermo"]
+    },
+    "solver": {
+      "type": "string",
+      "minLength": 3
+    },
+    "seed": {
+      "type": "integer",
+      "minimum": 0
+    },
+    "physics": {
+      "type": "object",
+      "minProperties": 1
+    },
+    "compute_profiles": {
+      "type": "object",
+      "required": ["paper_grade"],
+      "properties": {
+        "web_preview": { "type": "object" },
+        "paper_grade": { "type": "object" }
+      },
+      "additionalProperties": { "type": "object" }
+    },
+    "audit_thresholds": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "number",
+        "exclusiveMinimum": 0
+      }
+    },
+    "observables": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["name"],
+        "properties": {
+          "name": { "type": "string", "minLength": 3 },
+          "params": { "type": "object" }
+        },
+        "additionalProperties": false
+      }
+    },
+    "figures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["recipe", "style"],
+        "properties": {
+          "recipe": { "type": "string", "minLength": 3 },
+          "style": { "type": "string", "minLength": 2 },
+          "export_tex_macros": { "type": "boolean" },
+          "options": { "type": "object" }
+        },
+        "additionalProperties": false
+      }
+    }
+  }
+}

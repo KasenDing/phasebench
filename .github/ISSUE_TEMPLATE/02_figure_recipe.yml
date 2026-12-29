@@ -1,0 +1,19 @@
+name: Publication Figure Recipe
+description: Propose a 1:1 journal style preset or physics visualization recipe.
+title: "[Viz] "
+labels: ["enhancement", "viz"]
+body:
+  - type: input
+    id: journal
+    attributes:
+      label: Target Journal or Format
+      placeholder: "e.g., APS PRL single-column, Nature double-column"
+    validations:
+      required: true
+  - type: textarea
+    id: layout
+    attributes:
+      label: Figure Structure & Data Inputs
+      description: Describe the panels, physical quantities, and expected RunArtifact inputs.
+    validations:
+      required: true

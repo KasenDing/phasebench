@@ -1,0 +1,19 @@
+name: Bug Report
+description: Report a numerical issue, schema error, or visual rendering bug.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal Reproduction
+      description: Include the experiment.yaml snippet, seed, and command used.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected vs. Observed Behavior
+      description: Include any AuditReport residuals or error tracebacks.
+    validations:
+      required: true

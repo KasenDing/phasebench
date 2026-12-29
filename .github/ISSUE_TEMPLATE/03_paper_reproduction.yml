@@ -1,0 +1,18 @@
+name: Paper Reproduction Case
+description: Propose a reproducible benchmark or paper case study under reproductions/.
+title: "[Reproduction] "
+labels: ["reproduction"]
+body:
+  - type: input
+    id: reference
+    attributes:
+      label: Paper Citation / DOI / arXiv Link
+    validations:
+      required: true
+  - type: textarea
+    id: target
+    attributes:
+      label: Target Figures & Observables
+      description: Specify which figure(s) or table(s) should be reproduced and the expected tolerances.
+    validations:
+      required: true

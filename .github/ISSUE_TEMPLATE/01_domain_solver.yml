@@ -1,0 +1,29 @@
+name: New Domain Solver or Observable
+description: Propose a new physics solver or observable plugin.
+title: "[Domain] "
+labels: ["enhancement", "domain"]
+body:
+  - type: dropdown
+    id: domain
+    attributes:
+      label: Physics Domain
+      options:
+        - quantum
+        - statphys
+        - thermo
+    validations:
+      required: true
+  - type: textarea
+    id: summary
+    attributes:
+      label: Physical Model & Numerical Method
+      description: Describe the governing equation, numerical scheme, and expected use cases.
+    validations:
+      required: true
+  - type: textarea
+    id: invariants
+    attributes:
+      label: Conservation & Benchmark Checks
+      description: List the physical invariants for audit() and the analytical benchmark used for validation.
+    validations:
+      required: true
