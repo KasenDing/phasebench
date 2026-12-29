@@ -1,0 +1,33 @@
+schema_version: "1.0"
+experiment_id: quantum_tfim_spin_chain
+domain: quantum
+solver: quantum.spin_chain_ed
+seed: 42
+
+physics:
+  J_xy: 0.0
+  J_z: -1.0
+  h_x: 1.0
+  h_z: 0.0
+  boundary: periodic
+
+compute_profiles:
+  web_preview:
+    N: 8
+    n_eigs: 4
+  paper_grade:
+    N: 12
+    n_eigs: 6
+
+audit_thresholds:
+  max_hermiticity_error: 1.0e-12
+  max_eigen_residual: 1.0e-9
+  max_orthonormality_error: 1.0e-10
+
+observables:
+  - name: quantum.ground_state_energy_per_site
+  - name: quantum.spectral_gap
+  - name: quantum.entanglement_entropy
+
+sweep:
+  physics.h_x: [0.2, 0.5, 0.8, 1.0, 1.2, 1.5, 2.0]

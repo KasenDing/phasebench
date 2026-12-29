@@ -31,6 +31,12 @@ from phasebench.domains.quantum.lindblad_rk4 import (
     LindbladRK4Solver,
 )
 from phasebench.domains.quantum.tdse_1d import TDSE1DSolver, TransmissionCoeffObservable
+from phasebench.domains.quantum.spin_chain_ed import (
+    EntanglementEntropyObservable,
+    GroundStateEnergyObservable,
+    SpectralGapObservable,
+    SpinChainEDSolver,
+)
 from phasebench.domains.quantum.tdse_2d import TDSE2DSolver, Transmission2DObservable
 from phasebench.domains.statphys.ising_2d import Ising2DSolver, MagnetizationObservable
 from phasebench.domains.statphys.ising_2d_wolff import (
@@ -61,6 +67,7 @@ def _default_solvers() -> dict[str, Solver]:
         TDSE1DSolver(),
         TDSE2DSolver(),
         LindbladRK4Solver(),
+        SpinChainEDSolver(),
         Ising2DSolver(),
         Ising2DWolffSolver(),
         XY2DSolver(),
@@ -77,6 +84,9 @@ def _default_observables() -> dict[str, Observable]:
         Transmission2DObservable(),
         FinalExcitedPopObservable(),
         FinalPurityObservable(),
+        GroundStateEnergyObservable(),
+        SpectralGapObservable(),
+        EntanglementEntropyObservable(),
         MagnetizationObservable(),
         BinderCumulantObservable(),
         HelicityModulusObservable(),
