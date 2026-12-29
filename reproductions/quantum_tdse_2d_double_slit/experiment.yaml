@@ -1,0 +1,52 @@
+schema_version: "1.0"
+experiment_id: quantum_tdse_2d_double_slit
+domain: quantum
+solver: quantum.tdse_2d_split_step
+seed: 42
+
+physics:
+  hbar: 1.0
+  mass: 1.0
+  potential_type: double_slit
+  x0: -8.0
+  y0: 0.0
+  kx0: 4.0
+  ky0: 0.0
+  sigma0: 2.5
+  barrier_x: 0.0
+  barrier_width: 1.5
+  barrier_height: 12.0
+  slit_sep: 6.0
+  slit_width: 2.0
+  cap_width: 4.0
+  cap_strength: 2.5
+
+compute_profiles:
+  web_preview:
+    nx: 64
+    ny: 64
+    x_min: -16.0
+    x_max: 16.0
+    y_min: -16.0
+    y_max: 16.0
+    dt: 0.02
+    n_steps: 200
+    record_every: 10
+  paper_grade:
+    nx: 256
+    ny: 256
+    x_min: -20.0
+    x_max: 20.0
+    y_min: -20.0
+    y_max: 20.0
+    dt: 0.01
+    n_steps: 600
+    record_every: 20
+
+audit_thresholds:
+  max_norm_increase: 1.0e-8
+
+observables:
+  - name: quantum.transmission_2d
+    params:
+      x_split: 2.0
