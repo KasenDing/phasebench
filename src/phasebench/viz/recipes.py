@@ -808,10 +808,162 @@ class Ising2DBinderCrossingRecipe:
         )
 
 
+class SpinChainQPTRecipe:
+    """Renders 1D TFIM quantum phase transition: spectral gap and half-chain entanglement vs h_x."""
+
+    name = "spin_chain_qpt_scaling"
+    supported_domains = ("quantum",)
+
+    def render(
+        self,
+        runs: Sequence[RunArtifact],
+        style: JournalStyle,
+        out_dir: Path,
+        options: dict[str, Any] | None = None,
+    ) -> FigureArtifact:
+        if not runs:
+            raise ValueError("SpinChainQPTRecipe requires at least one RunArtifact")
+        opts = options or {}
+        resolved = apply_journal_style(style)
+
+        grouped: dict[int, list[tuple[float, float, float]]] = {}
+        all_hx: list[float] = []
+        all_gaps: list[float] = []
+        all_ents: list[float] = []
+
+        for run in runs:
+            data = np.load(run.data_h5_path)
+            j_scale = max(abs(float(data["J_z"])), 1e-12)
+            hx_norm = float(data["h_x"]) / j_scale
+            n_sites = int(data["N"])
+
+            obs_gap = run.observables.get("quantum.spectral_gap")
+            if obs_gap is not None and isinstance(obs_gap.value, (int, float)):
+                gap_val = float(obs_gap.value) / j_scale
+            else:
+                evals = np.asarray(data["eigenvalues"], dtype=np.float64)
+                gap_val = float(evals[1] - evals[0]) / j_scale
+
+            obs_ent = run.observables.get("quantum.entanglement_entropy")
+            if obs_ent is not None and isinstance(obs_ent.value, (int, float)):
+                ent_val = float(obs_ent.value)
+            else:
+                ent_val = float(data["entanglement_entropy"])
+
+            grouped.setdefault(n_sites, []).append((hx_norm, gap_val, ent_val))
+            all_hx.append(hx_norm)
+            all_gaps.append(gap_val)
+            all_ents.append(ent_val)
+
+        series_colors = (
+            resolved.palette[0],
+            resolved.palette[1],
+            resolved.palette[4],
+            resolved.palette[5],
+        )
+        markers = ("o", "s", "^", "D")
+
+        w_in = mm_to_inches(resolved.width_mm)
+        h_in = w_in * 0.96
+        fig, (ax_gap, ax_ent) = plt.subplots(2, 1, sharex=True, figsize=(w_in, h_in), dpi=300)
+
+        hx_lo = min(0.15, float(min(all_hx)) - 0.12)
+        hx_hi = max(2.15, float(max(all_hx)) + 0.12)
+
+        # Top panel: Spectral gap Delta / |J_z|
+        hx_asymp = np.linspace(1.0, hx_hi, 120)
+        ax_gap.plot(
+            hx_asymp,
+            2.0 * (hx_asymp - 1.0),
+            color=resolved.palette[3],
+            lw=0.95,
+            ls=":",
+            label=r"$\Delta_\infty = 2(h_x - 1)$",
+            zorder=1,
+        )
+        ax_gap.axvline(
+            1.0,
+            color=resolved.palette[2],
+            lw=0.9,
+            ls="--",
+            label=r"$h_c = 1$",
+            zorder=1,
+        )
+
+        # Bottom panel: Half-chain entanglement entropy S_vN
+        ln2 = float(np.log(2.0))
+        ax_ent.axhline(
+            ln2,
+            color=resolved.palette[3],
+            lw=0.85,
+            ls=":",
+            label=r"$\ln 2$",
+            zorder=1,
+        )
+        ax_ent.axvline(1.0, color=resolved.palette[2], lw=0.9, ls="--", zorder=1)
+
+        for idx, n_sites in enumerate(sorted(grouped)):
+            pts = sorted(grouped[n_sites], key=lambda item: item[0])
+            hxs = np.array([p[0] for p in pts], dtype=np.float64)
+            gaps = np.array([p[1] for p in pts], dtype=np.float64)
+            ents = np.array([p[2] for p in pts], dtype=np.float64)
+            color = series_colors[idx % len(series_colors)]
+            marker = markers[idx % len(markers)]
+
+            if len(pts) >= 2:
+                ax_gap.plot(hxs, gaps, color=color, lw=1.15, alpha=0.9, zorder=2)
+                ax_ent.plot(hxs, ents, color=color, lw=1.15, alpha=0.9, zorder=2)
+            ax_gap.plot(
+                hxs,
+                gaps,
+                linestyle="none",
+                marker=marker,
+                color=color,
+                markersize=3.6,
+                label=rf"$N = {n_sites}$",
+                zorder=3,
+            )
+            ax_ent.plot(
+                hxs,
+                ents,
+                linestyle="none",
+                marker=marker,
+                color=color,
+                markersize=3.6,
+                zorder=3,
+            )
+
+        gap_hi = max(2.4, float(max(all_gaps)) * 1.15)
+        ent_hi = max(0.82, float(max(all_ents)) * 1.18)
+
+        ax_gap.set_ylabel(r"Gap $\Delta / |J_z|$")
+        ax_gap.set_ylim(-0.08, gap_hi)
+        ax_gap.yaxis.set_major_locator(MaxNLocator(nbins=4))
+        ax_gap.legend(loc="upper left", ncol=1, labelspacing=0.28)
+        ax_gap.text(0.96, 0.10, "(a)", transform=ax_gap.transAxes, ha="right", va="bottom", fontweight="bold")
+
+        ax_ent.set_xlabel(r"Transverse field $h_x / |J_z|$")
+        ax_ent.set_ylabel(r"Entropy $S_{\mathrm{vN}}$")
+        ax_ent.set_xlim(hx_lo, hx_hi)
+        ax_ent.set_ylim(-0.04, ent_hi)
+        ax_ent.yaxis.set_major_locator(MaxNLocator(nbins=4))
+        ax_ent.legend(loc="upper right")
+        ax_ent.text(0.04, 0.10, "(b)", transform=ax_ent.transAxes, ha="left", va="bottom", fontweight="bold")
+
+        return _save_and_qc(
+            fig,
+            out_dir,
+            stem=str(opts.get("stem", self.name)),
+            runs=runs,
+            export_macros=bool(opts.get("export_tex_macros", True)),
+        )
+
+
 RECIPES: dict[str, FigureRecipe] = {
     Tunneling1DRecipe.name: Tunneling1DRecipe(),
     TDSE2DProbabilityRecipe.name: TDSE2DProbabilityRecipe(),
     LindbladQubitRecipe.name: LindbladQubitRecipe(),
+    SpinChainQPTRecipe.name: SpinChainQPTRecipe(),
     Ising2DOrderParamRecipe.name: Ising2DOrderParamRecipe(),
     Ising2DBinderCrossingRecipe.name: Ising2DBinderCrossingRecipe(),
     XY2DHelicityRecipe.name: XY2DHelicityRecipe(),

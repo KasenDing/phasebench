@@ -1,4 +1,4 @@
-"""Unit tests for all 9 1:1 FigureRecipes and phasebench plot CLI."""
+"""Unit tests for all 10 1:1 FigureRecipes and phasebench plot CLI."""
 
 from __future__ import annotations
 
@@ -14,12 +14,13 @@ from phasebench.viz.recipes import RECIPES, get_recipe, resolve_style
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_all_nine_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
+def test_all_ten_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
     runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
     cases = [
         ("quantum_tunneling_1d", "tunneling_1d_multipanel", "aps_prl_single"),
         ("quantum_tdse_2d_double_slit", "tdse_2d_probability_map", "aps_prl_single"),
         ("quantum_lindblad_qubit", "lindblad_qubit_decoherence", "aps_prl_single"),
+        ("quantum_tfim_spin_chain", "spin_chain_qpt_scaling", "aps_prl_single"),
         ("ising_2d_phase_transition", "ising_2d_order_parameter", "nature_single"),
         ("ising_2d_wolff_critical", "ising_2d_binder_crossing", "nature_single"),
         ("xy_2d_bkt_transition", "xy_2d_helicity_modulus", "nature_single"),
@@ -45,6 +46,40 @@ def test_all_nine_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
         assert fig_art.preview_png.exists()
         assert fig_art.tex_macros_path is not None and fig_art.tex_macros_path.exists()
         assert fig_art.qc_passed, f"{recipe_name} QC issues: {fig_art.qc_issues}"
+
+
+def test_spin_chain_qpt_scaling_multi_field_and_size_sweep(tmp_path: Path) -> None:
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    base_spec_path = REPO_ROOT / "reproductions" / "quantum_tfim_spin_chain" / "experiment.yaml"
+    base_spec = yaml.safe_load(base_spec_path.read_text(encoding="utf-8"))
+
+    runs = []
+    for n_sites in (6, 8, 10):
+        for idx, h_x in enumerate((0.3, 0.7, 1.0, 1.3, 1.8)):
+            spec_copy = dict(base_spec)
+            spec_copy["physics"] = {**base_spec["physics"], "h_x": h_x}
+            spec_copy["compute_profiles"] = {
+                **base_spec["compute_profiles"],
+                "web_preview": {
+                    **base_spec["compute_profiles"]["web_preview"],
+                    "N": n_sites,
+                    "n_eigs": 4,
+                },
+            }
+            spec_path = tmp_path / f"tfim_N{n_sites}_h{idx}.yaml"
+            spec_path.write_text(yaml.safe_dump(spec_copy, sort_keys=False), encoding="utf-8")
+            runs.append(runner.run_single(spec_path, profile="web_preview"))
+
+    recipe = get_recipe("spin_chain_qpt_scaling")
+    fig_art = recipe.render(
+        runs,
+        style=resolve_style("aps_prl_single"),
+        out_dir=tmp_path / "figs" / "spin_chain_qpt_multi",
+    )
+    assert fig_art.pdf_path.exists()
+    assert fig_art.svg_path.exists()
+    assert fig_art.preview_png.exists()
+    assert fig_art.qc_passed, f"spin_chain_qpt_scaling multi-N QC issues: {fig_art.qc_issues}"
 
 
 def test_ising_2d_binder_crossing_multi_lattice_sweep(tmp_path: Path) -> None:
@@ -109,6 +144,7 @@ def test_xy_2d_helicity_recipe_multi_temperature_runs(tmp_path: Path) -> None:
 @pytest.mark.parametrize(
     "recipe_name",
     [
+        "spin_chain_qpt_scaling",
         "ising_2d_binder_crossing",
         "xy_2d_helicity_modulus",
         "crooks_work_overlap",
@@ -127,6 +163,7 @@ def test_new_recipes_reject_empty_runs(tmp_path: Path, recipe_name: str) -> None
     ("repro_name", "expected_pdf"),
     [
         ("jarzynski_1d_work", "jarzynski_work_distribution.pdf"),
+        ("quantum_tfim_spin_chain", "spin_chain_qpt_scaling.pdf"),
         ("ising_2d_wolff_critical", "ising_2d_binder_crossing.pdf"),
         ("xy_2d_bkt_transition", "xy_2d_helicity_modulus.pdf"),
         ("crooks_1d_bar", "crooks_work_overlap.pdf"),

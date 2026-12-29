@@ -31,3 +31,8 @@ observables:
 
 sweep:
   physics.h_x: [0.2, 0.5, 0.8, 1.0, 1.2, 1.5, 2.0]
+
+figures:
+  - recipe: spin_chain_qpt_scaling
+    style: aps_prl_single
+    export_tex_macros: true
