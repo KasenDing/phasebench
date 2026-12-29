@@ -12,8 +12,8 @@ Every solver ships with physical invariant audits (`AuditReport`) and analytical
   - [ ] Open quantum systems: Lindblad master equation (`quantum.lindblad_rk4`) with trace and positivity audits
 - **Statistical Physics**
   - [x] 2D Ising Metropolis Monte Carlo (`statphys.ising_2d_mc`)
+  - [x] 2D XY model (`statphys.xy_2d_mc`) with helicity modulus and BKT transition benchmark
   - [ ] Wolff cluster updates near $T_c$ for critical slowing-down mitigation
-  - [ ] 2D XY model (`statphys.xy_2d_mc`) with helicity modulus and BKT transition benchmark
 - **Thermodynamics & Stochastic Dynamics**
   - [x] 1D Overdamped Langevin + Jarzynski equality (`thermo.langevin_jarzynski_1d`)
   - [ ] Crooks fluctuation theorem bidirectional estimator (`thermo.crooks_bar`)
@@ -21,27 +21,28 @@ Every solver ships with physical invariant audits (`AuditReport`) and analytical
 
 ## Pillar 2: 1:1 Publication Figure Gallery (`viz/`)
 
-Goal: zero post-processing in Illustrator/Inkscape between simulation output and manuscript submission.
+Goal: zero post-processing in Illustrator or Inkscape between simulation output and manuscript submission.
 
-- [x] Journal-exact physical sizing (`nature_single`, `nature_double`, `aps_prl_single`, `ieee_single`)
+- [x] Journal-exact physical sizing (`aps_prl_single`, `aps_prl_double`, `nature_single`, `nature_double`)
 - [x] Automated post-render layout QC (`qc.py`) and LaTeX numerical macro export (`macros.py`)
-- [ ] Built-in `FigureRecipe` library for tunneling multi-panels, Ising finite-size scaling, and Jarzynski/Crooks work distributions
-- [ ] CLI figure pipeline (`phasebench plot <run_dir> --style aps_prl_single`)
+- [x] Built-in 1:1 `FigureRecipe` library (`tunneling_1d_multipanel`, `ising_2d_order_parameter`, `jarzynski_work_distribution`)
+- [x] CLI figure pipeline (`phasebench plot <run_dir> --recipe <name> --style aps_prl_single`)
+- [ ] Additional presets (`ieee_single`) and finite-size scaling inset primitives
 
 ## Pillar 3: Browser-Native Interactive Probe (`web/`)
 
 Goal: instant physical intuition with zero install, exporting schema-valid `experiment.yaml` directly to Python.
 
 - [x] 60 fps 2D quantum wavepacket sandbox (`web/index.html`) with 3 presets and YAML export
+- [x] Interactive 2D Ising spin-lattice probe (`web/ising.html`) with live $|M|$, $\langle |M| \rangle$, $E/N$ telemetry and YAML export
 - [ ] Live GitHub Pages deployment for zero-friction web access
 - [ ] WebGL2 / WebGPU solver option for high-resolution 2D lattices (`512x512`)
-- [ ] Interactive 2D Ising live-temperature probe with Binder cumulant readout
 
 ## Pillar 4: Closed-Loop Agent Protocol & Paper Reproductions (`agent/`, `reproductions/`)
 
 Goal: reproducible, audit-gated autonomous parameter exploration and community-contributed paper reproductions.
 
 - [x] `SKILL.md` and `program.md` closed-loop execution contracts
-- [x] Reference reproductions across all 3 domains (`quantum_tunneling_1d`, `ising_2d_phase_transition`, `jarzynski_1d_work`)
-- [ ] Lightweight MCP server exposing `validate`, `run_single`, `run_sweep`, and `iterate_step`
+- [x] Reference reproductions across all 3 domains (`quantum_tunneling_1d`, `ising_2d_phase_transition`, `jarzynski_1d_work`, `xy_2d_bkt_transition`)
+- [x] Lightweight zero-dependency MCP server (`phasebench-mcp`) exposing `phasebench_list`, `phasebench_validate`, `phasebench_run_single`, `phasebench_run_sweep`, and `phasebench_iterate_step`
 - [ ] Community Reproduction Gallery: 1-command reproduction PRs linked to arXiv DOIs with automated audit badges

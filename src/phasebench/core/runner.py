@@ -27,6 +27,7 @@ from phasebench.core.contracts import (
 )
 from phasebench.domains.quantum.tdse_1d import TDSE1DSolver, TransmissionCoeffObservable
 from phasebench.domains.statphys.ising_2d import Ising2DSolver, MagnetizationObservable
+from phasebench.domains.statphys.xy_2d import HelicityModulusObservable, XY2DSolver
 from phasebench.domains.thermo.jarzynski_1d import (
     FreeEnergyObservable,
     LangevinJarzynski1DSolver,
@@ -41,6 +42,7 @@ def _default_solvers() -> dict[str, Solver]:
     solvers: list[Solver] = [
         TDSE1DSolver(),
         Ising2DSolver(),
+        XY2DSolver(),
         LangevinJarzynski1DSolver(),
     ]
     return {solver.name: solver for solver in solvers}
@@ -50,6 +52,7 @@ def _default_observables() -> dict[str, Observable]:
     obs_list: list[Observable] = [
         TransmissionCoeffObservable(),
         MagnetizationObservable(),
+        HelicityModulusObservable(),
         FreeEnergyObservable(),
     ]
     return {obs.name: obs for obs in obs_list}
