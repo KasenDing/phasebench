@@ -1,0 +1,808 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhaseBench — 1D TUR &amp; Reimann Giant Diffusion Probe</title>
+  <style>
+    :root {
+      --navy: #162D4C;
+      --teal: #0F766E;
+      --teal-soft: #E6F4F2;
+      --burgundy: #9E2A2B;
+      --amber: #B45309;
+      --slate: #475569;
+      --bg: #FAFBFC;
+      --surface: #FFFFFF;
+      --border: #DCE2E8;
+      --text: #1A2433;
+      --muted: #5A6778;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.45; }
+    header {
+      border-bottom: 1px solid var(--border); background: var(--surface);
+      padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 18px; color: var(--navy); }
+    .brand span { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .nav-links { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .nav-pill {
+      font-size: 12px; font-family: var(--mono); padding: 5px 10px; border-radius: 4px;
+      border: 1px solid var(--border); text-decoration: none; color: var(--navy); background: var(--bg);
+    }
+    .nav-pill.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    main {
+      max-width: 1180px; margin: 20px auto; padding: 0 20px 32px;
+      display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      font-family: var(--sans); font-size: 12px; font-weight: 600; padding: 6px 11px;
+      border-radius: 4px; border: 1px solid var(--border); background: var(--surface); color: var(--navy); cursor: pointer;
+    }
+    .btn.primary { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .btn.teal { background: var(--teal); color: #FFF; border-color: var(--teal); }
+    .btn:hover { opacity: 0.9; }
+    .regime-badge {
+      font-family: var(--mono); font-size: 11px; font-weight: 600; padding: 3px 8px;
+      border-radius: 3px; background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal);
+    }
+    .regime-badge.crit { background: #FDF2F2; color: var(--burgundy); border-color: var(--burgundy); }
+    .stage-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+      padding: 8px 10px; margin-bottom: 10px;
+    }
+    .stage-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap;
+    }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+    canvas { width: 100%; display: block; border-radius: 3px; }
+    #washboardCanvas { height: 230px; background: #FFFFFF; border: 1px solid #E5EAF0; }
+    #curveCanvas { height: 185px; background: #FFFFFF; border: 1px solid #E5EAF0; }
+    .telemetry {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px;
+      font-family: var(--mono); font-size: 12px;
+    }
+    @media (max-width: 560px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 8px 6px; text-align: center; }
+    .metric .label { display: block; font-size: 10px; color: var(--muted); }
+    .metric .val { font-size: 14px; font-weight: 700; color: var(--navy); }
+    .metric .sub { display: block; font-size: 10px; color: var(--teal); margin-top: 2px; }
+    .control-group { margin-bottom: 14px; }
+    .control-group label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    .control-group input[type="range"] { width: 100%; accent-color: var(--navy); }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .preset-btn {
+      flex: 1; font-size: 11px; font-family: var(--mono); padding: 4px 6px;
+      border: 1px solid var(--border); border-radius: 3px; background: var(--bg); color: var(--navy); cursor: pointer;
+    }
+    .preset-btn.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .preset-btn.crit { border-color: var(--burgundy); color: var(--burgundy); }
+    .preset-btn.crit.active { background: var(--burgundy); color: #FFF; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    pre.yaml-preview {
+      margin: 10px 0 0; padding: 10px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 4px; font-family: var(--mono); font-size: 11px; max-height: 220px; overflow: auto; white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PhaseBench</h1>
+      <span>1D TUR &amp; Reimann Giant Diffusion Probe · thermo.tur_ring_1d</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-pill" href="index.html">Quantum · 2D Wavepacket</a>
+      <a class="nav-pill" href="ising.html">StatPhys · 2D Ising</a>
+      <a class="nav-pill" href="swendsen_wang.html">StatPhys · 2D Swendsen–Wang</a>
+      <a class="nav-pill active" href="tur_ring.html">Thermo · 1D TUR Ring</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <div class="btn-row">
+          <button id="btnToggle" class="btn primary">Pause</button>
+          <button id="btnReset" class="btn">Reset Ensemble</button>
+          <span id="regimeBadge" class="regime-badge crit">Critical Depinning (F ≈ F_c)</span>
+        </div>
+        <span id="fpsBadge" style="font-family:var(--mono);font-size:11px;color:var(--teal);">60 fps</span>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>Tilted Washboard V(x) = ½U₀ cos(2πx/L) − Fx &amp; Live Overdamped Ensemble</span>
+          <span id="fcSummary">F_c = πU₀/L = 12.57 · F/F_c = 1.00</span>
+        </div>
+        <canvas id="washboardCanvas" width="760" height="230"></canvas>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>
+            <span class="legend-dot" style="background:#0F766E"></span>Reimann D_eff / D₀ (left)
+            &nbsp;
+            <span class="legend-dot" style="background:#162D4C"></span>TUR 𝒬 = 2FD_eff/(Tv) (right)
+            &nbsp;
+            <span class="legend-dot" style="background:#9E2A2B"></span>Bound 𝒬 = 2
+          </span>
+          <span>● Exact &nbsp; ○ Live MC</span>
+        </div>
+        <canvas id="curveCanvas" width="760" height="185"></canvas>
+      </div>
+
+      <div class="telemetry">
+        <div class="metric">
+          <span class="label">TUR Product 𝒬 ≥ 2</span>
+          <span id="qVal" class="val">2.00</span>
+          <span id="qExactVal" class="sub">exact: 2.00</span>
+        </div>
+        <div class="metric">
+          <span class="label">Diffusivity D_eff / D₀</span>
+          <span id="deffVal" class="val">1.00</span>
+          <span id="deffExactVal" class="sub">exact: 1.00</span>
+        </div>
+        <div class="metric">
+          <span class="label">Mean Drift v</span>
+          <span id="vVal" class="val">0.00</span>
+          <span id="vExactVal" class="sub">exact: 0.00</span>
+        </div>
+        <div class="metric">
+          <span class="label">Entropy Prod. σ̇</span>
+          <span id="sigmaVal" class="val">0.0</span>
+          <span id="timeVal" class="sub">t = 0.00</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="control-group">
+        <label><span>Tilt Force F</span><span id="forceVal" style="font-family:var(--mono);">12.57 (1.00 F_c)</span></label>
+        <input id="forceSlider" type="range" min="1.0" max="32.0" step="0.05" value="12.57" />
+        <div class="preset-row">
+          <button class="preset-btn force-btn" data-ratio="0.60">Locked 0.6 F_c</button>
+          <button class="preset-btn force-btn crit active" data-ratio="1.00">Crit F_c</button>
+          <button class="preset-btn force-btn" data-ratio="1.80">Run 1.8 F_c</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label><span>Barrier Amplitude U₀</span><span id="u0Val" style="font-family:var(--mono);">4.00</span></label>
+        <input id="u0Slider" type="range" min="0.0" max="8.0" step="0.1" value="4.0" />
+        <div class="preset-row">
+          <button class="preset-btn u0-btn" data-u0="0.0">Flat U₀=0 (𝒬=2)</button>
+          <button class="preset-btn u0-btn active" data-u0="4.0">U₀=4.0</button>
+          <button class="preset-btn u0-btn" data-u0="6.5">Deep U₀=6.5</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label><span>Temperature T (D₀ = T/γ)</span><span id="tempVal" style="font-family:var(--mono);">1.00</span></label>
+        <input id="tempSlider" type="range" min="0.35" max="2.50" step="0.05" value="1.00" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Ensemble Trajectories N</span><span id="nVal" style="font-family:var(--mono);">400</span></label>
+        <div class="preset-row">
+          <button class="preset-btn n-btn" data-n="200">200</button>
+          <button class="preset-btn n-btn active" data-n="400">400</button>
+          <button class="preset-btn n-btn" data-n="800">800</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <button id="btnExport" class="btn teal" style="width:100%;">Export experiment.yaml</button>
+        <div class="hint">Exports schema-valid v1.0 YAML for <code>phasebench run</code> (<code>thermo.tur_ring_1d</code>).</div>
+        <pre id="yamlPreview" class="yaml-preview"></pre>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const TWO_PI = 2.0 * Math.PI;
+    const L_PERIOD = 1.0;
+    const GAMMA = 1.0;
+    const DT = 0.0025;
+    const SUBSTEPS = 6;
+
+    const washCanvas = document.getElementById("washboardCanvas");
+    const wctx = washCanvas.getContext("2d");
+    const curveCanvas = document.getElementById("curveCanvas");
+    const cctx = curveCanvas.getContext("2d");
+
+    let U0 = 4.0;
+    let force = Math.PI * U0; // Critical tilt F_c = pi * U0 / L
+    let temp = 1.0;
+    let nTraj = 400;
+    let running = true;
+
+    let xPos = new Float64Array(nTraj);
+    let x0Pos = new Float64Array(nTraj);
+    let simTime = 0.0;
+    let exactCurve = [];
+    let exactNow = { v: 0, deffRatio: 1, turQ: 2, sigmaDot: 0 };
+
+    // Box-Muller normal RNG with spare caching
+    let hasSpare = false;
+    let spareVal = 0.0;
+    function randn() {
+      if (hasSpare) {
+        hasSpare = false;
+        return spareVal;
+      }
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      const mag = Math.sqrt(-2.0 * Math.log(u));
+      spareVal = mag * Math.sin(TWO_PI * v);
+      hasSpare = true;
+      return mag * Math.cos(TWO_PI * v);
+    }
+
+    function criticalForce(u0) {
+      return (Math.PI * u0) / L_PERIOD;
+    }
+
+    // Exact Reimann (2001) & Stratonovich quadrature on periodic ring (N=64)
+    function solveExactTUR(u0, f, T) {
+      const d0 = T / GAMMA;
+      if (u0 <= 1e-9) {
+        const v = f / GAMMA;
+        const sigmaDot = (f * v) / T;
+        return { v, deff: d0, deffRatio: 1.0, turQ: 2.0, sigmaDot };
+      }
+      const M = 64;
+      const dx = L_PERIOD / M;
+      const phi = new Float64Array(M);
+      for (let i = 0; i < M; i++) {
+        const x = i * dx;
+        phi[i] = (0.5 * u0 * Math.cos((TWO_PI * x) / L_PERIOD) - f * x) / T;
+      }
+      const drop = (f * L_PERIOD) / T;
+
+      // Compute I_+(x_i) and I_-(x_i) using closed trapezoidal rule on y in [0, L]
+      const iPlus = new Float64Array(M);
+      const iMinus = new Float64Array(M);
+      let maxExp = -Infinity;
+      for (let i = 0; i < M; i++) {
+        for (let j = 0; j <= M; j++) {
+          const idxM = i - j;
+          const valP = idxM >= 0 ? (phi[i] - phi[idxM]) : (phi[i] - phi[idxM + M] - drop);
+          if (valP > maxExp) maxExp = valP;
+        }
+      }
+
+      const scale = Math.exp(maxExp);
+      let intIPlus = 0.0;
+      let intNum = 0.0;
+      for (let i = 0; i < M; i++) {
+        let sp = 0.0;
+        let sm = 0.0;
+        for (let j = 0; j <= M; j++) {
+          const w = (j === 0 || j === M) ? 0.5 : 1.0;
+          const idxM = i - j;
+          const expP = idxM >= 0 ? (phi[i] - phi[idxM]) : (phi[i] - phi[idxM + M] - drop);
+          sp += w * Math.exp(expP - maxExp);
+
+          const idxP = i + j;
+          const expM = idxP < M ? (phi[idxP] - phi[i]) : (phi[idxP - M] - drop - phi[i]);
+          sm += w * Math.exp(expM - maxExp);
+        }
+        iPlus[i] = (sp * dx) / d0;
+        iMinus[i] = (sm * dx) / d0;
+        intIPlus += iPlus[i] * dx;
+        intNum += iPlus[i] * iPlus[i] * iMinus[i] * dx;
+      }
+
+      // v = L * (1 - exp(-drop)) / (scale * intIPlus)
+      const v = (L_PERIOD * (1.0 - Math.exp(-drop))) / (scale * intIPlus);
+      // D_eff = D0 * L^2 * (int I_+^2 I_- dx) / (int I_+ dx)^3  (scale cancels!)
+      const deffRatio = (L_PERIOD * L_PERIOD * intNum) / (intIPlus * intIPlus * intIPlus);
+      const deff = d0 * deffRatio;
+      const sigmaDot = (f * v) / T;
+      const turQ = v > 1e-12 ? (2.0 * f * deff) / (T * v) : 2.0;
+      return { v, deff, deffRatio, turQ, sigmaDot };
+    }
+
+    function recomputeExactCurve() {
+      const fc = Math.max(criticalForce(U0), 4.0);
+      const fMin = Math.max(0.5, 0.25 * fc);
+      const fMax = Math.max(32.0, 2.5 * fc);
+      const pts = 56;
+      exactCurve = [];
+      for (let k = 0; k < pts; k++) {
+        const f = fMin + (k / (pts - 1)) * (fMax - fMin);
+        const res = solveExactTUR(U0, f, temp);
+        exactCurve.push({ f, ...res });
+      }
+      exactNow = solveExactTUR(U0, force, temp);
+    }
+
+    function driftField(x) {
+      if (U0 <= 1e-9) return force / GAMMA;
+      return (force + criticalForce(U0) * Math.sin((TWO_PI * x) / L_PERIOD)) / GAMMA;
+    }
+
+    function resetEnsemble() {
+      xPos = new Float64Array(nTraj);
+      x0Pos = new Float64Array(nTraj);
+      for (let i = 0; i < nTraj; i++) {
+        const xInit = Math.random() * L_PERIOD;
+        xPos[i] = xInit;
+        x0Pos[i] = xInit;
+      }
+      // Short warmup so ensemble relaxes to steady ring phase before measuring displacement
+      const noiseAmp = Math.sqrt((2.0 * temp * DT) / GAMMA);
+      for (let s = 0; s < 120; s++) {
+        for (let i = 0; i < nTraj; i++) {
+          const x = xPos[i];
+          const a0 = driftField(x);
+          const eta = noiseAmp * randn();
+          const xPred = x + a0 * DT + eta;
+          const a1 = driftField(xPred);
+          xPos[i] = x + 0.5 * (a0 + a1) * DT + eta;
+        }
+      }
+      for (let i = 0; i < nTraj; i++) x0Pos[i] = xPos[i];
+      simTime = 0.0;
+    }
+
+    function stepEnsemble() {
+      const noiseAmp = Math.sqrt((2.0 * temp * DT) / GAMMA);
+      for (let s = 0; s < SUBSTEPS; s++) {
+        for (let i = 0; i < nTraj; i++) {
+          const x = xPos[i];
+          const a0 = driftField(x);
+          const eta = noiseAmp * randn();
+          const xPred = x + a0 * DT + eta;
+          const a1 = driftField(xPred);
+          xPos[i] = x + 0.5 * (a0 + a1) * DT + eta;
+        }
+        simTime += DT;
+      }
+    }
+
+    function computeEnsembleMetrics() {
+      const d0 = temp / GAMMA;
+      if (simTime < 1e-6) {
+        return { v: exactNow.v, deffRatio: exactNow.deffRatio, turQ: exactNow.turQ, sigmaDot: exactNow.sigmaDot };
+      }
+      let meanDx = 0.0;
+      for (let i = 0; i < nTraj; i++) meanDx += xPos[i] - x0Pos[i];
+      meanDx /= nTraj;
+
+      let varDx = 0.0;
+      for (let i = 0; i < nTraj; i++) {
+        const d = (xPos[i] - x0Pos[i]) - meanDx;
+        varDx += d * d;
+      }
+      varDx /= Math.max(1, nTraj - 1);
+
+      const v = meanDx / simTime;
+      const deff = varDx / (2.0 * simTime);
+      const deffRatio = deff / d0;
+      const sigmaDot = (force * v) / temp;
+      const turQ = v > 1e-6 ? (2.0 * force * deff) / (temp * v) : exactNow.turQ;
+      return { v, deffRatio, turQ, sigmaDot };
+    }
+
+    function renderWashboard() {
+      const w = washCanvas.width;
+      const h = washCanvas.height;
+      wctx.clearRect(0, 0, w, h);
+
+      const padL = 36, padR = 16, padT = 18, padB = 38;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+      const nPeriods = 3.0;
+
+      // Visual tilt scale normalized so washboard always fits nicely
+      const fc = Math.max(criticalForce(U0), 4.0);
+      const fVis = Math.min(force / fc, 2.2) * Math.max(U0, 2.0) * 1.15;
+      const pot = (x) => 0.5 * U0 * Math.cos(TWO_PI * x) - fVis * (x - 0.5 * nPeriods);
+
+      let vMin = Infinity, vMax = -Infinity;
+      const samples = 240;
+      for (let i = 0; i <= samples; i++) {
+        const x = (i / samples) * nPeriods;
+        const v = pot(x);
+        if (v < vMin) vMin = v;
+        if (v > vMax) vMax = v;
+      }
+      const span = Math.max(vMax - vMin, 2.0);
+      const toX = (x) => padL + (x / nPeriods) * plotW;
+      const toY = (v) => padT + ((vMax - v) / span) * (plotH - 26);
+
+      // Subtle periodic well dividers
+      wctx.strokeStyle = "#E5EAF0";
+      wctx.lineWidth = 1;
+      for (let p = 0; p <= 3; p++) {
+        const xp = Math.round(toX(p)) + 0.5;
+        wctx.beginPath();
+        wctx.moveTo(xp, padT);
+        wctx.lineTo(xp, h - padB);
+        wctx.stroke();
+      }
+
+      // Ring-folded phase density histogram along the bottom strip
+      const nBins = 48;
+      const bins = new Int32Array(nBins);
+      let maxBin = 1;
+      for (let i = 0; i < nTraj; i++) {
+        let frac = xPos[i] % L_PERIOD;
+        if (frac < 0) frac += L_PERIOD;
+        const b = Math.min(nBins - 1, Math.floor(frac * nBins));
+        bins[b]++;
+        if (bins[b] > maxBin) maxBin = bins[b];
+      }
+      wctx.fillStyle = "rgba(15, 118, 110, 0.22)";
+      for (let p = 0; p < 3; p++) {
+        for (let b = 0; b < nBins; b++) {
+          const bh = (bins[b] / maxBin) * 28;
+          const x0 = toX(p + b / nBins);
+          const bw = (plotW / nPeriods) / nBins + 0.5;
+          wctx.fillRect(x0, h - padB - bh, bw, bh);
+        }
+      }
+
+      // Washboard potential curve
+      wctx.strokeStyle = "#162D4C";
+      wctx.lineWidth = 2.2;
+      wctx.beginPath();
+      for (let i = 0; i <= samples; i++) {
+        const x = (i / samples) * nPeriods;
+        const px = toX(x);
+        const py = toY(pot(x));
+        if (i === 0) wctx.moveTo(px, py);
+        else wctx.lineTo(px, py);
+      }
+      wctx.stroke();
+
+      // Live Brownian particles riding on the potential
+      const showN = Math.min(nTraj, 90);
+      for (let i = 0; i < showN; i++) {
+        let xm = xPos[i] % nPeriods;
+        if (xm < 0) xm += nPeriods;
+        const px = toX(xm);
+        const py = toY(pot(xm)) - 4;
+        wctx.fillStyle = i < 12 ? "#9E2A2B" : "rgba(15, 118, 110, 0.78)";
+        wctx.beginPath();
+        wctx.arc(px, py, i < 12 ? 3.5 : 2.4, 0, TWO_PI);
+        wctx.fill();
+      }
+
+      // X-axis labels
+      wctx.fillStyle = "#5A6778";
+      wctx.font = "11px ui-monospace, SFMono-Regular, Menlo, monospace";
+      wctx.textAlign = "center";
+      for (let p = 0; p <= 3; p++) {
+        wctx.fillText(`${p}L`, toX(p), h - 14);
+      }
+      wctx.textAlign = "left";
+      wctx.fillText("P(x mod L) steady density", padL + 4, h - padB - 32);
+    }
+
+    function renderCurves(mc) {
+      const w = curveCanvas.width;
+      const h = curveCanvas.height;
+      cctx.clearRect(0, 0, w, h);
+      if (!exactCurve.length) return;
+
+      const padL = 44, padR = 44, padT = 16, padB = 28;
+      const plotW = w - padL - padR;
+      const plotH = h - padT - padB;
+
+      const fMin = exactCurve[0].f;
+      const fMax = exactCurve[exactCurve.length - 1].f;
+      let dMax = 2.0;
+      let qMax = 6.0;
+      for (const pt of exactCurve) {
+        if (pt.deffRatio > dMax) dMax = pt.deffRatio;
+        if (pt.turQ > qMax && pt.turQ < 40) qMax = pt.turQ;
+      }
+      dMax = Math.max(2.0, dMax * 1.15);
+      qMax = Math.max(6.0, Math.min(28.0, qMax * 1.15));
+
+      const toX = (f) => padL + ((f - fMin) / (fMax - fMin)) * plotW;
+      const toYd = (d) => padT + (1 - Math.min(d, dMax) / dMax) * plotH;
+      const toYq = (q) => padT + (1 - Math.min(q, qMax) / qMax) * plotH;
+
+      // Axes frame
+      cctx.strokeStyle = "#CBD5E1";
+      cctx.lineWidth = 1;
+      cctx.strokeRect(padL + 0.5, padT + 0.5, plotW, plotH);
+
+      // Vertical F = F_c reference line
+      const fc = criticalForce(U0);
+      if (U0 > 0.05 && fc >= fMin && fc <= fMax) {
+        const xFc = Math.round(toX(fc)) + 0.5;
+        cctx.save();
+        cctx.strokeStyle = "#64748B";
+        cctx.setLineDash([4, 3]);
+        cctx.beginPath();
+        cctx.moveTo(xFc, padT);
+        cctx.lineTo(xFc, padT + plotH);
+        cctx.stroke();
+        cctx.restore();
+        cctx.fillStyle = "#475569";
+        cctx.font = "10px ui-monospace, monospace";
+        cctx.textAlign = "center";
+        cctx.fillText("F_c", xFc, padT - 4);
+      }
+
+      // Horizontal TUR bound Q = 2
+      const yQ2 = Math.round(toYq(2.0)) + 0.5;
+      cctx.save();
+      cctx.strokeStyle = "#9E2A2B";
+      cctx.setLineDash([5, 3]);
+      cctx.lineWidth = 1.3;
+      cctx.beginPath();
+      cctx.moveTo(padL, yQ2);
+      cctx.lineTo(padL + plotW, yQ2);
+      cctx.stroke();
+      cctx.restore();
+
+      // D_eff / D0 exact curve (Teal)
+      cctx.strokeStyle = "#0F766E";
+      cctx.lineWidth = 2.0;
+      cctx.beginPath();
+      exactCurve.forEach((pt, idx) => {
+        const px = toX(pt.f), py = toYd(pt.deffRatio);
+        if (idx === 0) cctx.moveTo(px, py);
+        else cctx.lineTo(px, py);
+      });
+      cctx.stroke();
+
+      // TUR Q exact curve (Navy)
+      cctx.strokeStyle = "#162D4C";
+      cctx.lineWidth = 2.0;
+      cctx.beginPath();
+      exactCurve.forEach((pt, idx) => {
+        const px = toX(pt.f), py = toYq(pt.turQ);
+        if (idx === 0) cctx.moveTo(px, py);
+        else cctx.lineTo(px, py);
+      });
+      cctx.stroke();
+
+      // Current operating point: solid exact markers + hollow live MC markers
+      const xNow = Math.max(padL, Math.min(padL + plotW, toX(force)));
+      const drawDot = (x, y, color, filled) => {
+        cctx.beginPath();
+        cctx.arc(x, y, filled ? 4.2 : 5.2, 0, TWO_PI);
+        if (filled) {
+          cctx.fillStyle = color;
+          cctx.fill();
+        } else {
+          cctx.strokeStyle = color;
+          cctx.lineWidth = 1.8;
+          cctx.stroke();
+        }
+      };
+      drawDot(xNow, toYd(exactNow.deffRatio), "#0F766E", true);
+      drawDot(xNow, toYq(exactNow.turQ), "#162D4C", true);
+      if (simTime > 0.05) {
+        drawDot(xNow, toYd(mc.deffRatio), "#0F766E", false);
+        drawDot(xNow, toYq(mc.turQ), "#162D4C", false);
+      }
+
+      // Axis ticks
+      cctx.font = "10px ui-monospace, monospace";
+      cctx.fillStyle = "#0F766E";
+      cctx.textAlign = "right";
+      cctx.fillText(dMax.toFixed(1), padL - 5, padT + 9);
+      cctx.fillText("0.0", padL - 5, padT + plotH);
+
+      cctx.fillStyle = "#162D4C";
+      cctx.textAlign = "left";
+      cctx.fillText(qMax.toFixed(0), padL + plotW + 5, padT + 9);
+      cctx.fillStyle = "#9E2A2B";
+      cctx.fillText("2", padL + plotW + 5, yQ2 + 3);
+
+      cctx.fillStyle = "#5A6778";
+      cctx.textAlign = "center";
+      cctx.fillText(`Tilt Force F  [${fMin.toFixed(1)} … ${fMax.toFixed(1)}]`, padL + plotW / 2, h - 8);
+    }
+
+    function updateRegimeUI() {
+      const fc = criticalForce(U0);
+      const ratio = fc > 1e-6 ? force / fc : Infinity;
+      document.getElementById("forceVal").textContent =
+        fc > 1e-6 ? `${force.toFixed(2)} (${ratio.toFixed(2)} F_c)` : `${force.toFixed(2)} (flat)`;
+      document.getElementById("fcSummary").textContent =
+        fc > 1e-6 ? `F_c = πU₀/L = ${fc.toFixed(2)} · F/F_c = ${ratio.toFixed(2)}` : `Flat ring (U₀ = 0) · TUR saturated 𝒬 = 2`;
+
+      const badge = document.getElementById("regimeBadge");
+      if (U0 <= 0.05) {
+        badge.textContent = "Flat Ring · Exact TUR Saturation (𝒬 = 2)";
+        badge.classList.remove("crit");
+      } else if (ratio < 0.88) {
+        badge.textContent = "Locked / Thermally Activated (F < F_c)";
+        badge.classList.remove("crit");
+      } else if (ratio <= 1.18) {
+        badge.textContent = "Critical Depinning · Giant Diffusion Peak";
+        badge.classList.add("crit");
+      } else {
+        badge.textContent = "Overdamped Running Regime (F > F_c)";
+        badge.classList.remove("crit");
+      }
+    }
+
+    function updateTelemetry(mc) {
+      document.getElementById("qVal").textContent = mc.turQ.toFixed(2);
+      document.getElementById("qExactVal").textContent = `exact: ${exactNow.turQ.toFixed(2)}`;
+      document.getElementById("deffVal").textContent = mc.deffRatio.toFixed(2);
+      document.getElementById("deffExactVal").textContent = `exact: ${exactNow.deffRatio.toFixed(2)}`;
+      document.getElementById("vVal").textContent = mc.v.toFixed(2);
+      document.getElementById("vExactVal").textContent = `exact: ${exactNow.v.toFixed(2)}`;
+      document.getElementById("sigmaVal").textContent = mc.sigmaDot.toFixed(1);
+      document.getElementById("timeVal").textContent = `t = ${simTime.toFixed(2)}`;
+    }
+
+    function buildTURExperimentYAML() {
+      const uStr = U0.toFixed(2);
+      const fStr = force.toFixed(5);
+      const tStr = temp.toFixed(2);
+      const previewN = Math.max(400, nTraj);
+      const paperN = Math.max(2000, nTraj * 4);
+      return [
+        'schema_version: "1.0"',
+        'experiment_id: tur_ring_1d_web_export',
+        'domain: thermo',
+        'solver: thermo.tur_ring_1d',
+        'seed: 42',
+        '',
+        'physics:',
+        `  U0: ${uStr}`,
+        `  force: ${fStr}`,
+        `  T: ${tStr}`,
+        '  gamma: 1.0',
+        '  L: 1.0',
+        '',
+        'compute_profiles:',
+        '  web_preview:',
+        '    dt: 0.002',
+        '    warmup_steps: 500',
+        '    measure_steps: 2500',
+        `    n_trajectories: ${previewN}`,
+        '  paper_grade:',
+        '    dt: 0.001',
+        '    warmup_steps: 1000',
+        '    measure_steps: 6000',
+        `    n_trajectories: ${paperN}`,
+        '',
+        'audit_thresholds:',
+        '  max_second_law_violation: 0.001',
+        '  max_tur_violation: 0.25',
+        '  max_drift_rel_error: 0.15',
+        '  max_diffusivity_rel_error: 0.25',
+        '',
+        'observables:',
+        '  - name: thermo.tur_product',
+        '    params:',
+        '      n_bootstrap: 200',
+        '      bootstrap_seed: 7',
+        '  - name: thermo.tur_effective_diffusivity',
+        '  - name: thermo.tur_entropy_production',
+        '',
+        'sweep:',
+        '  physics.force: [4.0, 7.5, 10.0, 11.5, 12.56637, 14.0, 16.5, 22.0, 32.0]',
+        '',
+        'figures:',
+        '  - recipe: tur_ring_1d_precision_bound',
+        '    style: nature_double',
+        '    export_tex_macros: true',
+      ].join('\n') + '\n';
+    }
+
+    function updatePreview() {
+      document.getElementById("yamlPreview").textContent = buildTURExperimentYAML();
+    }
+
+    function applyPhysicsChange() {
+      recomputeExactCurve();
+      updateRegimeUI();
+      resetEnsemble();
+      updatePreview();
+      const mc = computeEnsembleMetrics();
+      renderWashboard();
+      renderCurves(mc);
+      updateTelemetry(mc);
+    }
+
+    document.getElementById("btnToggle").addEventListener("click", (e) => {
+      running = !running;
+      e.target.textContent = running ? "Pause" : "Resume";
+    });
+    document.getElementById("btnReset").addEventListener("click", () => resetEnsemble());
+
+    document.getElementById("forceSlider").addEventListener("input", (e) => {
+      force = parseFloat(e.target.value);
+      document.querySelectorAll(".force-btn").forEach((b) => b.classList.remove("active"));
+      applyPhysicsChange();
+    });
+    document.querySelectorAll(".force-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const ratio = parseFloat(btn.dataset.ratio);
+        const fc = Math.max(criticalForce(U0), 4.0);
+        force = Math.min(32.0, Math.max(1.0, ratio * fc));
+        document.getElementById("forceSlider").value = force.toFixed(2);
+        document.querySelectorAll(".force-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        applyPhysicsChange();
+      });
+    });
+
+    document.getElementById("u0Slider").addEventListener("input", (e) => {
+      U0 = parseFloat(e.target.value);
+      document.getElementById("u0Val").textContent = U0.toFixed(2);
+      document.querySelectorAll(".u0-btn").forEach((b) => b.classList.toggle("active", Math.abs(parseFloat(b.dataset.u0) - U0) < 0.05));
+      applyPhysicsChange();
+    });
+    document.querySelectorAll(".u0-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        U0 = parseFloat(btn.dataset.u0);
+        document.getElementById("u0Slider").value = U0.toFixed(1);
+        document.getElementById("u0Val").textContent = U0.toFixed(2);
+        document.querySelectorAll(".u0-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        applyPhysicsChange();
+      });
+    });
+
+    document.getElementById("tempSlider").addEventListener("input", (e) => {
+      temp = parseFloat(e.target.value);
+      document.getElementById("tempVal").textContent = temp.toFixed(2);
+      applyPhysicsChange();
+    });
+    document.querySelectorAll(".n-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        nTraj = parseInt(btn.dataset.n, 10);
+        document.getElementById("nVal").textContent = String(nTraj);
+        document.querySelectorAll(".n-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        applyPhysicsChange();
+      });
+    });
+
+    document.getElementById("btnExport").addEventListener("click", () => {
+      const blob = new Blob([buildTURExperimentYAML()], { type: "text/yaml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "tur_ring_1d_experiment.yaml";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    let lastTime = performance.now();
+    let frameCount = 0;
+    function tick(now) {
+      if (running) {
+        stepEnsemble();
+        const mc = computeEnsembleMetrics();
+        renderWashboard();
+        renderCurves(mc);
+        updateTelemetry(mc);
+      }
+      frameCount++;
+      if (now - lastTime >= 500) {
+        const fps = Math.round((frameCount * 1000) / (now - lastTime));
+        document.getElementById("fpsBadge").textContent = `${fps} fps`;
+        frameCount = 0;
+        lastTime = now;
+      }
+      requestAnimationFrame(tick);
+    }
+
+    applyPhysicsChange();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
