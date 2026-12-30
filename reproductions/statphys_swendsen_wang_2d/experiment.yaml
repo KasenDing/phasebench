@@ -33,3 +33,8 @@ observables:
 
 sweep:
   physics.temperature: [1.80, 2.05, 2.18, 2.269185, 2.38, 2.55, 2.85]
+
+figures:
+  - recipe: swendsen_wang_2d_cluster_dynamics
+    style: nature_double
+    export_tex_macros: true

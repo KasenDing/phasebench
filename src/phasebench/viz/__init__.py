@@ -26,11 +26,13 @@ from phasebench.viz.recipes import (
     resolve_style,
 )
 from phasebench.viz.styles import DEFAULT_PALETTE, JOURNAL_STYLES, apply_journal_style, mm_to_inches
+from phasebench.viz.swendsen_wang_2d_recipe import SwendsenWang2DClusterRecipe
 from phasebench.viz.tur_ring_1d_recipe import TURRing1DPrecisionBoundRecipe
 
 RECIPES.setdefault(Percolation2DCriticalRecipe.name, Percolation2DCriticalRecipe())
 RECIPES.setdefault(Floquet1DLocalizationRecipe.name, Floquet1DLocalizationRecipe())
 RECIPES.setdefault(TURRing1DPrecisionBoundRecipe.name, TURRing1DPrecisionBoundRecipe())
+RECIPES.setdefault(SwendsenWang2DClusterRecipe.name, SwendsenWang2DClusterRecipe())
 
 __all__ = [
     "DEFAULT_PALETTE",
@@ -51,6 +53,7 @@ __all__ = [
     "Percolation2DCriticalRecipe",
     "Potts2DTransitionRecipe",
     "SpinChainQPTRecipe",
+    "SwendsenWang2DClusterRecipe",
     "TDSE2DProbabilityRecipe",
     "TURRing1DPrecisionBoundRecipe",
     "Tunneling1DRecipe",
