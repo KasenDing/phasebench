@@ -97,6 +97,12 @@ from phasebench.domains.thermo.langevin_baoab import (
     KineticTemperatureObservable,
     LangevinBAOABSolver,
 )
+from phasebench.domains.thermo.tur_ring_1d import (
+    TUREffectiveDiffusivityObservable,
+    TUREntropyProductionObservable,
+    TURProductObservable,
+    TURRing1DSolver,
+)
 
 
 def _repo_root() -> Path:
@@ -123,6 +129,7 @@ def _default_solvers() -> dict[str, Solver]:
         KramersEscape1DSolver(),
         FlashingRatchet1DSolver(),
         BrownianHeatEngine1DSolver(),
+        TURRing1DSolver(),
     ]
     return {solver.name: solver for solver in solvers}
 
@@ -159,6 +166,9 @@ def _default_observables() -> dict[str, Observable]:
         HeatEnginePowerObservable(),
         HeatEngineEfficiencyObservable(),
         HeatEngineEntropyProductionObservable(),
+        TURProductObservable(),
+        TUREffectiveDiffusivityObservable(),
+        TUREntropyProductionObservable(),
     ]
     return {obs.name: obs for obs in obs_list}
 

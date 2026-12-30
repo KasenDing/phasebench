@@ -1,0 +1,41 @@
+schema_version: "1.0"
+experiment_id: thermo_tur_ring_1d
+domain: thermo
+solver: thermo.tur_ring_1d
+seed: 42
+
+physics:
+  U0: 4.0
+  force: 12.56637
+  T: 1.0
+  gamma: 1.0
+  L: 1.0
+
+compute_profiles:
+  web_preview:
+    dt: 0.002
+    warmup_steps: 500
+    measure_steps: 2500
+    n_trajectories: 1000
+  paper_grade:
+    dt: 0.001
+    warmup_steps: 1000
+    measure_steps: 6000
+    n_trajectories: 4000
+
+audit_thresholds:
+  max_second_law_violation: 0.001
+  max_tur_violation: 0.25
+  max_drift_rel_error: 0.15
+  max_diffusivity_rel_error: 0.25
+
+observables:
+  - name: thermo.tur_product
+    params:
+      n_bootstrap: 200
+      bootstrap_seed: 7
+  - name: thermo.tur_effective_diffusivity
+  - name: thermo.tur_entropy_production
+
+sweep:
+  physics.force: [4.0, 7.5, 10.0, 11.5, 12.56637, 14.0, 16.5, 22.0, 32.0]
