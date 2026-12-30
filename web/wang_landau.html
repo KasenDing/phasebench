@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhaseBench — 2D Ising Wang–Landau Density-of-States Probe</title>
+  <style>
+    :root {
+      --navy: #162D4C;
+      --teal: #0F766E;
+      --teal-soft: #E6F4F2;
+      --burgundy: #9E2A2B;
+      --amber: #B45309;
+      --slate: #475569;
+      --bg: #FAFBFC;
+      --surface: #FFFFFF;
+      --border: #DCE2E8;
+      --text: #1A2433;
+      --muted: #5A6778;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.45; }
+    header {
+      border-bottom: 1px solid var(--border); background: var(--surface);
+      padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 18px; color: var(--navy); }
+    .brand span { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .nav-links { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .nav-pill {
+      font-size: 12px; font-family: var(--mono); padding: 5px 10px; border-radius: 4px;
+      border: 1px solid var(--border); text-decoration: none; color: var(--navy); background: var(--bg);
+    }
+    .nav-pill.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    main {
+      max-width: 1180px; margin: 20px auto; padding: 0 20px 32px;
+      display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      font-family: var(--sans); font-size: 12px; font-weight: 600; padding: 6px 11px;
+      border-radius: 4px; border: 1px solid var(--border); background: var(--surface); color: var(--navy); cursor: pointer;
+    }
+    .btn.primary { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .btn.teal { background: var(--teal); color: #FFF; border-color: var(--teal); }
+    .btn:hover { opacity: 0.9; }
+    .regime-badge {
+      font-family: var(--mono); font-size: 11px; font-weight: 600; padding: 3px 8px;
+      border-radius: 3px; background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal);
+    }
+    .regime-badge.converged { background: #ECFDF5; color: #047857; border-color: #047857; }
+    .regime-badge.crit { background: #FDF2F2; color: var(--burgundy); border-color: var(--burgundy); }
+    .stage-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+      padding: 8px 10px; margin-bottom: 10px;
+    }
+    .stage-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap;
+    }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+    canvas { width: 100%; display: block; border-radius: 3px; }
+    #dosCanvas { height: 235px; background: #FFFFFF; border: 1px solid #E5EAF0; }
+    #thermoCanvas { height: 205px; background: #FFFFFF; border: 1px solid #E5EAF0; cursor: crosshair; }
+    .telemetry {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px;
+      font-family: var(--mono); font-size: 12px;
+    }
+    @media (max-width: 560px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 8px 6px; text-align: center; }
+    .metric .label { display: block; font-size: 10px; color: var(--muted); }
+    .metric .val { font-size: 14px; font-weight: 700; color: var(--navy); }
+    .metric .sub { display: block; font-size: 10px; color: var(--teal); margin-top: 2px; }
+    .control-group { margin-bottom: 14px; }
+    .control-group label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    .control-group input[type="range"] { width: 100%; accent-color: var(--navy); }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .preset-btn {
+      flex: 1; font-size: 11px; font-family: var(--mono); padding: 4px 6px;
+      border: 1px solid var(--border); border-radius: 3px; background: var(--bg); color: var(--navy); cursor: pointer;
+    }
+    .preset-btn.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .preset-btn.crit { border-color: var(--burgundy); color: var(--burgundy); }
+    .preset-btn.crit.active { background: var(--burgundy); color: #FFF; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    pre.yaml-preview {
+      margin: 10px 0 0; padding: 10px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 4px; font-family: var(--mono); font-size: 11px; max-height: 215px; overflow: auto; white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PhaseBench</h1>
+      <span>2D Ising Wang–Landau DOS Probe · statphys.wang_landau_ising_2d</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-pill" href="index.html">Quantum · 2D Wavepacket</a>
+      <a class="nav-pill" href="gpe_vortex.html">Quantum · 2D GPE Vortex</a>
+      <a class="nav-pill" href="non_hermitian_skin.html">Quantum · 1D NH Skin</a>
+      <a class="nav-pill" href="ising.html">StatPhys · 2D Ising</a>
+      <a class="nav-pill" href="swendsen_wang.html">StatPhys · 2D Swendsen–Wang</a>
+      <a class="nav-pill active" href="wang_landau.html">StatPhys · 2D Wang–Landau</a>
+      <a class="nav-pill" href="tur_ring.html">Thermo · 1D TUR Ring</a>
+      <a class="nav-pill" href="stochastic_resetting.html">Thermo · 1D Resetting</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <div class="btn-row">
+          <button id="btnToggle" class="btn primary">Pause</button>
+          <button id="btnReset" class="btn">Restart Walk</button>
+          <span id="statusBadge" class="regime-badge">Stage 1 · ln f = 1.00e+0</span>
+        </div>
+        <span id="sweepsBadge" style="font-family:var(--mono);font-size:11px;color:var(--slate);">0 sweeps</span>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>
+            <span class="legend-dot" style="background:#162D4C"></span>Microcanonical ln g(E)
+            &nbsp;
+            <span class="legend-dot" style="background:#0F766E"></span>Reweighted P_T(E)
+            &nbsp;
+            <span class="legend-dot" style="background:#9E2A2B"></span>Flatness Target / Beale Exact
+          </span>
+          <span id="dosSummary">L = 6 · 35 energy levels</span>
+        </div>
+        <canvas id="dosCanvas" width="760" height="235"></canvas>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>
+            <span class="legend-dot" style="background:#162D4C"></span>WL Reweighted C_v(T)
+            &nbsp;
+            <span class="legend-dot" style="background:#9E2A2B"></span>Exact Kaufman C_v(T)
+            &nbsp;
+            <span class="legend-dot" style="background:#0F766E"></span>Probe T
+          </span>
+          <span>Click C_v(T) plot to inspect P_T(E)</span>
+        </div>
+        <canvas id="thermoCanvas" width="760" height="205"></canvas>
+      </div>
+
+      <div class="telemetry">
+        <div class="metric">
+          <span class="label">WL Stage / ln f</span>
+          <span id="stageVal" class="val">1</span>
+          <span id="flatVal" class="sub">flat: 0.000</span>
+        </div>
+        <div class="metric">
+          <span class="label">Sum Rule Δ(ln Σg)</span>
+          <span id="sumErrVal" class="val">0.00%</span>
+          <span id="symErrVal" class="sub">sym: 0.00%</span>
+        </div>
+        <div class="metric">
+          <span class="label">C_v Peak (WL)</span>
+          <span id="cvPeakVal" class="val">0.000</span>
+          <span id="cvExactVal" class="sub">Kaufman: 0.000</span>
+        </div>
+        <div class="metric">
+          <span class="label">Probe T Reweight</span>
+          <span id="probeCvVal" class="val">0.000</span>
+          <span id="probeUVal" class="sub">u = 0.000</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="control-group">
+        <label><span>Lattice Size L × L</span><span id="lTag" style="font-family:var(--mono);color:var(--teal);">L = 6 (N = 36)</span></label>
+        <div class="preset-row" style="margin-top:0;">
+          <button class="preset-btn l-btn" data-l="4">4×4 (Beale)</button>
+          <button class="preset-btn l-btn active" data-l="6">6×6</button>
+          <button class="preset-btn l-btn" data-l="8">8×8</button>
+          <button class="preset-btn l-btn" data-l="10">10×10</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label><span>Reweight Probe T / J</span><span id="probeTVal" style="font-family:var(--mono);">2.269</span></label>
+        <input id="probeTSlider" type="range" min="0.80" max="4.50" step="0.01" value="2.27" />
+        <div class="preset-row">
+          <button class="preset-btn t-btn" data-t="1.50">Ordered 1.50</button>
+          <button class="preset-btn t-btn crit active" data-t="2.269">T_c 2.269</button>
+          <button class="preset-btn t-btn" data-t="3.50">Paramag 3.50</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label><span>Flatness Target min(H)/⟨H⟩</span><span id="flatTargetVal" style="font-family:var(--mono);">0.80</span></label>
+        <input id="flatSlider" type="range" min="0.65" max="0.90" step="0.01" value="0.80" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Sweeps / Frame</span><span id="spfVal" style="font-family:var(--mono);">250</span></label>
+        <input id="spfSlider" type="range" min="40" max="800" step="20" value="250" />
+      </div>
+
+      <div class="btn-row" style="margin-top:8px;">
+        <button id="btnCopyYaml" class="btn teal" style="flex:1;">Copy YAML</button>
+        <button id="btnDownloadYaml" class="btn primary" style="flex:1;">Download experiment.yaml</button>
+      </div>
+      <div class="hint">
+        Exports a schema-valid <code>statphys.wang_landau_ising_2d</code> spec directly runnable via <code>phasebench run</code> and <code>phasebench plot</code>.
+      </div>
+      <pre id="yamlPreview" class="yaml-preview"></pre>
+    </aside>
+  </main>
+
+  <script>
+    // =========================================================================
+    // Exact 2D Ising Benchmarks: Beale (1996) L=4 & Kaufman (1949) Finite-L
+    // =========================================================================
+    const ONSAGER_TC = 2.0 / Math.log(1.0 + Math.SQRT2);
+    const LN2 = Math.log(2.0);
+    const T_MIN = 0.80;
+    const T_MAX = 4.50;
+    const N_TEMPS = 96;
+
+    const EXACT_BEALE_L4_DOS = {
+      '-32': 2, '-24': 32, '-20': 64, '-16': 424, '-12': 1728,
+      '-8': 6688, '-4': 13568, '0': 20524, '4': 13568, '8': 6688,
+      '12': 1728, '16': 424, '20': 64, '24': 32, '32': 2,
+    };
+
+    function allowedIsing2DEnergies(L) {
+      const nSpins = L * L;
+      const eMax = 2 * nSpins;
+      const arr = [];
+      for (let e = -eMax; e <= eMax; e += 4) {
+        if (e === -eMax + 4 || e === eMax - 4) continue;
+        arr.push(e);
+      }
+      return arr;
+    }
+
+    function exactKaufmanLogZ(L, beta, J = 1.0) {
+      const K = beta * J;
+      const gamma0 = 2.0 * K + Math.log(Math.tanh(K));
+      const c2 = Math.cosh(2.0 * K);
+      const s2 = Math.sinh(2.0 * K);
+      const base = (c2 * c2) / s2;
+
+      function gammaR(r) {
+        if (r === 0) return gamma0;
+        const val = base - Math.cos((Math.PI * r) / L);
+        return Math.acosh(Math.max(1.0, val));
+      }
+
+      function logProdCosh(rList) {
+        let tot = 0.0;
+        for (let i = 0; i < rList.length; i++) {
+          const x = 0.5 * L * Math.abs(gammaR(rList[i]));
+          tot += x + Math.log1p(Math.exp(-2.0 * x));
+        }
+        return tot;
+      }
+
+      function logProdSinh(rList) {
+        let sign = 1.0;
+        let tot = 0.0;
+        for (let i = 0; i < rList.length; i++) {
+          const g = gammaR(rList[i]);
+          if (Math.abs(g) < 1e-15) return [0.0, -Infinity];
+          if (g < 0.0) sign = -sign;
+          const x = 0.5 * L * Math.abs(g);
+          tot += x + Math.log(-Math.expm1(-2.0 * x));
+        }
+        return [sign, tot];
+      }
+
+      const odds = [];
+      const evens = [];
+      for (let m = 0; m < L; m++) {
+        odds.push(2 * m + 1);
+        evens.push(2 * m);
+      }
+      const lz1 = logProdCosh(odds);
+      const [s2Sign, lz2] = logProdSinh(odds);
+      const lz3 = logProdCosh(evens);
+      const [s4Sign, lz4] = logProdSinh(evens);
+
+      const mMax = Math.max(lz1, lz2, lz3, lz4);
+      const val =
+        Math.exp(lz1 - mMax) +
+        s2Sign * Math.exp(lz2 - mMax) +
+        Math.exp(lz3 - mMax) +
+        s4Sign * Math.exp(lz4 - mMax);
+      const pref = 0.5 * (L * L) * Math.log(2.0 * s2) - LN2;
+      return pref + mMax + Math.log(val);
+    }
+
+    function exactKaufmanThermo(L, temps, J = 1.0) {
+      const nSpins = L * L;
+      const cvArr = new Float64Array(temps.length);
+      const uArr = new Float64Array(temps.length);
+      for (let i = 0; i < temps.length; i++) {
+        const T = temps[i];
+        const beta = 1.0 / T;
+        const db = Math.max(1e-5, 1e-4 * beta);
+        const lz0 = exactKaufmanLogZ(L, beta, J);
+        const lzm = exactKaufmanLogZ(L, beta - db, J);
+        const lzp = exactKaufmanLogZ(L, beta + db, J);
+        const meanE = -(lzp - lzm) / (2.0 * db);
+        const varE = (lzp - 2.0 * lz0 + lzm) / (db * db);
+        uArr[i] = meanE / nSpins;
+        cvArr[i] = Math.max(0.0, (varE * beta * beta) / nSpins);
+      }
+      return { cvArr, uArr };
+    }
+
+    function reweightCanonicalFromDOS(energies, anchoredLogG, temps, nSpins) {
+      const nLevels = energies.length;
+      const cvArr = new Float64Array(temps.length);
+      const uArr = new Float64Array(temps.length);
+      const logW = new Float64Array(nLevels);
+
+      for (let ti = 0; ti < temps.length; ti++) {
+        const beta = 1.0 / temps[ti];
+        let m = -Infinity;
+        for (let k = 0; k < nLevels; k++) {
+          const lw = anchoredLogG[k] - beta * energies[k];
+          logW[k] = lw;
+          if (lw > m) m = lw;
+        }
+        let z = 0.0;
+        let meanE = 0.0;
+        for (let k = 0; k < nLevels; k++) {
+          const w = Math.exp(logW[k] - m);
+          z += w;
+          meanE += w * energies[k];
+        }
+        meanE /= z;
+        let varE = 0.0;
+        for (let k = 0; k < nLevels; k++) {
+          const p = Math.exp(logW[k] - m) / z;
+          const d = energies[k] - meanE;
+          varE += p * d * d;
+        }
+        uArr[ti] = meanE / nSpins;
+        cvArr[ti] = Math.max(0.0, (varE * beta * beta) / nSpins);
+      }
+      return { cvArr, uArr };
+    }
+
+    function boltzmannEnergyDist(energies, anchoredLogG, T) {
+      const beta = 1.0 / T;
+      const nLevels = energies.length;
+      const probs = new Float64Array(nLevels);
+      let m = -Infinity;
+      for (let k = 0; k < nLevels; k++) {
+        const lw = anchoredLogG[k] - beta * energies[k];
+        probs[k] = lw;
+        if (lw > m) m = lw;
+      }
+      let z = 0.0;
+      for (let k = 0; k < nLevels; k++) {
+        probs[k] = Math.exp(probs[k] - m);
+        z += probs[k];
+      }
+      let meanE = 0.0;
+      for (let k = 0; k < nLevels; k++) {
+        probs[k] /= z;
+        meanE += probs[k] * energies[k];
+      }
+      let varE = 0.0;
+      for (let k = 0; k < nLevels; k++) {
+        const d = energies[k] - meanE;
+        varE += probs[k] * d * d;
+      }
+      return { probs, u: meanE / (L * L), cv: Math.max(0.0, (varE * beta * beta) / (L * L)) };
+    }
+
+    // =========================================================================
+    // Live Wang-Landau Sampler State
+    // =========================================================================
+    let L = 6;
+    let probeT = ONSAGER_TC;
+    let flatnessTarget = 0.80;
+    let sweepsPerFrame = 250;
+    const LN_F_MIN = 1.0e-5;
+    let running = true;
+    let converged = false;
+
+    let nSpins = 36;
+    let energies = [];
+    let eToIdx = new Map();
+    let nb0 = null, nb1 = null, nb2 = null, nb3 = null;
+    let spins = null;
+    let curEnergy = 0;
+    let curIdx = 0;
+    let logG = null;
+    let hist = null;
+    let lnF = 1.0;
+    let stageNum = 1;
+    let totalSweeps = 0;
+    let stageSweeps = 0;
+    let stageHistory = []; // { stage, lnF, flatness }
+
+    // Precomputed temperature grid & Kaufman exact curve
+    const tempGrid = new Float64Array(N_TEMPS);
+    for (let i = 0; i < N_TEMPS; i++) {
+      tempGrid[i] = T_MIN + ((T_MAX - T_MIN) * i) / (N_TEMPS - 1);
+    }
+    let exactCv = new Float64Array(N_TEMPS);
+    let exactCvPeak = 0.0;
+    let exactTPeak = ONSAGER_TC;
+
+    function initSampler() {
+      nSpins = L * L;
+      energies = allowedIsing2DEnergies(L);
+      eToIdx = new Map();
+      for (let i = 0; i < energies.length; i++) eToIdx.set(energies[i], i);
+
+      nb0 = new Int32Array(nSpins);
+      nb1 = new Int32Array(nSpins);
+      nb2 = new Int32Array(nSpins);
+      nb3 = new Int32Array(nSpins);
+      for (let r = 0; r < L; r++) {
+        const rm = (r - 1 + L) % L;
+        const rp = (r + 1) % L;
+        for (let c = 0; c < L; c++) {
+          const cm = (c - 1 + L) % L;
+          const cp = (c + 1) % L;
+          const i = r * L + c;
+          nb0[i] = rm * L + c;
+          nb1[i] = rp * L + c;
+          nb2[i] = r * L + cm;
+          nb3[i] = r * L + cp;
+        }
+      }
+
+      spins = new Int8Array(nSpins);
+      for (let i = 0; i < nSpins; i++) spins[i] = Math.random() < 0.5 ? 1 : -1;
+      curEnergy = 0;
+      for (let i = 0; i < nSpins; i++) curEnergy -= spins[i] * (spins[nb1[i]] + spins[nb3[i]]);
+      curIdx = eToIdx.get(curEnergy);
+
+      logG = new Float64Array(energies.length);
+      hist = new Float64Array(energies.length);
+      lnF = 1.0;
+      stageNum = 1;
+      totalSweeps = 0;
+      stageSweeps = 0;
+      converged = false;
+      stageHistory = [{ stage: 1, lnF: 1.0, flatness: 0.0 }];
+
+      const ex = exactKaufmanThermo(L, tempGrid, 1.0);
+      exactCv = ex.cvArr;
+      exactCvPeak = 0.0;
+      exactTPeak = ONSAGER_TC;
+      for (let i = 0; i < N_TEMPS; i++) {
+        if (exactCv[i] > exactCvPeak) {
+          exactCvPeak = exactCv[i];
+          exactTPeak = tempGrid[i];
+        }
+      }
+
+      document.getElementById('lTag').textContent = `L = ${L} (N = ${nSpins})`;
+      document.getElementById('dosSummary').textContent = `L = ${L} · ${energies.length} energy levels`;
+      document.getElementById('yamlPreview').textContent = buildWangLandauExperimentYAML();
+    }
+
+    function getAnchoredLogG() {
+      const n = logG.length;
+      const out = new Float64Array(n);
+      const anchor = 0.5 * (logG[0] + logG[n - 1]);
+      for (let i = 0; i < n; i++) out[i] = logG[i] - anchor + LN2;
+      return out;
+    }
+
+    function computeFlatness() {
+      const n = hist.length;
+      let sum = 0.0;
+      let minH = Infinity;
+      for (let i = 0; i < n; i++) {
+        const h = hist[i];
+        sum += h;
+        if (h < minH) minH = h;
+      }
+      if (sum <= 0.0) return 0.0;
+      const meanH = sum / n;
+      return minH / meanH;
+    }
+
+    function stepWangLandau(nSweeps) {
+      if (converged) return;
+      const nTrials = nSweeps * nSpins;
+      for (let t = 0; t < nTrials; t++) {
+        const site = (Math.random() * nSpins) | 0;
+        const s = spins[site];
+        const nbSum = spins[nb0[site]] + spins[nb1[site]] + spins[nb2[site]] + spins[nb3[site]];
+        const newE = curEnergy + 2 * s * nbSum;
+        const newIdx = eToIdx.get(newE);
+        const dLg = logG[curIdx] - logG[newIdx];
+        if (dLg >= 0.0 || Math.random() < Math.exp(dLg)) {
+          spins[site] = -s;
+          curEnergy = newE;
+          curIdx = newIdx;
+        }
+        logG[curIdx] += lnF;
+        hist[curIdx] += 1.0;
+      }
+      totalSweeps += nSweeps;
+      stageSweeps += nSweeps;
+
+      // Check flatness criterion
+      if (stageSweeps >= 40) {
+        const flat = computeFlatness();
+        stageHistory[stageHistory.length - 1].flatness = flat;
+        if (flat >= flatnessTarget) {
+          lnF *= 0.5;
+          if (lnF <= LN_F_MIN) {
+            converged = true;
+          } else {
+            stageNum += 1;
+            stageSweeps = 0;
+            hist.fill(0.0);
+            stageHistory.push({ stage: stageNum, lnF, flatness: 0.0 });
+          }
+        }
+      }
+    }
+
+    // =========================================================================
+    // Canvas Rendering
+    // =========================================================================
+    const dosCanvas = document.getElementById('dosCanvas');
+    const dCtx = dosCanvas.getContext('2d');
+    const thermoCanvas = document.getElementById('thermoCanvas');
+    const tCtx = thermoCanvas.getContext('2d');
+
+    let cvBox = { x0: 48, y0: 20, w: 392, h: 155 };
+
+    function renderAll() {
+      const anchored = getAnchoredLogG();
+      const flat = computeFlatness();
+      const reweighted = reweightCanonicalFromDOS(energies, anchored, tempGrid, nSpins);
+      const probeDist = boltzmannEnergyDist(energies, anchored, probeT);
+
+      // Sum rule & symmetry audit
+      let maxLg = -Infinity;
+      for (let i = 0; i < anchored.length; i++) if (anchored[i] > maxLg) maxLg = anchored[i];
+      let sumExp = 0.0;
+      for (let i = 0; i < anchored.length; i++) sumExp += Math.exp(anchored[i] - maxLg);
+      const logSumG = maxLg + Math.log(sumExp);
+      const exactLogSum = nSpins * LN2;
+      const sumRelErr = Math.abs(logSumG - exactLogSum) / exactLogSum;
+
+      let maxSymDiff = 0.0;
+      for (let i = 0; i < anchored.length; i++) {
+        const d = Math.abs(anchored[i] - anchored[anchored.length - 1 - i]);
+        if (d > maxSymDiff) maxSymDiff = d;
+      }
+      const spanLg = Math.max(1e-9, maxLg - LN2);
+      const symRelErr = maxSymDiff / spanLg;
+
+      let wlCvPeak = 0.0;
+      for (let i = 0; i < N_TEMPS; i++) if (reweighted.cvArr[i] > wlCvPeak) wlCvPeak = reweighted.cvArr[i];
+
+      // Telemetry DOM updates
+      const badge = document.getElementById('statusBadge');
+      if (converged) {
+        badge.textContent = `Converged · ${stageNum} stages (ln f ≤ 1e-5)`;
+        badge.className = 'regime-badge converged';
+      } else {
+        badge.textContent = `Stage ${stageNum} · ln f = ${lnF.toExponential(2)}`;
+        badge.className = 'regime-badge';
+      }
+      document.getElementById('sweepsBadge').textContent = `${totalSweeps.toLocaleString()} sweeps`;
+      document.getElementById('stageVal').textContent = `${stageNum} (${lnF.toExponential(0)})`;
+      document.getElementById('flatVal').textContent = `flat: ${flat.toFixed(3)} / ${flatnessTarget.toFixed(2)}`;
+      document.getElementById('sumErrVal').textContent = `${(sumRelErr * 100).toFixed(2)}%`;
+      document.getElementById('symErrVal').textContent = `sym: ${(symRelErr * 100).toFixed(2)}%`;
+      document.getElementById('cvPeakVal').textContent = wlCvPeak.toFixed(3);
+      document.getElementById('cvExactVal').textContent = `Kaufman: ${exactCvPeak.toFixed(3)}`;
+      document.getElementById('probeCvVal').textContent = `C_v = ${probeDist.cv.toFixed(3)}`;
+      document.getElementById('probeUVal').textContent = `u = ${probeDist.u.toFixed(3)}`;
+
+      drawDosCanvas(anchored, probeDist.probs, flat);
+      drawThermoCanvas(reweighted.cvArr);
+    }
+
+    function drawDosCanvas(anchored, probeProbs, flat) {
+      const W = dosCanvas.width, H = dosCanvas.height;
+      dCtx.clearRect(0, 0, W, H);
+      dCtx.fillStyle = '#FFFFFF';
+      dCtx.fillRect(0, 0, W, H);
+
+      // Left panel: ln g(E) + reweighted P_T(E)
+      const lx0 = 48, ly0 = 20, lw = 392, lh = H - 50;
+      const eMin = -2.0, eMax = 2.0;
+      let maxY = Math.max(nSpins * LN2 * 1.08, 4.0);
+      for (let i = 0; i < anchored.length; i++) if (anchored[i] > maxY) maxY = anchored[i] * 1.05;
+
+      const mapE = (ePerSpin) => lx0 + ((ePerSpin - eMin) / (eMax - eMin)) * lw;
+      const mapLg = (val) => ly0 + (1.0 - Math.max(0.0, val) / maxY) * lh;
+
+      // Grid
+      dCtx.strokeStyle = '#EEF2F6';
+      dCtx.lineWidth = 1;
+      for (const f of [0.25, 0.5, 0.75]) {
+        const yy = ly0 + lh * f;
+        dCtx.beginPath(); dCtx.moveTo(lx0, yy); dCtx.lineTo(lx0 + lw, yy); dCtx.stroke();
+      }
+
+      // Shaded canonical Boltzmann distribution P_T(E)
+      let maxProb = 1e-9;
+      for (let i = 0; i < probeProbs.length; i++) if (probeProbs[i] > maxProb) maxProb = probeProbs[i];
+      dCtx.fillStyle = 'rgba(15, 118, 110, 0.22)';
+      dCtx.beginPath();
+      dCtx.moveTo(mapE(energies[0] / nSpins), ly0 + lh);
+      for (let i = 0; i < energies.length; i++) {
+        const px = mapE(energies[i] / nSpins);
+        const py = ly0 + lh - (probeProbs[i] / maxProb) * lh * 0.85;
+        dCtx.lineTo(px, py);
+      }
+      dCtx.lineTo(mapE(energies[energies.length - 1] / nSpins), ly0 + lh);
+      dCtx.closePath();
+      dCtx.fill();
+
+      // Exact Beale markers when L = 4
+      if (L === 4) {
+        dCtx.fillStyle = '#9E2A2B';
+        for (let i = 0; i < energies.length; i++) {
+          const gEx = EXACT_BEALE_L4_DOS[String(energies[i])];
+          if (gEx) {
+            const px = mapE(energies[i] / nSpins);
+            const py = mapLg(Math.log(gEx));
+            dCtx.beginPath();
+            dCtx.arc(px, py, 3.6, 0, Math.PI * 2);
+            dCtx.fill();
+          }
+        }
+      }
+
+      // Live WL ln g(E) curve
+      dCtx.strokeStyle = '#162D4C';
+      dCtx.lineWidth = 2.0;
+      dCtx.beginPath();
+      for (let i = 0; i < energies.length; i++) {
+        const px = mapE(energies[i] / nSpins);
+        const py = mapLg(anchored[i]);
+        if (i === 0) dCtx.moveTo(px, py); else dCtx.lineTo(px, py);
+      }
+      dCtx.stroke();
+
+      // Current walker energy marker
+      const curPx = mapE(curEnergy / nSpins);
+      const curPy = mapLg(anchored[curIdx]);
+      dCtx.fillStyle = '#0F766E';
+      dCtx.beginPath();
+      dCtx.arc(curPx, curPy, 4.0, 0, Math.PI * 2);
+      dCtx.fill();
+      dCtx.strokeStyle = '#FFFFFF';
+      dCtx.lineWidth = 1.2;
+      dCtx.stroke();
+
+      // Frame & labels (left)
+      dCtx.strokeStyle = '#334155';
+      dCtx.lineWidth = 1.1;
+      dCtx.strokeRect(lx0, ly0, lw, lh);
+      dCtx.fillStyle = '#334155';
+      dCtx.font = '11px -apple-system, sans-serif';
+      dCtx.textAlign = 'center';
+      dCtx.fillText('Energy per Spin E / N', lx0 + lw / 2, ly0 + lh + 24);
+      dCtx.fillText('-2.0', lx0, ly0 + lh + 13);
+      dCtx.fillText('0.0', mapE(0), ly0 + lh + 13);
+      dCtx.fillText('+2.0', lx0 + lw, ly0 + lh + 13);
+      dCtx.save();
+      dCtx.translate(15, ly0 + lh / 2);
+      dCtx.rotate(-Math.PI / 2);
+      dCtx.fillText('ln g(E)', 0, 0);
+      dCtx.restore();
+      dCtx.textAlign = 'left';
+      dCtx.font = 'bold 11px -apple-system, sans-serif';
+      dCtx.fillStyle = '#162D4C';
+      dCtx.fillText(`Microcanonical ln g(E) & P_T(E) at T=${probeT.toFixed(2)}`, lx0 + 6, ly0 + 14);
+
+      // Divider
+      dCtx.strokeStyle = '#DCE2E8';
+      dCtx.beginPath();
+      dCtx.moveTo(466, 12); dCtx.lineTo(466, H - 12);
+      dCtx.stroke();
+
+      // Right panel: Current-stage visit histogram H(E) / <H>
+      const rx0 = 504, ry0 = 20, rw = 236, rh = H - 50;
+      let sumH = 0.0;
+      for (let i = 0; i < hist.length; i++) sumH += hist[i];
+      const meanH = Math.max(1e-9, sumH / hist.length);
+      let maxRatio = 1.6;
+      for (let i = 0; i < hist.length; i++) {
+        const r = hist[i] / meanH;
+        if (r > maxRatio) maxRatio = Math.min(2.8, r * 1.1);
+      }
+
+      const barW = Math.max(2.0, (rw / hist.length) * 0.78);
+      for (let i = 0; i < hist.length; i++) {
+        const r = sumH > 0 ? hist[i] / meanH : 0.0;
+        const px = rx0 + ((i + 0.5) / hist.length) * rw;
+        const bh = Math.min(rh, (r / maxRatio) * rh);
+        dCtx.fillStyle = r >= flatnessTarget ? 'rgba(15, 118, 110, 0.72)' : 'rgba(22, 45, 76, 0.60)';
+        dCtx.fillRect(px - barW / 2, ry0 + rh - bh, barW, bh);
+      }
+
+      // Mean H = 1 line (slate dotted) & flatness target (burgundy dashed)
+      const yMean = ry0 + rh - (1.0 / maxRatio) * rh;
+      dCtx.setLineDash([3, 3]);
+      dCtx.strokeStyle = '#64748B';
+      dCtx.lineWidth = 1.0;
+      dCtx.beginPath(); dCtx.moveTo(rx0, yMean); dCtx.lineTo(rx0 + rw, yMean); dCtx.stroke();
+
+      const yFlat = ry0 + rh - (flatnessTarget / maxRatio) * rh;
+      dCtx.setLineDash([5, 3]);
+      dCtx.strokeStyle = '#9E2A2B';
+      dCtx.lineWidth = 1.4;
+      dCtx.beginPath(); dCtx.moveTo(rx0, yFlat); dCtx.lineTo(rx0 + rw, yFlat); dCtx.stroke();
+      dCtx.setLineDash([]);
+
+      dCtx.strokeStyle = '#334155';
+      dCtx.lineWidth = 1.1;
+      dCtx.strokeRect(rx0, ry0, rw, rh);
+      dCtx.fillStyle = '#334155';
+      dCtx.font = '11px -apple-system, sans-serif';
+      dCtx.textAlign = 'center';
+      dCtx.fillText('Energy Bin Index', rx0 + rw / 2, ry0 + rh + 24);
+      dCtx.textAlign = 'right';
+      dCtx.font = '10px ui-monospace, monospace';
+      dCtx.fillText('1.0', rx0 - 5, yMean + 3);
+      dCtx.fillStyle = '#9E2A2B';
+      dCtx.fillText(flatnessTarget.toFixed(2), rx0 - 5, yFlat + 3);
+      dCtx.textAlign = 'left';
+      dCtx.font = 'bold 11px -apple-system, sans-serif';
+      dCtx.fillStyle = '#162D4C';
+      dCtx.fillText(`Histogram H(E)/⟨H⟩ (min=${flat.toFixed(2)})`, rx0 + 6, ry0 + 14);
+    }
+
+    function drawThermoCanvas(wlCv) {
+      const W = thermoCanvas.width, H = thermoCanvas.height;
+      tCtx.clearRect(0, 0, W, H);
+      tCtx.fillStyle = '#FFFFFF';
+      tCtx.fillRect(0, 0, W, H);
+
+      // Left panel: All-temperature C_v(T) vs Exact Kaufman
+      cvBox = { x0: 48, y0: 20, w: 392, h: H - 50 };
+      const cb = cvBox;
+      let maxCv = Math.max(1.2, exactCvPeak * 1.18);
+      for (let i = 0; i < N_TEMPS; i++) if (wlCv[i] > maxCv && wlCv[i] < 4.5) maxCv = wlCv[i] * 1.1;
+
+      const mapT = (T) => cb.x0 + ((T - T_MIN) / (T_MAX - T_MIN)) * cb.w;
+      const mapCv = (c) => cb.y0 + (1.0 - Math.min(c, maxCv) / maxCv) * cb.h;
+
+      // Grid
+      tCtx.strokeStyle = '#EEF2F6';
+      tCtx.lineWidth = 1;
+      for (const f of [0.25, 0.5, 0.75]) {
+        const yy = cb.y0 + cb.h * f;
+        tCtx.beginPath(); tCtx.moveTo(cb.x0, yy); tCtx.lineTo(cb.x0 + cb.w, yy); tCtx.stroke();
+      }
+
+      // Onsager T_c dotted line
+      const xTc = mapT(ONSAGER_TC);
+      tCtx.setLineDash([3, 3]);
+      tCtx.strokeStyle = '#64748B';
+      tCtx.lineWidth = 1.1;
+      tCtx.beginPath(); tCtx.moveTo(xTc, cb.y0); tCtx.lineTo(xTc, cb.y0 + cb.h); tCtx.stroke();
+      tCtx.setLineDash([]);
+
+      // Exact Kaufman C_v(T) curve (Burgundy dashed)
+      tCtx.setLineDash([5, 3]);
+      tCtx.strokeStyle = '#9E2A2B';
+      tCtx.lineWidth = 1.8;
+      tCtx.beginPath();
+      for (let i = 0; i < N_TEMPS; i++) {
+        const px = mapT(tempGrid[i]), py = mapCv(exactCv[i]);
+        if (i === 0) tCtx.moveTo(px, py); else tCtx.lineTo(px, py);
+      }
+      tCtx.stroke();
+      tCtx.setLineDash([]);
+
+      // Live WL reweighted C_v(T) curve (Oxford Navy solid)
+      tCtx.strokeStyle = '#162D4C';
+      tCtx.lineWidth = 2.0;
+      tCtx.beginPath();
+      for (let i = 0; i < N_TEMPS; i++) {
+        const px = mapT(tempGrid[i]), py = mapCv(wlCv[i]);
+        if (i === 0) tCtx.moveTo(px, py); else tCtx.lineTo(px, py);
+      }
+      tCtx.stroke();
+
+      // Probe T vertical indicator
+      const xPr = mapT(probeT);
+      tCtx.strokeStyle = '#0F766E';
+      tCtx.lineWidth = 1.5;
+      tCtx.beginPath(); tCtx.moveTo(xPr, cb.y0); tCtx.lineTo(xPr, cb.y0 + cb.h); tCtx.stroke();
+
+      tCtx.strokeStyle = '#334155';
+      tCtx.lineWidth = 1.1;
+      tCtx.strokeRect(cb.x0, cb.y0, cb.w, cb.h);
+      tCtx.fillStyle = '#334155';
+      tCtx.font = '11px -apple-system, sans-serif';
+      tCtx.textAlign = 'center';
+      tCtx.fillText('Temperature T / J', cb.x0 + cb.w / 2, cb.y0 + cb.h + 24);
+      tCtx.fillText('1.0', mapT(1.0), cb.y0 + cb.h + 13);
+      tCtx.fillText('T_c', xTc, cb.y0 + cb.h + 13);
+      tCtx.fillText('4.0', mapT(4.0), cb.y0 + cb.h + 13);
+      tCtx.save();
+      tCtx.translate(15, cb.y0 + cb.h / 2);
+      tCtx.rotate(-Math.PI / 2);
+      tCtx.fillText('Specific Heat C_v(T)', 0, 0);
+      tCtx.restore();
+      tCtx.textAlign = 'left';
+      tCtx.font = 'bold 11px -apple-system, sans-serif';
+      tCtx.fillStyle = '#162D4C';
+      tCtx.fillText('All-Temperature Canonical Reweighting', cb.x0 + 6, cb.y0 + 14);
+
+      // Divider
+      tCtx.strokeStyle = '#DCE2E8';
+      tCtx.beginPath();
+      tCtx.moveTo(466, 12); tCtx.lineTo(466, H - 12);
+      tCtx.stroke();
+
+      // Right panel: Live L x L Spin Lattice Snapshot + Stage ln f progress
+      const latSize = 112;
+      const latX = 486, latY = 34;
+      const cell = latSize / L;
+      for (let r = 0; r < L; r++) {
+        for (let c = 0; c < L; c++) {
+          tCtx.fillStyle = spins[r * L + c] > 0 ? '#162D4C' : '#E2E8F0';
+          tCtx.fillRect(latX + c * cell, latY + r * cell, cell - 0.6, cell - 0.6);
+        }
+      }
+      tCtx.strokeStyle = '#334155';
+      tCtx.lineWidth = 1.0;
+      tCtx.strokeRect(latX, latY, latSize, latSize);
+      tCtx.fillStyle = '#162D4C';
+      tCtx.font = 'bold 11px -apple-system, sans-serif';
+      tCtx.textAlign = 'center';
+      tCtx.fillText(`Live ${L}×${L} Lattice`, latX + latSize / 2, 24);
+      tCtx.font = '10px ui-monospace, monospace';
+      tCtx.fillStyle = '#475569';
+      tCtx.fillText(`E = ${curEnergy}`, latX + latSize / 2, latY + latSize + 15);
+
+      // Far-right mini chart: log10(ln f) decay across stages
+      const sx0 = 620, sy0 = 34, sw = 122, sh = 112;
+      tCtx.strokeStyle = '#334155';
+      tCtx.lineWidth = 1.0;
+      tCtx.strokeRect(sx0, sy0, sw, sh);
+      tCtx.fillStyle = '#162D4C';
+      tCtx.font = 'bold 11px -apple-system, sans-serif';
+      tCtx.textAlign = 'center';
+      tCtx.fillText('log₁₀(ln f) Decay', sx0 + sw / 2, 24);
+
+      const maxStages = Math.max(18, stageHistory.length);
+      tCtx.strokeStyle = '#0F766E';
+      tCtx.lineWidth = 1.8;
+      tCtx.beginPath();
+      for (let i = 0; i < stageHistory.length; i++) {
+        const px = sx0 + (i / (maxStages - 1)) * sw;
+        const logv = Math.max(-5.2, Math.log10(stageHistory[i].lnF));
+        const py = sy0 + ((0.0 - logv) / 5.2) * sh;
+        if (i === 0) tCtx.moveTo(px, py); else tCtx.lineTo(px, py);
+      }
+      tCtx.stroke();
+      tCtx.fillStyle = '#475569';
+      tCtx.font = '10px ui-monospace, monospace';
+      tCtx.fillText(`Stage ${stageNum}/18`, sx0 + sw / 2, sy0 + sh + 15);
+      tCtx.textAlign = 'left';
+    }
+
+    // =========================================================================
+    // Schema-Valid YAML Export (statphys.wang_landau_ising_2d)
+    // =========================================================================
+    function buildWangLandauExperimentYAML() {
+      const previewL = L;
+      const paperL = Math.max(8, L);
+      const flatStr = flatnessTarget.toFixed(2);
+      return [
+        'schema_version: "1.0"',
+        'experiment_id: statphys_wang_landau_ising_2d_web',
+        'domain: statphys',
+        'solver: statphys.wang_landau_ising_2d',
+        'seed: 42',
+        '',
+        'physics:',
+        '  J: 1.0',
+        '  T_min: 0.8',
+        '  T_max: 4.5',
+        '',
+        'compute_profiles:',
+        '  web_preview:',
+        `    L: ${previewL}`,
+        '    ln_f_min: 1.0e-5',
+        `    flatness_target: ${flatStr}`,
+        '    check_interval_sweeps: 80',
+        '    max_sweeps_per_stage: 40000',
+        '    n_temps: 120',
+        '  paper_grade:',
+        `    L: ${paperL}`,
+        '    ln_f_min: 1.0e-5',
+        `    flatness_target: ${flatStr}`,
+        '    check_interval_sweeps: 120',
+        '    max_sweeps_per_stage: 60000',
+        '    n_temps: 160',
+        '',
+        'audit_thresholds:',
+        '  max_state_count_log_rel_err: 0.03',
+        '  max_dos_symmetry_rel_err: 0.04',
+        '  max_cv_peak_rel_err: 0.08',
+        '  max_t_peak_rel_err: 0.05',
+        '  max_flatness_deficit: 0.05',
+        '',
+        'observables:',
+        '  - name: statphys.wl_cv_peak',
+        '  - name: statphys.wl_t_peak',
+        '  - name: statphys.wl_dos_entropy_span',
+        '',
+        'sweep:',
+        '  compute_profiles.web_preview.L: [4, 6, 8]',
+        '',
+        'figures:',
+        '  - recipe: wang_landau_2d_dos',
+        '    style: nature_double',
+        '    export_tex_macros: true',
+      ].join('\n') + '\n';
+    }
+
+    // =========================================================================
+    // Event Listeners & Animation Loop
+    // =========================================================================
+    document.getElementById('btnToggle').addEventListener('click', (e) => {
+      running = !running;
+      e.target.textContent = running ? 'Pause' : 'Resume';
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      initSampler();
+      renderAll();
+    });
+
+    document.querySelectorAll('.l-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.l-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        L = parseInt(btn.dataset.l, 10);
+        initSampler();
+        renderAll();
+      });
+    });
+
+    function setProbeT(val) {
+      probeT = Math.min(T_MAX, Math.max(T_MIN, val));
+      document.getElementById('probeTSlider').value = probeT.toFixed(2);
+      document.getElementById('probeTVal').textContent = probeT.toFixed(3);
+      document.querySelectorAll('.t-btn').forEach(b => {
+        b.classList.toggle('active', Math.abs(parseFloat(b.dataset.t) - probeT) < 0.05);
+      });
+      renderAll();
+    }
+
+    document.getElementById('probeTSlider').addEventListener('input', (e) => {
+      setProbeT(parseFloat(e.target.value));
+    });
+
+    document.querySelectorAll('.t-btn').forEach(btn => {
+      btn.addEventListener('click', () => setProbeT(parseFloat(btn.dataset.t)));
+    });
+
+    thermoCanvas.addEventListener('click', (e) => {
+      const rect = thermoCanvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (thermoCanvas.width / rect.width);
+      const y = (e.clientY - rect.top) * (thermoCanvas.height / rect.height);
+      if (x >= cvBox.x0 && x <= cvBox.x0 + cvBox.w && y >= cvBox.y0 && y <= cvBox.y0 + cvBox.h) {
+        const tClick = T_MIN + ((x - cvBox.x0) / cvBox.w) * (T_MAX - T_MIN);
+        setProbeT(tClick);
+      }
+    });
+
+    document.getElementById('flatSlider').addEventListener('input', (e) => {
+      flatnessTarget = parseFloat(e.target.value);
+      document.getElementById('flatTargetVal').textContent = flatnessTarget.toFixed(2);
+      document.getElementById('yamlPreview').textContent = buildWangLandauExperimentYAML();
+    });
+
+    document.getElementById('spfSlider').addEventListener('input', (e) => {
+      sweepsPerFrame = parseInt(e.target.value, 10);
+      document.getElementById('spfVal').textContent = String(sweepsPerFrame);
+    });
+
+    document.getElementById('btnCopyYaml').addEventListener('click', () => {
+      navigator.clipboard?.writeText(buildWangLandauExperimentYAML());
+      const btn = document.getElementById('btnCopyYaml');
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy YAML'; }, 1200);
+    });
+
+    document.getElementById('btnDownloadYaml').addEventListener('click', () => {
+      const blob = new Blob([buildWangLandauExperimentYAML()], { type: 'text/yaml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'wang_landau_ising_2d_experiment.yaml';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    function tick() {
+      if (running && !converged) {
+        stepWangLandau(sweepsPerFrame);
+      }
+      renderAll();
+      requestAnimationFrame(tick);
+    }
+
+    initSampler();
+    renderAll();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

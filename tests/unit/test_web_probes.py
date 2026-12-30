@@ -46,6 +46,7 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         "non_hermitian_skin.html",
         "ising.html",
         "swendsen_wang.html",
+        "wang_landau.html",
         "tur_ring.html",
         "stochastic_resetting.html",
     ]
@@ -61,15 +62,17 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
     skin_html = (WEB_DIR / "non_hermitian_skin.html").read_text(encoding="utf-8")
     ising_html = (WEB_DIR / "ising.html").read_text(encoding="utf-8")
     sw_html = (WEB_DIR / "swendsen_wang.html").read_text(encoding="utf-8")
+    wl_html = (WEB_DIR / "wang_landau.html").read_text(encoding="utf-8")
     tur_html = (WEB_DIR / "tur_ring.html").read_text(encoding="utf-8")
     reset_html = (WEB_DIR / "stochastic_resetting.html").read_text(encoding="utf-8")
 
-    for html in (gpe_html, skin_html, ising_html, sw_html, tur_html, reset_html):
+    for html in (gpe_html, skin_html, ising_html, sw_html, wl_html, tur_html, reset_html):
         assert 'href="index.html"' in html
         assert 'href="gpe_vortex.html"' in html
         assert 'href="non_hermitian_skin.html"' in html
         assert 'href="ising.html"' in html
         assert 'href="swendsen_wang.html"' in html
+        assert 'href="wang_landau.html"' in html
         assert 'href="tur_ring.html"' in html
         assert 'href="stochastic_resetting.html"' in html
 
@@ -79,6 +82,8 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
     assert "non_hermitian_skin_1d_spectrum" in skin_html
     assert "statphys.swendsen_wang_2d" in sw_html
     assert "swendsen_wang_2d_cluster_dynamics" in sw_html
+    assert "statphys.wang_landau_ising_2d" in wl_html
+    assert "wang_landau_2d_dos" in wl_html
     assert "thermo.tur_ring_1d" in tur_html
     assert "tur_ring_1d_precision_bound" in tur_html
     assert "thermo.stochastic_resetting_1d" in reset_html
@@ -291,3 +296,48 @@ def test_non_hermitian_skin_probe_exported_yaml_is_schema_valid_and_runnable(
     assert "quantum.skin_mean_ipr" in artifact.observables
     assert "quantum.skin_gbz_beta" in artifact.observables
     assert "quantum.skin_spectral_winding" in artifact.observables
+
+
+def test_wang_landau_probe_exported_yaml_is_schema_valid_and_runnable(
+    tmp_path: Path,
+) -> None:
+    wl_html = (WEB_DIR / "wang_landau.html").read_text(encoding="utf-8")
+    yaml_text = _extract_js_yaml_template(
+        wl_html,
+        "buildWangLandauExperimentYAML",
+        {
+            "previewL": "6",
+            "paperL": "8",
+            "flatStr": "0.80",
+        },
+    )
+    spec_path = tmp_path / "wang_landau_ising_2d_experiment.yaml"
+    spec_path.write_text(yaml_text, encoding="utf-8")
+
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec = runner._load_and_validate(spec_path)
+    assert spec["solver"] == "statphys.wang_landau_ising_2d"
+    assert spec["domain"] == "statphys"
+    assert spec["figures"][0]["recipe"] == "wang_landau_2d_dos"
+    recipe = get_recipe(spec["figures"][0]["recipe"])
+    assert recipe.name == "wang_landau_2d_dos"
+
+    fast_spec = dict(spec)
+    fast_spec["compute_profiles"] = {
+        "web_preview": {
+            "L": 4,
+            "ln_f_min": 1.0e-4,
+            "flatness_target": 0.75,
+            "check_interval_sweeps": 40,
+            "max_sweeps_per_stage": 20000,
+            "n_temps": 80,
+        },
+        "paper_grade": spec["compute_profiles"]["paper_grade"],
+    }
+    fast_path = tmp_path / "fast_wl.yaml"
+    fast_path.write_text(yaml.safe_dump(fast_spec, sort_keys=False), encoding="utf-8")
+    artifact = runner.run_single(fast_path, profile="web_preview")
+    assert artifact.audit.passed
+    assert "statphys.wl_cv_peak" in artifact.observables
+    assert "statphys.wl_t_peak" in artifact.observables
+    assert "statphys.wl_dos_entropy_span" in artifact.observables

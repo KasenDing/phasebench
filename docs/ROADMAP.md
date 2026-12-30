@@ -4,7 +4,7 @@ PhaseBench is organized around **four parallel capability pillars** rather than 
 
 ## Pillar 1: Audited Physics Solvers & Analytical Benchmarks (`domains/`)
 
-Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.5.0** symmetric **8 × 3** matrix is complete (**24 solvers**, **48 typed observables**, **24 recipes**, **7 zero-backend browser probes**, and **205 passing tests**).
+Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.5.0** symmetric **8 × 3** matrix is complete (**24 solvers**, **48 typed observables**, **24 recipes**, **8 zero-backend browser probes**, and **206 passing tests**).
 
 - **Quantum Mechanics (8)**
   - [x] 1D Time-Dependent Schrödinger Equation (`quantum.tdse_1d_split_step`)
@@ -54,6 +54,7 @@ Goal: instant physical intuition with zero install, exporting schema-valid `expe
 - [x] Interactive 1D Non-Hermitian skin-effect probe (`web/non_hermitian_skin.html`) with Hatano–Nelson / SSH switching, click-to-probe PBC spectral winding $w(E_B)$, GBZ $|\beta|$ circle, opposite-edge skin pileup, live bulk wavepacket pulse, and schema-valid YAML export
 - [x] Interactive 2D Ising live-temperature probe (`web/ising.html`) with YAML export
 - [x] Interactive 2D Swendsen–Wang FK multi-cluster & Metropolis comparison probe (`web/swendsen_wang.html`) with live Onsager & $\hat{\tau}_{\text{int}}$ telemetry
+- [x] Interactive 2D Ising Wang–Landau density-of-states probe (`web/wang_landau.html`) with live flat-histogram $\ln g(E)$ convergence, exact Beale $L=4$ & finite-size Kaufman $C_v(T)$ benchmarks, clickable canonical reweighting $P_T(E)$, and schema-valid YAML export
 - [x] Interactive 1D TUR & Reimann giant diffusion probe (`web/tur_ring.html`) with browser-native Reimann quadrature and live Langevin ensemble
 - [x] Interactive 1D Stochastic Resetting (Evans–Majumdar MFPT & Laplace NESS) browser probe (`web/stochastic_resetting.html`) with live absorbing ensemble, Laplace cusp NESS vs. Gaussian, and schema-valid YAML export
 - [ ] Live GitHub Pages deployment for zero-friction web access
