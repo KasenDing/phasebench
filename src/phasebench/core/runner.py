@@ -25,6 +25,11 @@ from phasebench.core.contracts import (
     RunArtifact,
     Solver,
 )
+from phasebench.domains.quantum.gpe_1d import (
+    GPE1DSolver,
+    GPEEnergyObservable,
+    GPESolitonFidelityObservable,
+)
 from phasebench.domains.quantum.lindblad_rk4 import (
     FinalExcitedPopObservable,
     FinalPurityObservable,
@@ -86,6 +91,7 @@ def _default_solvers() -> dict[str, Solver]:
         TDSE2DSolver(),
         LindbladRK4Solver(),
         SpinChainEDSolver(),
+        GPE1DSolver(),
         Ising2DSolver(),
         Ising2DWolffSolver(),
         Ising3DWolffSolver(),
@@ -109,6 +115,8 @@ def _default_observables() -> dict[str, Observable]:
         GroundStateEnergyObservable(),
         SpectralGapObservable(),
         EntanglementEntropyObservable(),
+        GPESolitonFidelityObservable(),
+        GPEEnergyObservable(),
         MagnetizationObservable(),
         BinderCumulantObservable(),
         MagneticSusceptibilityObservable(),

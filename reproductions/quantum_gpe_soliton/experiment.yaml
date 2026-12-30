@@ -1,0 +1,42 @@
+schema_version: "1.0"
+experiment_id: quantum_gpe_soliton
+domain: quantum
+solver: quantum.gpe_1d_split_step
+seed: 42
+
+physics:
+  hbar: 1.0
+  mass: 1.0
+  g: -2.0
+  initial_state: bright_soliton
+  potential_type: free
+  norm: 2.0
+  x0: -4.0
+  soliton_velocity: 1.0
+
+compute_profiles:
+  web_preview:
+    nx: 512
+    x_min: -20.0
+    x_max: 20.0
+    dt: 0.005
+    n_steps: 1200
+    record_every: 30
+  paper_grade:
+    nx: 1024
+    x_min: -30.0
+    x_max: 30.0
+    dt: 0.001
+    n_steps: 8000
+    record_every: 100
+
+audit_thresholds:
+  max_norm_error: 1.0e-10
+  max_energy_drift: 1.0e-4
+
+observables:
+  - name: quantum.gpe_soliton_fidelity
+  - name: quantum.gpe_energy
+
+sweep:
+  physics.g: [-0.8, -1.2, -1.6, -2.0, -2.5]
