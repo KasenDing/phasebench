@@ -42,6 +42,12 @@ from phasebench.domains.quantum.gpe_2d_vortex import (
     GPE2DVortexPrecessionObservable,
     GPE2DVortexSolver,
 )
+from phasebench.domains.quantum.non_hermitian_skin_1d import (
+    NonHermitianSkin1DSolver,
+    SkinGBZBetaObservable,
+    SkinMeanIPRObservable,
+    SkinSpectralWindingObservable,
+)
 from phasebench.domains.quantum.lindblad_rk4 import (
     FinalExcitedPopObservable,
     FinalPurityObservable,
@@ -136,6 +142,7 @@ def _default_solvers() -> dict[str, Solver]:
         GPE1DSolver(),
         Floquet1DSolver(),
         GPE2DVortexSolver(),
+        NonHermitianSkin1DSolver(),
         Ising2DSolver(),
         Ising2DWolffSolver(),
         Ising3DWolffSolver(),
@@ -172,6 +179,9 @@ def _default_observables() -> dict[str, Observable]:
         GPE2DAngularMomentumObservable(),
         GPE2DVortexChargeObservable(),
         GPE2DVortexPrecessionObservable(),
+        SkinMeanIPRObservable(),
+        SkinGBZBetaObservable(),
+        SkinSpectralWindingObservable(),
         MagnetizationObservable(),
         BinderCumulantObservable(),
         MagneticSusceptibilityObservable(),

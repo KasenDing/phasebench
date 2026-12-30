@@ -1,0 +1,35 @@
+schema_version: "1.0"
+experiment_id: quantum_non_hermitian_skin_1d
+domain: quantum
+solver: quantum.non_hermitian_skin_1d
+seed: 42
+
+physics:
+  model: hatano_nelson
+  t: 1.0
+  gamma: 0.40
+  dimerization: 0.0
+  reference_energy: 0.0
+
+compute_profiles:
+  web_preview:
+    N: 24
+    n_k: 256
+  paper_grade:
+    N: 40
+    n_k: 512
+
+audit_thresholds:
+  max_similarity_err: 1.0e-11
+  max_obc_spectrum_err: 1.0e-10
+  max_eigen_residual: 1.0e-9
+  max_biorthogonality_err: 1.0e-10
+  max_winding_err: 1.0e-3
+
+observables:
+  - name: quantum.skin_mean_ipr
+  - name: quantum.skin_gbz_beta
+  - name: quantum.skin_spectral_winding
+
+sweep:
+  physics.gamma: [0.0, 0.15, 0.30, 0.45, 0.60, 0.75]
