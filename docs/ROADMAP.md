@@ -4,9 +4,9 @@ PhaseBench is organized around **four parallel capability pillars** rather than 
 
 ## Pillar 1: Audited Physics Solvers & Analytical Benchmarks (`domains/`)
 
-Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.5.0** symmetric **8 × 3** matrix is complete (**24 solvers**, **48 typed observables**, **24 recipes**, **8 zero-backend browser probes**, and **206 passing tests**).
+Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.5.0** symmetric **8 × 3** matrix is complete (**24 solvers**, **48 typed observables**, **24 recipes**, **8 zero-backend browser probes**, and **206 passing tests**). The **v0.6.0** target expands the workbench to a symmetric **9 × 3** matrix (**27 solvers**, **57 typed observables**, **27 recipes**, **27 reference reproductions**, and **11 zero-backend browser probes**).
 
-- **Quantum Mechanics (8)**
+- **Quantum Mechanics (8 complete · 1 planned for v0.6.0)**
   - [x] 1D Time-Dependent Schrödinger Equation (`quantum.tdse_1d_split_step`)
   - [x] 2D Split-Step FFT TDSE (`quantum.tdse_2d_split_step`) with double-slit potential and absorbing CAP boundaries
   - [x] Open quantum systems: Lindblad master equation (`quantum.lindblad_rk4`) with trace, Hermiticity, and positivity audits
@@ -15,7 +15,8 @@ Every solver ships with physical invariant audits (`AuditReport`) and analytical
   - [x] 1D Floquet periodically driven tight-binding chain (`quantum.floquet_1d`) with Bessel quasienergy bandwidth collapse and Dunlap–Kenkre dynamical localization
   - [x] 2D Gross–Pitaevskii equation quantized vortices (`quantum.gpe_2d_vortex`) with imaginary-time ground state, Padé imprinting, plaquette winding detection, and co-rotating precession
   - [x] 1D Non-Hermitian Hatano–Nelson / SSH skin-effect chain (`quantum.non_hermitian_skin_1d`) with OBC vs. PBC spectral winding, generalized Brillouin zone $\beta = \sqrt{t_R/t_L}$ similarity audit, and boundary localization IPR
-- **Statistical Physics (8)**
+  - [ ] **(v0.6.0)** 2D QWZ / Haldane Chern insulator (`quantum.chern_insulator_2d`) with Fukui–Hatsugai–Suzuki discrete Berry curvature and quantized Chern number $C \in \{-1, 0, +1\}$ audit, ribbon chiral edge dispersion, and real-space chiral edge wavepacket transport (`quantum.chern_number`, `quantum.bulk_gap`, `quantum.edge_localization_weight`) *(optional driven-dissipative `quantum.floquet_lindblad_1d` slated for v0.7.0)*
+- **Statistical Physics (8 complete · 1 planned for v0.6.0)**
   - [x] 2D Ising Metropolis Monte Carlo (`statphys.ising_2d_mc`)
   - [x] 2D Ising single-cluster Wolff Monte Carlo (`statphys.ising_2d_wolff`) with fourth-order Binder cumulant (`statphys.binder_cumulant`)
   - [x] 2D XY model (`statphys.xy_2d_mc`) with helicity modulus and BKT transition benchmark
@@ -24,7 +25,8 @@ Every solver ships with physical invariant audits (`AuditReport`) and analytical
   - [x] 2D square-lattice site percolation (`statphys.percolation_2d`) with Cardy spanning benchmark, finite-cluster susceptibility peak, and critical fractal statistics
   - [x] 2D Swendsen–Wang multi-cluster Monte Carlo (`statphys.swendsen_wang_2d`) with Fortuin–Kasteleyn cluster decomposition, Madras–Sokal $\tau_{\text{int}}$, and FK susceptibility identity audit
   - [x] 2D Ising Wang–Landau density-of-states sampler (`statphys.wang_landau_ising_2d`) with histogram flatness audit, exact Beale microcanonical $\ln g(E)$ benchmark, and all-temperature canonical reweighting $C_v(T)$
-- **Thermodynamics & Stochastic Dynamics (8)**
+  - [ ] **(v0.6.0)** 2D $\pm J$ Edwards–Anderson spin glass with parallel tempering (`statphys.spin_glass_2d_pt`) benchmarked against the zero-frustration Mattis gauge exact Onsager limit, replica overlap distribution $P(q)$, and replica-exchange acceptance audit (`statphys.ea_order_parameter`, `statphys.sg_susceptibility`, `statphys.pt_swap_acceptance`)
+- **Thermodynamics & Stochastic Dynamics (8 complete · 1 planned for v0.6.0)**
   - [x] 1D Overdamped Langevin + Jarzynski equality (`thermo.langevin_jarzynski_1d`)
   - [x] Crooks fluctuation theorem bidirectional BAR estimator (`thermo.crooks_bar`)
   - [x] Underdamped Langevin BAOAB integrator (`thermo.langevin_baoab_1d`) with kinetic/potential equipartition audit (`thermo.kinetic_temperature`)
@@ -33,6 +35,7 @@ Every solver ships with physical invariant audits (`AuditReport`) and analytical
   - [x] 1D Brownian stochastic heat engine (`thermo.brownian_heat_engine_1d`) with power–efficiency trade-off, Curzon–Ahlborn/Carnot bounds, and entropy-production audit
   - [x] 1D Tilted periodic ring Thermodynamic Uncertainty Relation (`thermo.tur_ring_1d`) benchmarking Barato–Seifert $\mathcal{Q} \ge 2$ and Reimann giant diffusion enhancement
   - [x] 1D Brownian diffusion with Poisson stochastic resetting (`thermo.stochastic_resetting_1d`) benchmarking Evans–Majumdar optimal MFPT $\langle T(r^*) \rangle$, Pal–Reuveni universal $\mathrm{CV}(r^*) = 1$, and Laplace cusp NESS variance $2D/r$
+  - [ ] **(v0.6.0)** 2D Active Brownian Particles & Motility-Induced Phase Separation (`thermo.abp_mips_2d`) with WCA steric repulsion, dilute-limit exact ABP mean-squared displacement & passive-fluid equilibrium audits, local density bimodality, swim pressure, and giant number fluctuations (`thermo.mips_density_bimodality`, `thermo.swim_pressure`, `thermo.giant_number_fluct_exp`)
 
 ## Pillar 2: 1:1 Publication Figure Gallery (`viz/`)
 
@@ -43,7 +46,10 @@ Goal: zero post-processing in Illustrator or Inkscape between simulation output 
 - [x] Built-in 1:1 `FigureRecipe` library covering all 24 v0.5.0 solvers (`tunneling_1d_multipanel`, `tdse_2d_probability_map`, `lindblad_qubit_decoherence`, `spin_chain_qpt_scaling`, `gpe_1d_soliton_dynamics`, `floquet_1d_localization`, `gpe_2d_vortex_dynamics`, `non_hermitian_skin_1d_spectrum`, `ising_2d_order_parameter`, `ising_2d_binder_crossing`, `xy_2d_helicity_modulus`, `potts_2d_phase_transition`, `ising_3d_binder_susceptibility`, `percolation_2d_critical`, `swendsen_wang_2d_cluster_dynamics`, `wang_landau_2d_dos`, `jarzynski_work_distribution`, `crooks_work_overlap`, `baoab_equipartition_convergence`, `kramers_escape_arrhenius`, `flashing_ratchet_transport`, `brownian_heat_engine_tradeoff`, `tur_ring_1d_precision_bound`, `stochastic_resetting_1d_mfpt`)
 - [x] Multi-lattice $L$ finite-size scaling Binder crossing plots (`ising_2d_binder_crossing`, `ising_3d_binder_susceptibility`)
 - [x] CLI figure pipeline (`phasebench plot <run_dir> --recipe <name> --style aps_prl_single`)
-- [ ] Additional presets (`ieee_single`) and complex amplitude-phase dual-encoding primitives
+- [ ] **(v0.6.0)** 3 new 1:1 `FigureRecipe` classes (`chern_insulator_2d_topology`, `spin_glass_2d_pt_overlap`, `abp_mips_2d_phase`) expanding the gallery from 24 to 27 recipes
+- [ ] **(v0.6.0)** Additional journal presets (`ieee_single` at 3.5 in, `ieee_double` at 7.16 in)
+- [ ] **(v0.6.0)** Shared complex amplitude-phase dual-encoding primitive (`plot_complex_field` with cyclic phase hue, magnitude luminance, and color-wheel inset) reused across `tdse_2d`, `gpe_2d_vortex`, and `chern_insulator_2d`
+- [ ] **(v0.6.0)** Unified finite-size scaling (FSS) data-collapse & bootstrap confidence-band helper (`viz/fss.py`)
 
 ## Pillar 3: Browser-Native Interactive Probes (`web/`)
 
@@ -57,15 +63,24 @@ Goal: instant physical intuition with zero install, exporting schema-valid `expe
 - [x] Interactive 2D Ising Wang–Landau density-of-states probe (`web/wang_landau.html`) with live flat-histogram $\ln g(E)$ convergence, exact Beale $L=4$ & finite-size Kaufman $C_v(T)$ benchmarks, clickable canonical reweighting $P_T(E)$, and schema-valid YAML export
 - [x] Interactive 1D TUR & Reimann giant diffusion probe (`web/tur_ring.html`) with browser-native Reimann quadrature and live Langevin ensemble
 - [x] Interactive 1D Stochastic Resetting (Evans–Majumdar MFPT & Laplace NESS) browser probe (`web/stochastic_resetting.html`) with live absorbing ensemble, Laplace cusp NESS vs. Gaussian, and schema-valid YAML export
-- [ ] Live GitHub Pages deployment for zero-friction web access
-- [ ] WebGL2 / WebGPU solver option for high-resolution 2D lattices (`512x512`)
+- [ ] **(v0.6.0)** 3 new zero-backend probes (`web/chern_insulator.html`, `web/spin_glass_pt.html`, `web/abp_mips.html`) plus a unified three-domain probe hub (`web/hub.html`)
+- [ ] **(v0.6.0)** Automated GitHub Pages deployment (`.github/workflows/pages.yml`) for one-click live browser access
+- [ ] **(v0.6.0+)** Optional WebGL2 / WebGPU solver path for high-resolution 2D lattices (`512x512`) and large active-matter swarms
 
-## Pillar 4: Closed-Loop Agent Protocol & Paper Reproductions (`agent/`, `reproductions/`)
+## Pillar 4: Core Engine, Closed-Loop Agent Protocol & Paper Reproductions (`core/`, `agent/`, `reproductions/`)
 
-Goal: reproducible, audit-gated autonomous parameter exploration and community-contributed paper reproductions.
+Goal: resilient high-throughput sweeps, reproducible audit-gated autonomous parameter exploration, and community-contributed paper reproductions.
 
 - [x] `SKILL.md` and `program.md` closed-loop execution contracts
-- [x] Reference reproductions across all 24 solvers (`quantum_tunneling_1d`, `quantum_tdse_2d_double_slit`, `quantum_lindblad_qubit`, `quantum_tfim_spin_chain`, `quantum_gpe_soliton`, `quantum_floquet_driven_1d`, `quantum_gpe_2d_vortex`, `quantum_non_hermitian_skin_1d`, `ising_2d_phase_transition`, `ising_2d_wolff_critical`, `xy_2d_bkt_transition`, `statphys_potts_2d_wolff`, `ising_3d_wolff_critical`, `statphys_percolation_2d`, `statphys_swendsen_wang_2d`, `statphys_wang_landau_ising_2d`, `jarzynski_1d_work`, `crooks_1d_bar`, `thermo_baoab_equipartition`, `thermo_kramers_escape`, `thermo_flashing_ratchet`, `thermo_brownian_heat_engine`, `thermo_tur_ring_1d`, `thermo_stochastic_resetting_1d`)
+- [x] Reference reproductions across all 24 v0.5.0 solvers (`quantum_tunneling_1d`, `quantum_tdse_2d_double_slit`, `quantum_lindblad_qubit`, `quantum_tfim_spin_chain`, `quantum_gpe_soliton`, `quantum_floquet_driven_1d`, `quantum_gpe_2d_vortex`, `quantum_non_hermitian_skin_1d`, `ising_2d_phase_transition`, `ising_2d_wolff_critical`, `xy_2d_bkt_transition`, `statphys_potts_2d_wolff`, `ising_3d_wolff_critical`, `statphys_percolation_2d`, `statphys_swendsen_wang_2d`, `statphys_wang_landau_ising_2d`, `jarzynski_1d_work`, `crooks_1d_bar`, `thermo_baoab_equipartition`, `thermo_kramers_escape`, `thermo_flashing_ratchet`, `thermo_brownian_heat_engine`, `thermo_tur_ring_1d`, `thermo_stochastic_resetting_1d`)
 - [x] Lightweight zero-dependency MCP server (`phasebench-mcp`) exposing `phasebench_list`, `phasebench_validate`, `phasebench_run_single`, `phasebench_run_sweep`, and `phasebench_iterate_step`
 - [x] Zero-friction GitHub Codespaces onboarding (`.devcontainer/devcontainer.json`)
-- [ ] Community Reproduction Gallery: 1-command reproduction PRs linked to arXiv DOIs with automated audit badges
+- [ ] **(v0.6.0)** Content-addressed `run_sweep` resume & caching in `DefaultExperimentRunner` backed by `ledger.jsonl`, plus optional native HDF5 storage backend alongside default `.npz`
+- [ ] **(v0.6.0)** Extended `phasebench-mcp` tools: `phasebench_plot` (render + automated `qc.py` layout check) and `phasebench_inspect_ledger` (query run history and Pareto frontiers)
+- [ ] **(v0.6.0)** 3 new reference reproductions (`quantum_chern_insulator_2d`, `statphys_spin_glass_2d_pt`, `thermo_abp_mips_2d`) and optional `arxiv_doi` metadata in `experiment.yaml` powering a Community Reproduction Gallery with automated audit badges
+
+## v0.6.0 Execution Waves (Parallel, Non-Blocking)
+
+1. **Wave 1 — Release Baseline & Foundations**: Tag and publish `v0.5.0` GitHub Release, deploy GitHub Pages (`.github/workflows/pages.yml`), add `viz/` complex-field dual encoding & `ieee_single`/`ieee_double` presets, and enable `run_sweep` hash-based resume.
+2. **Wave 2 — 9 × 3 Physics Core**: Land `thermo.abp_mips_2d`, `statphys.spin_glass_2d_pt`, and `quantum.chern_insulator_2d` (each with analytical tests, reference reproduction config, and 1:1 `FigureRecipe`).
+3. **Wave 3 — Web Probes, MCP Extensions & Release Sync**: Add `web/abp_mips.html`, `web/spin_glass_pt.html`, `web/chern_insulator.html`, and `web/hub.html`, ship `phasebench_plot` / `phasebench_inspect_ledger` in `phasebench-mcp`, and upgrade `docs/assets/hero_plate.svg` to the 9 × 3 matrix for `v0.6.0`.
