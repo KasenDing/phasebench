@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhaseBench — 2D QWZ Chern Insulator (Berry Curvature &amp; Chiral Edge) Probe</title>
+  <style>
+    :root {
+      --navy: #162D4C;
+      --teal: #0F766E;
+      --teal-soft: #E6F4F2;
+      --burgundy: #9E2A2B;
+      --amber: #B45309;
+      --slate: #475569;
+      --bg: #FAFBFC;
+      --surface: #FFFFFF;
+      --border: #DCE2E8;
+      --text: #1A2433;
+      --muted: #5A6778;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.45; }
+    header {
+      border-bottom: 1px solid var(--border); background: var(--surface);
+      padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 18px; color: var(--navy); }
+    .brand span { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .nav-links { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .nav-pill {
+      font-size: 12px; font-family: var(--mono); padding: 5px 10px; border-radius: 4px;
+      border: 1px solid var(--border); text-decoration: none; color: var(--navy); background: var(--bg);
+    }
+    .nav-pill.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    main {
+      max-width: 1180px; margin: 20px auto; padding: 0 20px 32px;
+      display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      font-family: var(--sans); font-size: 12px; font-weight: 600; padding: 6px 11px;
+      border-radius: 4px; border: 1px solid var(--border); background: var(--surface); color: var(--navy); cursor: pointer;
+    }
+    .btn.primary { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .btn.teal { background: var(--teal); color: #FFF; border-color: var(--teal); }
+    .btn:hover { opacity: 0.9; }
+    .regime-badge {
+      font-family: var(--mono); font-size: 11px; font-weight: 600; padding: 3px 8px;
+      border-radius: 3px; background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal);
+    }
+    .regime-badge.crit { background: #FDF2F2; color: var(--burgundy); border-color: var(--burgundy); }
+    .regime-badge.triv { background: #F1F5F9; color: var(--slate); border-color: #CBD5E1; }
+    .stage-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+      padding: 8px 10px; margin-bottom: 10px;
+    }
+    .stage-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap;
+    }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+    canvas { width: 100%; display: block; border-radius: 3px; }
+    #bzCanvas { height: 245px; background: #FFFFFF; border: 1px solid #E5EAF0; cursor: crosshair; }
+    #ribbonCanvas { height: 215px; background: #FFFFFF; border: 1px solid #E5EAF0; }
+    .telemetry {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px;
+      font-family: var(--mono); font-size: 12px;
+    }
+    @media (max-width: 560px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 8px 6px; text-align: center; }
+    .metric .label { display: block; font-size: 10px; color: var(--muted); }
+    .metric .val { font-size: 14px; font-weight: 700; color: var(--navy); }
+    .metric .sub { display: block; font-size: 10px; color: var(--teal); margin-top: 2px; }
+    .control-group { margin-bottom: 14px; }
+    .control-group label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    .control-group input[type="range"] { width: 100%; accent-color: var(--navy); }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .preset-btn {
+      flex: 1; min-width: 72px; font-size: 11px; font-family: var(--mono); padding: 4px 6px;
+      border: 1px solid var(--border); border-radius: 3px; background: var(--bg); color: var(--navy); cursor: pointer;
+    }
+    .preset-btn.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .preset-btn.crit { border-color: var(--burgundy); color: var(--burgundy); }
+    .preset-btn.crit.active { background: var(--burgundy); color: #FFF; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    pre.yaml-preview {
+      margin: 10px 0 0; padding: 10px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 4px; font-family: var(--mono); font-size: 11px; max-height: 220px; overflow: auto; white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PhaseBench</h1>
+      <span>2D QWZ Chern Insulator Probe · quantum.chern_insulator_2d</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-pill" href="index.html">Quantum · 2D Wavepacket</a>
+      <a class="nav-pill" href="gpe_vortex.html">Quantum · 2D GPE Vortex</a>
+      <a class="nav-pill" href="non_hermitian_skin.html">Quantum · 1D NH Skin</a>
+      <a class="nav-pill active" href="chern_insulator.html">Quantum · 2D Chern Insulator</a>
+      <a class="nav-pill" href="ising.html">StatPhys · 2D Ising</a>
+      <a class="nav-pill" href="swendsen_wang.html">StatPhys · 2D Swendsen–Wang</a>
+      <a class="nav-pill" href="wang_landau.html">StatPhys · 2D Wang–Landau</a>
+      <a class="nav-pill" href="tur_ring.html">Thermo · 1D TUR Ring</a>
+      <a class="nav-pill" href="stochastic_resetting.html">Thermo · 1D Resetting</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <div class="btn-row">
+          <button id="btnSweep" class="btn primary">Auto-Sweep m</button>
+          <button id="btnReset" class="btn teal">Reset (m = −1.0)</button>
+          <span id="regimeBadge" class="regime-badge">Topological Phase (C = +1)</span>
+        </div>
+        <span id="kProbeBadge" style="font-family:var(--mono);font-size:11px;color:var(--slate);">Click phase plot to jump m</span>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>
+            <span class="legend-dot" style="background:#9E2A2B"></span>Berry Curvature Ω(k) &gt; 0
+            &nbsp;
+            <span class="legend-dot" style="background:#162D4C"></span>Ω(k) &lt; 0 / Chern C(m)
+            &nbsp;
+            <span class="legend-dot" style="background:#0F766E"></span>Bulk Gap Δ(m)/t
+          </span>
+          <span>Left: FHS BZ Curvature · Right: Phase Diagram C(m)</span>
+        </div>
+        <canvas id="bzCanvas" width="760" height="245"></canvas>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>
+            <span class="legend-dot" style="background:#94A3B8"></span>Bulk Ribbon Bands
+            &nbsp;
+            <span class="legend-dot" style="background:#9E2A2B"></span>Chiral Edge (y = 0)
+            &nbsp;
+            <span class="legend-dot" style="background:#0F766E"></span>Chiral Edge (y = L_y−1)
+          </span>
+          <span id="ribbonSummary">Ribbon L_y = 12 · crossing k_x* = 0</span>
+        </div>
+        <canvas id="ribbonCanvas" width="760" height="215"></canvas>
+      </div>
+
+      <div class="telemetry">
+        <div class="metric">
+          <span class="label">FHS Chern C</span>
+          <span id="chernVal" class="val">+1</span>
+          <span id="chernSub" class="sub">err 0.0e+0</span>
+        </div>
+        <div class="metric">
+          <span class="label">Bulk Gap Δ / t</span>
+          <span id="gapVal" class="val">2.000</span>
+          <span id="gapSub" class="sub">exact 2.000</span>
+        </div>
+        <div class="metric">
+          <span class="label">Edge Weight w</span>
+          <span id="edgeVal" class="val">1.000</span>
+          <span id="edgeSub" class="sub">2 boundary layers</span>
+        </div>
+        <div class="metric">
+          <span class="label">Edge Crossing</span>
+          <span id="kxVal" class="val">k_x = 0</span>
+          <span id="kxSub" class="sub">v_x = ±t</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="control-group">
+        <label><span>Dirac Mass m</span><span id="mReadout" style="font-family:var(--mono);">-1.00</span></label>
+        <input id="mSlider" type="range" min="-3.0" max="3.0" step="0.05" value="-1.0" />
+        <div class="preset-row">
+          <button class="preset-btn" data-m="-2.6">m = −2.6</button>
+          <button class="preset-btn active" data-m="-1.0">C = +1</button>
+          <button class="preset-btn crit" data-m="0.0">m = 0</button>
+          <button class="preset-btn" data-m="1.0">C = −1</button>
+          <button class="preset-btn" data-m="2.6">m = +2.6</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label><span>Hopping Scale t</span><span id="tReadout" style="font-family:var(--mono);">1.00</span></label>
+        <input id="tSlider" type="range" min="0.5" max="2.0" step="0.1" value="1.0" />
+      </div>
+
+      <div class="control-group">
+        <label><span>BZ Mesh n_k × n_k</span><span id="nkReadout" style="font-family:var(--mono);">24</span></label>
+        <input id="nkSlider" type="range" min="16" max="32" step="4" value="24" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Ribbon Width L_y</span><span id="lyReadout" style="font-family:var(--mono);">12</span></label>
+        <input id="lySlider" type="range" min="8" max="16" step="2" value="12" />
+      </div>
+
+      <div class="btn-row" style="margin-top:8px;">
+        <button id="btnDownload" class="btn primary" style="flex:1;">Download experiment.yaml</button>
+        <button id="btnCopy" class="btn" style="flex:1;">Copy YAML</button>
+      </div>
+      <div class="hint">
+        Exports a schema v1.0 spec for <code>quantum.chern_insulator_2d</code> paired with the
+        <code>chern_insulator_2d_topology</code> 1:1 publication recipe.
+      </div>
+      <pre id="yamlPreview" class="yaml-preview"></pre>
+    </aside>
+  </main>
+
+  <script>
+    const state = {
+      m: -1.0,
+      t: 1.0,
+      nk: 24,
+      ly: 12,
+      sweeping: false,
+      sweepDir: 1,
+      pulsePhase: 0,
+      lastResult: null,
+    };
+
+    const bzCanvas = document.getElementById('bzCanvas');
+    const bzCtx = bzCanvas.getContext('2d');
+    const ribCanvas = document.getElementById('ribbonCanvas');
+    const ribCtx = ribCanvas.getContext('2d');
+
+    function exactChern(m) {
+      if (m > -2.0 && m < 0.0) return 1;
+      if (m > 0.0 && m < 2.0) return -1;
+      return 0;
+    }
+
+    function exactBulkGap(m, t) {
+      return 2.0 * t * Math.min(Math.abs(m + 2.0), Math.abs(m), Math.abs(m - 2.0));
+    }
+
+    // Exact 2x2 lower-band normalized spinor for H = d . sigma
+    function lowerSpinor(dx, dy, dz) {
+      const d = Math.hypot(dx, dy, dz);
+      if (d < 1e-14) return [1, 0, 0, 0, 0];
+      // Lower eigenvector: (dx - i dy, -d - dz) or (d - dz, -(dx + i dy))
+      let r0, i0, r1, i1;
+      if (dz >= 0) {
+        r0 = dx; i0 = -dy;
+        r1 = -(d + dz); i1 = 0;
+      } else {
+        r0 = d - dz; i0 = 0;
+        r1 = -dx; i1 = -dy;
+      }
+      const norm = Math.hypot(r0, i0, r1, i1) || 1.0;
+      return [r0 / norm, i0 / norm, r1 / norm, i1 / norm, d];
+    }
+
+    function computeFHS(nk, m, t) {
+      const dk = (2.0 * Math.PI) / nk;
+      const u = new Float64Array(nk * nk * 4);
+      let minD = Infinity;
+      for (let ix = 0; ix < nk; ix++) {
+        const kx = -Math.PI + ix * dk;
+        const sx = Math.sin(kx), cx = Math.cos(kx);
+        for (let iy = 0; iy < nk; iy++) {
+          const ky = -Math.PI + iy * dk;
+          const dx = t * sx;
+          const dy = t * Math.sin(ky);
+          const dz = t * (m + cx + Math.cos(ky));
+          const sp = lowerSpinor(dx, dy, dz);
+          const base = (ix * nk + iy) * 4;
+          u[base] = sp[0]; u[base + 1] = sp[1];
+          u[base + 2] = sp[2]; u[base + 3] = sp[3];
+          if (sp[4] < minD) minD = sp[4];
+        }
+      }
+
+      const uxRe = new Float64Array(nk * nk);
+      const uxIm = new Float64Array(nk * nk);
+      const uyRe = new Float64Array(nk * nk);
+      const uyIm = new Float64Array(nk * nk);
+
+      for (let ix = 0; ix < nk; ix++) {
+        const ix1 = (ix + 1) % nk;
+        for (let iy = 0; iy < nk; iy++) {
+          const iy1 = (iy + 1) % nk;
+          const a = (ix * nk + iy) * 4;
+          const bx = (ix1 * nk + iy) * 4;
+          const by = (ix * nk + iy1) * 4;
+          // <u(a) | u(bx)>
+          const rx = u[a]*u[bx] + u[a+1]*u[bx+1] + u[a+2]*u[bx+2] + u[a+3]*u[bx+3];
+          const imx = u[a]*u[bx+1] - u[a+1]*u[bx] + u[a+2]*u[bx+3] - u[a+3]*u[bx+2];
+          const nx = Math.hypot(rx, imx) || 1.0;
+          const idx = ix * nk + iy;
+          uxRe[idx] = rx / nx; uxIm[idx] = imx / nx;
+
+          const ry = u[a]*u[by] + u[a+1]*u[by+1] + u[a+2]*u[by+2] + u[a+3]*u[by+3];
+          const imy = u[a]*u[by+1] - u[a+1]*u[by] + u[a+2]*u[by+3] - u[a+3]*u[by+2];
+          const ny = Math.hypot(ry, imy) || 1.0;
+          uyRe[idx] = ry / ny; uyIm[idx] = imy / ny;
+        }
+      }
+
+      const omega = new Float64Array(nk * nk);
+      let fluxSum = 0.0;
+      let maxAbsOmega = 0.25;
+      for (let ix = 0; ix < nk; ix++) {
+        const ix1 = (ix + 1) % nk;
+        for (let iy = 0; iy < nk; iy++) {
+          const iy1 = (iy + 1) % nk;
+          const i00 = ix * nk + iy;
+          const i10 = ix1 * nk + iy;
+          const i01 = ix * nk + iy1;
+
+          // p = Ux(00) * Uy(10) * conj(Ux(01)) * conj(Uy(00))
+          const aR = uxRe[i00]*uyRe[i10] - uxIm[i00]*uyIm[i10];
+          const aI = uxRe[i00]*uyIm[i10] + uxIm[i00]*uyRe[i10];
+          const bR = uxRe[i01]*uyRe[i00] - uxIm[i01]*uyIm[i00];
+          const bI = uxRe[i01]*uyIm[i00] + uxIm[i01]*uyRe[i00];
+          // a * conj(b)
+          const pR = aR*bR + aI*bI;
+          const pI = aI*bR - aR*bI;
+          const flux = -Math.atan2(pI, pR);
+          fluxSum += flux;
+          const om = flux / (dk * dk);
+          omega[i00] = om;
+          if (Math.abs(om) > maxAbsOmega) maxAbsOmega = Math.abs(om);
+        }
+      }
+      const chernRaw = fluxSum / (2.0 * Math.PI);
+      return { omega, maxAbsOmega, chernRaw, chernInt: Math.round(chernRaw), bulkGap: 2.0 * minD };
+    }
+
+    // Real-symmetric Jacobi eigensolver for the 2*L_y real-rotated QWZ ribbon Hamiltonian.
+    // Note: H_ribbon(kx) is real-symmetric after unitary U = diag(1, 1) because
+    // sigma_x, sigma_z, and -i*sigma_y = [[0, -1], [1, 0]] are ALL REAL!
+    function jacobiSymmetric(A, n) {
+      const M = new Float64Array(A);
+      const V = new Float64Array(n * n);
+      for (let i = 0; i < n; i++) V[i * n + i] = 1.0;
+
+      const maxSweeps = 32;
+      for (let sweep = 0; sweep < maxSweeps; sweep++) {
+        let offMax = 0.0;
+        for (let p = 0; p < n - 1; p++) {
+          for (let q = p + 1; q < n; q++) {
+            const apq = M[p * n + q];
+            const absApq = Math.abs(apq);
+            if (absApq > offMax) offMax = absApq;
+            if (absApq < 1e-11) continue;
+            const app = M[p * n + p];
+            const aqq = M[q * n + q];
+            const tau = (aqq - app) / (2.0 * apq);
+            const tVal = tau >= 0 ? 1.0 / (tau + Math.hypot(1.0, tau)) : -1.0 / (-tau + Math.hypot(1.0, tau));
+            const c = 1.0 / Math.hypot(1.0, tVal);
+            const s = tVal * c;
+
+            M[p * n + p] = app - tVal * apq;
+            M[q * n + q] = aqq + tVal * apq;
+            M[p * n + q] = 0.0;
+            M[q * n + p] = 0.0;
+
+            for (let r = 0; r < n; r++) {
+              if (r === p || r === q) continue;
+              const arp = M[r * n + p];
+              const arq = M[r * n + q];
+              const nrp = c * arp - s * arq;
+              const nrq = s * arp + c * arq;
+              M[r * n + p] = nrp; M[p * n + r] = nrp;
+              M[r * n + q] = nrq; M[q * n + r] = nrq;
+            }
+            for (let r = 0; r < n; r++) {
+              const vrp = V[r * n + p];
+              const vrq = V[r * n + q];
+              V[r * n + p] = c * vrp - s * vrq;
+              V[r * n + q] = s * vrp + c * vrq;
+            }
+          }
+        }
+        if (offMax < 1e-10) break;
+      }
+
+      const idx = Array.from({ length: n }, (_, i) => i);
+      idx.sort((a, b) => M[a * n + a] - M[b * n + b]);
+      const evals = new Float64Array(n);
+      const evecs = new Float64Array(n * n);
+      for (let col = 0; col < n; col++) {
+        const src = idx[col];
+        evals[col] = M[src * n + src];
+        for (let r = 0; r < n; r++) {
+          evecs[r * n + col] = V[r * n + src];
+        }
+      }
+      return { evals, evecs };
+    }
+
+    function solveRibbonAtKx(kx, ly, m, t) {
+      const n = 2 * ly;
+      const H = new Float64Array(n * n);
+      const hx = t * Math.sin(kx);
+      const hz = t * (m + Math.cos(kx));
+      // T_y = 0.5 * t * (sigma_z - i sigma_y) = 0.5 * t * [[1, -1], [1, -1]] (purely real!)
+      const ty00 = 0.5 * t, ty01 = -0.5 * t, ty10 = 0.5 * t, ty11 = -0.5 * t;
+      for (let y = 0; y < ly; y++) {
+        const r = 2 * y;
+        H[r * n + r] = hz;
+        H[(r + 1) * n + (r + 1)] = -hz;
+        H[r * n + (r + 1)] = hx;
+        H[(r + 1) * n + r] = hx;
+        if (y + 1 < ly) {
+          const c = 2 * (y + 1);
+          H[r * n + c] = ty00; H[r * n + (c + 1)] = ty01;
+          H[(r + 1) * n + c] = ty10; H[(r + 1) * n + (c + 1)] = ty11;
+          H[c * n + r] = ty00; H[(c + 1) * n + r] = ty01;
+          H[c * n + (r + 1)] = ty10; H[(c + 1) * n + (r + 1)] = ty11;
+        }
+      }
+      const { evals, evecs } = jacobiSymmetric(H, n);
+      const edgeBot = new Float64Array(n);
+      const edgeTop = new Float64Array(n);
+      for (let b = 0; b < n; b++) {
+        let wb = 0.0, wt = 0.0;
+        for (let y = 0; y < 2; y++) {
+          const a0 = evecs[(2 * y) * n + b], a1 = evecs[(2 * y + 1) * n + b];
+          wb += a0 * a0 + a1 * a1;
+        }
+        for (let y = ly - 2; y < ly; y++) {
+          const a0 = evecs[(2 * y) * n + b], a1 = evecs[(2 * y + 1) * n + b];
+          wt += a0 * a0 + a1 * a1;
+        }
+        edgeBot[b] = wb;
+        edgeTop[b] = wt;
+      }
+      return { evals, evecs, edgeBot, edgeTop };
+    }
+
+    function computeRibbon(ly, m, t) {
+      const nKx = 37;
+      const kxArr = new Float64Array(nKx);
+      const bands = [];
+      for (let i = 0; i < nKx; i++) {
+        const kx = -Math.PI + (2.0 * Math.PI * i) / (nKx - 1);
+        kxArr[i] = kx;
+        bands.push(solveRibbonAtKx(kx, ly, m, t));
+      }
+      // Midgap states at crossing k_x* (0 for m < 0, pi for m >= 0)
+      const kxStar = m < 0 ? 0.0 : Math.PI;
+      const star = solveRibbonAtKx(kxStar, ly, m, t);
+      const n = 2 * ly;
+      const cA = ly - 1, cB = ly;
+      // Compute 2x2 y-position projection to separate degenerate bottom/top edge modes
+      let yAA = 0, yBB = 0, yAB = 0;
+      for (let y = 0; y < ly; y++) {
+        const r0 = 2 * y, r1 = 2 * y + 1;
+        const a0 = star.evecs[r0 * n + cA], a1 = star.evecs[r1 * n + cA];
+        const b0 = star.evecs[r0 * n + cB], b1 = star.evecs[r1 * n + cB];
+        yAA += y * (a0 * a0 + a1 * a1);
+        yBB += y * (b0 * b0 + b1 * b1);
+        yAB += y * (a0 * b0 + a1 * b1);
+      }
+      const theta = 0.5 * Math.atan2(2.0 * yAB, yAA - yBB);
+      const cs = Math.cos(theta), sn = Math.sin(theta);
+      const dens1 = new Float64Array(ly);
+      const dens2 = new Float64Array(ly);
+      let mean1 = 0, mean2 = 0;
+      for (let y = 0; y < ly; y++) {
+        const r0 = 2 * y, r1 = 2 * y + 1;
+        const a0 = star.evecs[r0 * n + cA], a1 = star.evecs[r1 * n + cA];
+        const b0 = star.evecs[r0 * n + cB], b1 = star.evecs[r1 * n + cB];
+        const u0 = cs * a0 + sn * b0, u1 = cs * a1 + sn * b1;
+        const v0 = -sn * a0 + cs * b0, v1 = -sn * a1 + cs * b1;
+        dens1[y] = u0 * u0 + u1 * u1;
+        dens2[y] = v0 * v0 + v1 * v1;
+        mean1 += y * dens1[y];
+        mean2 += y * dens2[y];
+      }
+      const densBot = mean1 <= mean2 ? dens1 : dens2;
+      const densTop = mean1 <= mean2 ? dens2 : dens1;
+      const wBot = densBot[0] + densBot[1];
+      const wTop = densTop[ly - 1] + densTop[ly - 2];
+      return { kxArr, bands, kxStar, densBot, densTop, edgeWeight: 0.5 * (wBot + wTop) };
+    }
+
+    function rdBuColor(vNorm) {
+      // vNorm in [-1, 1] -> Oxford Navy (#162D4C) -> White -> Burgundy (#9E2A2B)
+      const x = Math.max(-1, Math.min(1, vNorm));
+      if (x >= 0) {
+        const r = Math.round(255 + (158 - 255) * x);
+        const g = Math.round(255 + (42 - 255) * x);
+        const b = Math.round(255 + (43 - 255) * x);
+        return `rgb(${r},${g},${b})`;
+      }
+      const t = -x;
+      const r = Math.round(255 + (22 - 255) * t);
+      const g = Math.round(255 + (45 - 255) * t);
+      const b = Math.round(255 + (76 - 255) * t);
+      return `rgb(${r},${g},${b})`;
+    }
+
+    function drawTopCanvas(fhs) {
+      const W = bzCanvas.width, H = bzCanvas.height;
+      bzCtx.clearRect(0, 0, W, H);
+      bzCtx.fillStyle = '#FFFFFF';
+      bzCtx.fillRect(0, 0, W, H);
+
+      // Left panel: BZ Berry Curvature square heatmap
+      const mapSize = 186;
+      const mx0 = 46, my0 = 20;
+      const cell = mapSize / state.nk;
+      for (let ix = 0; ix < state.nk; ix++) {
+        for (let iy = 0; iy < state.nk; iy++) {
+          const val = fhs.omega[ix * state.nk + iy] / fhs.maxAbsOmega;
+          bzCtx.fillStyle = rdBuColor(val);
+          bzCtx.fillRect(mx0 + ix * cell, my0 + mapSize - (iy + 1) * cell, Math.ceil(cell), Math.ceil(cell));
+        }
+      }
+      bzCtx.strokeStyle = '#162D4C';
+      bzCtx.lineWidth = 1;
+      bzCtx.strokeRect(mx0, my0, mapSize, mapSize);
+
+      // Axis ticks for BZ
+      bzCtx.fillStyle = '#475569';
+      bzCtx.font = '11px ui-monospace, monospace';
+      bzCtx.textAlign = 'center';
+      bzCtx.fillText('-π', mx0, my0 + mapSize + 14);
+      bzCtx.fillText('k_x = 0', mx0 + mapSize / 2, my0 + mapSize + 14);
+      bzCtx.fillText('π', mx0 + mapSize, my0 + mapSize + 14);
+      bzCtx.textAlign = 'right';
+      bzCtx.fillText('π', mx0 - 6, my0 + 9);
+      bzCtx.fillText('0', mx0 - 6, my0 + mapSize / 2 + 4);
+      bzCtx.fillText('-π', mx0 - 6, my0 + mapSize + 2);
+
+      // Mini colorbar
+      const cbX = mx0 + mapSize + 10, cbW = 10;
+      for (let j = 0; j < mapSize; j++) {
+        const vn = 1.0 - (2.0 * j) / mapSize;
+        bzCtx.fillStyle = rdBuColor(vn);
+        bzCtx.fillRect(cbX, my0 + j, cbW, 2);
+      }
+      bzCtx.strokeStyle = '#94A3B8';
+      bzCtx.strokeRect(cbX, my0, cbW, mapSize);
+      bzCtx.fillStyle = '#475569';
+      bzCtx.textAlign = 'left';
+      bzCtx.fillText('+' + fhs.maxAbsOmega.toFixed(1), cbX + cbW + 4, my0 + 9);
+      bzCtx.fillText('0', cbX + cbW + 4, my0 + mapSize / 2 + 4);
+      bzCtx.fillText('-' + fhs.maxAbsOmega.toFixed(1), cbX + cbW + 4, my0 + mapSize);
+
+      // Right panel: Topological phase diagram C(m) & Gap Delta(m)/t
+      const px0 = 330, py0 = 20, pw = 400, ph = 186;
+      const mMin = -3.0, mMax = 3.0;
+      const xOfM = (m) => px0 + ((m - mMin) / (mMax - mMin)) * pw;
+      const yOfC = (c) => py0 + ph * (0.5 - c * 0.34);
+      const yOfGap = (g) => py0 + ph - 12 - (g / 2.6) * (ph - 28);
+
+      // Critical vertical lines m = -2, 0, +2
+      bzCtx.strokeStyle = '#CBD5E1';
+      bzCtx.setLineDash([3, 3]);
+      for (const mc of [-2, 0, 2]) {
+        const xm = xOfM(mc);
+        bzCtx.beginPath(); bzCtx.moveTo(xm, py0); bzCtx.lineTo(xm, py0 + ph); bzCtx.stroke();
+      }
+      bzCtx.setLineDash([]);
+
+      // Exact bulk gap curve (teal dashed)
+      bzCtx.strokeStyle = '#0F766E';
+      bzCtx.lineWidth = 1.6;
+      bzCtx.setLineDash([5, 3]);
+      bzCtx.beginPath();
+      for (let i = 0; i <= 240; i++) {
+        const mv = mMin + (6.0 * i) / 240;
+        const gx = xOfM(mv);
+        const gy = yOfGap(exactBulkGap(mv, 1.0));
+        if (i === 0) bzCtx.moveTo(gx, gy); else bzCtx.lineTo(gx, gy);
+      }
+      bzCtx.stroke();
+      bzCtx.setLineDash([]);
+
+      // Exact C(m) step curve (Oxford Navy)
+      bzCtx.strokeStyle = '#162D4C';
+      bzCtx.lineWidth = 2.1;
+      bzCtx.beginPath();
+      const segs = [[-3, 0], [-2, 0], [-2, 1], [0, 1], [0, -1], [2, -1], [2, 0], [3, 0]];
+      segs.forEach(([mv, cv], idx) => {
+        const x = xOfM(mv), y = yOfC(cv);
+        if (idx === 0) bzCtx.moveTo(x, y); else bzCtx.lineTo(x, y);
+      });
+      bzCtx.stroke();
+
+      // Current m vertical marker + points
+      const curX = xOfM(state.m);
+      bzCtx.strokeStyle = 'rgba(158,42,43,0.45)';
+      bzCtx.lineWidth = 1.2;
+      bzCtx.beginPath(); bzCtx.moveTo(curX, py0); bzCtx.lineTo(curX, py0 + ph); bzCtx.stroke();
+
+      bzCtx.fillStyle = '#9E2A2B';
+      bzCtx.beginPath(); bzCtx.arc(curX, yOfC(fhs.chernInt), 5.2, 0, Math.PI * 2); bzCtx.fill();
+      bzCtx.strokeStyle = '#FFFFFF'; bzCtx.lineWidth = 1.4; bzCtx.stroke();
+
+      bzCtx.fillStyle = '#0F766E';
+      bzCtx.beginPath(); bzCtx.arc(curX, yOfGap(fhs.bulkGap / state.t), 4.2, 0, Math.PI * 2); bzCtx.fill();
+
+      // Frame & labels
+      bzCtx.strokeStyle = '#94A3B8';
+      bzCtx.lineWidth = 1;
+      bzCtx.strokeRect(px0, py0, pw, ph);
+      bzCtx.fillStyle = '#475569';
+      bzCtx.textAlign = 'center';
+      for (const mv of [-3, -2, -1, 0, 1, 2, 3]) {
+        bzCtx.fillText(String(mv), xOfM(mv), py0 + ph + 14);
+      }
+      bzCtx.fillText('Dirac mass m', px0 + pw / 2, py0 + ph + 28);
+      bzCtx.textAlign = 'right';
+      for (const cv of [-1, 0, 1]) {
+        bzCtx.fillText(cv > 0 ? '+1' : String(cv), px0 - 6, yOfC(cv) + 4);
+      }
+    }
+
+    function drawRibbonCanvas(rib, chernInt) {
+      const W = ribCanvas.width, H = ribCanvas.height;
+      ribCtx.clearRect(0, 0, W, H);
+      ribCtx.fillStyle = '#FFFFFF';
+      ribCtx.fillRect(0, 0, W, H);
+
+      // Left panel: Ribbon band structure E(k_x)/t
+      const rx0 = 46, ry0 = 14, rw = 370, rh = 172;
+      const eMax = 3.4;
+      const xOfKx = (kx) => rx0 + ((kx + Math.PI) / (2.0 * Math.PI)) * rw;
+      const yOfE = (e) => ry0 + rh * (0.5 - (e / eMax) * 0.46);
+
+      // Fermi level E = 0
+      ribCtx.strokeStyle = '#CBD5E1';
+      ribCtx.setLineDash([4, 3]);
+      ribCtx.beginPath(); ribCtx.moveTo(rx0, yOfE(0)); ribCtx.lineTo(rx0 + rw, yOfE(0)); ribCtx.stroke();
+      ribCtx.setLineDash([]);
+
+      const nKx = rib.kxArr.length;
+      const nBands = 2 * state.ly;
+      // Bulk bands first
+      ribCtx.strokeStyle = 'rgba(148,163,184,0.72)';
+      ribCtx.lineWidth = 1.0;
+      for (let b = 0; b < nBands; b++) {
+        ribCtx.beginPath();
+        for (let i = 0; i < nKx; i++) {
+          const x = xOfKx(rib.kxArr[i]);
+          const y = yOfE(rib.bands[i].evals[b] / state.t);
+          if (i === 0) ribCtx.moveTo(x, y); else ribCtx.lineTo(x, y);
+        }
+        ribCtx.stroke();
+      }
+
+      // Highlight edge-localized segments (bottom = burgundy, top = teal)
+      for (let b = 0; b < nBands; b++) {
+        for (let i = 0; i < nKx - 1; i++) {
+          const wb = 0.5 * (rib.bands[i].edgeBot[b] + rib.bands[i + 1].edgeBot[b]);
+          const wt = 0.5 * (rib.bands[i].edgeTop[b] + rib.bands[i + 1].edgeTop[b]);
+          if (wb + wt < 0.45) continue;
+          ribCtx.strokeStyle = wb >= wt ? '#9E2A2B' : '#0F766E';
+          ribCtx.lineWidth = 2.4;
+          ribCtx.beginPath();
+          ribCtx.moveTo(xOfKx(rib.kxArr[i]), yOfE(rib.bands[i].evals[b] / state.t));
+          ribCtx.lineTo(xOfKx(rib.kxArr[i + 1]), yOfE(rib.bands[i + 1].evals[b] / state.t));
+          ribCtx.stroke();
+        }
+      }
+
+      ribCtx.strokeStyle = '#94A3B8';
+      ribCtx.lineWidth = 1;
+      ribCtx.strokeRect(rx0, ry0, rw, rh);
+      ribCtx.fillStyle = '#475569';
+      ribCtx.font = '11px ui-monospace, monospace';
+      ribCtx.textAlign = 'center';
+      ribCtx.fillText('-π', rx0, ry0 + rh + 14);
+      ribCtx.fillText('k_x = 0', rx0 + rw / 2, ry0 + rh + 14);
+      ribCtx.fillText('π', rx0 + rw, ry0 + rh + 14);
+      ribCtx.textAlign = 'right';
+      for (const ev of [-3, 0, 3]) {
+        ribCtx.fillText(String(ev), rx0 - 6, yOfE(ev) + 4);
+      }
+
+      // Right panel: Midgap edge localization profile |psi(y)|^2 + chiral flow indicator
+      const ex0 = 456, ey0 = 14, ew = 274, eh = 172;
+      const ly = state.ly;
+      const maxP = Math.max(0.35, ...rib.densBot, ...rib.densTop);
+      const xOfY = (y) => ex0 + (y / (ly - 1)) * ew;
+      const yOfP = (p) => ey0 + eh - 14 - (p / maxP) * (eh - 36);
+
+      // Fill bottom edge (burgundy) and top edge (teal)
+      ribCtx.fillStyle = 'rgba(158,42,43,0.16)';
+      ribCtx.beginPath();
+      ribCtx.moveTo(xOfY(0), ey0 + eh - 14);
+      for (let y = 0; y < ly; y++) ribCtx.lineTo(xOfY(y), yOfP(rib.densBot[y]));
+      ribCtx.lineTo(xOfY(ly - 1), ey0 + eh - 14);
+      ribCtx.closePath(); ribCtx.fill();
+
+      ribCtx.fillStyle = 'rgba(15,118,110,0.16)';
+      ribCtx.beginPath();
+      ribCtx.moveTo(xOfY(0), ey0 + eh - 14);
+      for (let y = 0; y < ly; y++) ribCtx.lineTo(xOfY(y), yOfP(rib.densTop[y]));
+      ribCtx.lineTo(xOfY(ly - 1), ey0 + eh - 14);
+      ribCtx.closePath(); ribCtx.fill();
+
+      // Curves
+      ribCtx.strokeStyle = '#9E2A2B'; ribCtx.lineWidth = 2.0;
+      ribCtx.beginPath();
+      for (let y = 0; y < ly; y++) {
+        if (y === 0) ribCtx.moveTo(xOfY(y), yOfP(rib.densBot[y]));
+        else ribCtx.lineTo(xOfY(y), yOfP(rib.densBot[y]));
+      }
+      ribCtx.stroke();
+
+      ribCtx.strokeStyle = '#0F766E'; ribCtx.lineWidth = 2.0;
+      ribCtx.beginPath();
+      for (let y = 0; y < ly; y++) {
+        if (y === 0) ribCtx.moveTo(xOfY(y), yOfP(rib.densTop[y]));
+        else ribCtx.lineTo(xOfY(y), yOfP(rib.densTop[y]));
+      }
+      ribCtx.stroke();
+
+      // Chiral direction badge inside top-center of right plot
+      ribCtx.fillStyle = chernInt === 0 ? '#475569' : '#162D4C';
+      ribCtx.textAlign = 'center';
+      const flowTxt = chernInt === 1
+        ? 'Chiral edge: y=0 (+x) · y=L−1 (−x)'
+        : chernInt === -1
+          ? 'Chiral edge: y=0 (−x) · y=L−1 (+x)'
+          : 'Trivial bulk (no midgap edge mode)';
+      ribCtx.fillText(flowTxt, ex0 + ew / 2, ey0 + 16);
+
+      ribCtx.strokeStyle = '#94A3B8';
+      ribCtx.lineWidth = 1;
+      ribCtx.strokeRect(ex0, ey0, ew, eh);
+      ribCtx.fillStyle = '#475569';
+      ribCtx.textAlign = 'center';
+      ribCtx.fillText('y = 0', ex0 + 14, ey0 + eh + 14);
+      ribCtx.fillText('Midgap |ψ(y)|²', ex0 + ew / 2, ey0 + eh + 14);
+      ribCtx.fillText('y = ' + (ly - 1), ex0 + ew - 16, ey0 + eh + 14);
+    }
+
+    function buildChernInsulatorExperimentYAML() {
+      const mStr = state.m.toFixed(2);
+      const tStr = state.t.toFixed(2);
+      const previewNk = String(state.nk);
+      const paperNk = String(Math.max(48, state.nk * 2));
+      const previewLy = String(Math.max(12, state.ly));
+      const paperLy = String(Math.max(28, state.ly * 2));
+      return [
+        'schema_version: "1.0"',
+        'experiment_id: quantum_chern_insulator_2d',
+        'domain: quantum',
+        'solver: quantum.chern_insulator_2d',
+        'seed: 42',
+        '',
+        'physics:',
+        `  t: ${tStr}`,
+        `  m: ${mStr}`,
+        '  edge_layers: 2',
+        '',
+        'compute_profiles:',
+        '  web_preview:',
+        `    n_k: ${previewNk}`,
+        `    L_y: ${previewLy}`,
+        '    n_kx_ribbon: 49',
+        '  paper_grade:',
+        `    n_k: ${paperNk}`,
+        `    L_y: ${paperLy}`,
+        '    n_kx_ribbon: 97',
+        '',
+        'audit_thresholds:',
+        '  max_chern_quant_err: 1.0e-10',
+        '  max_chern_exact_err: 1.0e-6',
+        '  max_bulk_gap_err: 1.0e-2',
+        '  max_berry_rel_err: 0.08',
+        '  max_hermiticity_err: 1.0e-12',
+        '',
+        'observables:',
+        '  - name: quantum.chern_number',
+        '  - name: quantum.bulk_gap',
+        '  - name: quantum.edge_localization_weight',
+        '',
+        'sweep:',
+        '  physics.m: [-2.6, -1.5, -1.0, -0.5, 0.5, 1.0, 1.5, 2.6]',
+        '',
+        'figures:',
+        '  - recipe: chern_insulator_2d_topology',
+        '    style: nature_double',
+        '    export_tex_macros: true',
+      ].join('\n') + '\n';
+    }
+
+    function updateAll() {
+      const fhs = computeFHS(state.nk, state.m, state.t);
+      const rib = computeRibbon(state.ly, state.m, state.t);
+      state.lastResult = { fhs, rib };
+
+      drawTopCanvas(fhs);
+      drawRibbonCanvas(rib, fhs.chernInt);
+
+      // Update readouts & telemetry
+      document.getElementById('mReadout').textContent = state.m.toFixed(2);
+      document.getElementById('tReadout').textContent = state.t.toFixed(2);
+      document.getElementById('nkReadout').textContent = String(state.nk);
+      document.getElementById('lyReadout').textContent = String(state.ly);
+
+      const cSign = fhs.chernInt > 0 ? `+${fhs.chernInt}` : String(fhs.chernInt);
+      document.getElementById('chernVal').textContent = cSign;
+      const qErr = Math.abs(fhs.chernRaw - fhs.chernInt);
+      document.getElementById('chernSub').textContent = `err ${qErr.toExponential(1)}`;
+
+      const gapExact = exactBulkGap(state.m, state.t);
+      document.getElementById('gapVal').textContent = (fhs.bulkGap / state.t).toFixed(3);
+      document.getElementById('gapSub').textContent = `exact ${(gapExact / state.t).toFixed(3)}`;
+
+      document.getElementById('edgeVal').textContent = rib.edgeWeight.toFixed(3);
+      document.getElementById('edgeSub').textContent = fhs.chernInt !== 0 ? 'edge localized' : 'bulk extended';
+
+      const kxLabel = fhs.chernInt === 1 ? 'k_x = 0' : fhs.chernInt === -1 ? 'k_x = π' : 'none';
+      document.getElementById('kxVal').textContent = kxLabel;
+      document.getElementById('kxSub').textContent = fhs.chernInt !== 0 ? 'v_x = ±t' : 'gapped bulk';
+      document.getElementById('ribbonSummary').textContent =
+        `Ribbon L_y = ${state.ly} · crossing ${kxLabel}`;
+
+      const badge = document.getElementById('regimeBadge');
+      const distCrit = Math.min(Math.abs(state.m + 2), Math.abs(state.m), Math.abs(state.m - 2));
+      if (distCrit < 0.06) {
+        badge.className = 'regime-badge crit';
+        badge.textContent = 'Critical Dirac Semimetal (Δ → 0)';
+      } else if (fhs.chernInt !== 0) {
+        badge.className = 'regime-badge';
+        badge.textContent = `Topological Phase (C = ${cSign})`;
+      } else {
+        badge.className = 'regime-badge triv';
+        badge.textContent = 'Trivial Insulator (C = 0)';
+      }
+
+      document.getElementById('yamlPreview').textContent = buildChernInsulatorExperimentYAML();
+    }
+
+    // Event wiring
+    document.getElementById('mSlider').addEventListener('input', (e) => {
+      state.m = parseFloat(e.target.value);
+      updateAll();
+    });
+    document.getElementById('tSlider').addEventListener('input', (e) => {
+      state.t = parseFloat(e.target.value);
+      updateAll();
+    });
+    document.getElementById('nkSlider').addEventListener('input', (e) => {
+      state.nk = parseInt(e.target.value, 10);
+      updateAll();
+    });
+    document.getElementById('lySlider').addEventListener('input', (e) => {
+      state.ly = parseInt(e.target.value, 10);
+      updateAll();
+    });
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.m = parseFloat(btn.dataset.m);
+        document.getElementById('mSlider').value = String(state.m);
+        updateAll();
+      });
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      state.sweeping = false;
+      document.getElementById('btnSweep').textContent = 'Auto-Sweep m';
+      state.m = -1.0; state.t = 1.0; state.nk = 24; state.ly = 12;
+      document.getElementById('mSlider').value = '-1.0';
+      document.getElementById('tSlider').value = '1.0';
+      document.getElementById('nkSlider').value = '24';
+      document.getElementById('lySlider').value = '12';
+      updateAll();
+    });
+
+    document.getElementById('btnSweep').addEventListener('click', () => {
+      state.sweeping = !state.sweeping;
+      document.getElementById('btnSweep').textContent = state.sweeping ? 'Pause Sweep' : 'Auto-Sweep m';
+      if (state.sweeping) requestAnimationFrame(sweepTick);
+    });
+
+    function sweepTick() {
+      if (!state.sweeping) return;
+      state.m += 0.04 * state.sweepDir;
+      if (state.m >= 2.8) { state.m = 2.8; state.sweepDir = -1; }
+      if (state.m <= -2.8) { state.m = -2.8; state.sweepDir = 1; }
+      document.getElementById('mSlider').value = state.m.toFixed(2);
+      updateAll();
+      setTimeout(() => requestAnimationFrame(sweepTick), 90);
+    }
+
+    bzCanvas.addEventListener('click', (e) => {
+      const rect = bzCanvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * bzCanvas.width;
+      // Right panel: px0 = 330, pw = 400
+      if (x >= 330 && x <= 730) {
+        const mNew = -3.0 + ((x - 330) / 400) * 6.0;
+        state.m = Math.round(mNew * 20) / 20;
+        document.getElementById('mSlider').value = String(state.m);
+        updateAll();
+      }
+    });
+
+    document.getElementById('btnDownload').addEventListener('click', () => {
+      const blob = new Blob([buildChernInsulatorExperimentYAML()], { type: 'text/yaml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'chern_insulator_2d_experiment.yaml';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('btnCopy').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(buildChernInsulatorExperimentYAML());
+      const btn = document.getElementById('btnCopy');
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy YAML'; }, 1200);
+    });
+
+    updateAll();
+  </script>
+</body>
+</html>
