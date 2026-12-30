@@ -57,6 +57,11 @@ from phasebench.domains.thermo.crooks_bar import (
     CrooksBARSolver,
     CrooksFreeEnergyObservable,
 )
+from phasebench.domains.thermo.flashing_ratchet import (
+    FlashingRatchet1DSolver,
+    RatchetDriftVelocityObservable,
+    RatchetStokesEfficiencyObservable,
+)
 from phasebench.domains.thermo.jarzynski_1d import (
     FreeEnergyObservable,
     LangevinJarzynski1DSolver,
@@ -90,6 +95,7 @@ def _default_solvers() -> dict[str, Solver]:
         CrooksBARSolver(),
         LangevinBAOABSolver(),
         KramersEscape1DSolver(),
+        FlashingRatchet1DSolver(),
     ]
     return {solver.name: solver for solver in solvers}
 
@@ -113,6 +119,8 @@ def _default_observables() -> dict[str, Observable]:
         CrooksFreeEnergyObservable(),
         KineticTemperatureObservable(),
         KramersEscapeRateObservable(),
+        RatchetDriftVelocityObservable(),
+        RatchetStokesEfficiencyObservable(),
     ]
     return {obs.name: obs for obs in obs_list}
 

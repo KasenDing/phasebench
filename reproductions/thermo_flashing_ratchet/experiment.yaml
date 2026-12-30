@@ -1,0 +1,45 @@
+schema_version: "1.0"
+experiment_id: thermo_flashing_ratchet
+domain: thermo
+solver: thermo.flashing_ratchet_1d
+seed: 42
+
+physics:
+  barrier_height: 2.5
+  period: 1.0
+  asymmetry: 1.0
+  kBT: 0.5
+  gamma: 1.0
+  flash_period: 0.4
+  duty_cycle: 0.5
+  external_force: 0.0
+
+compute_profiles:
+  web_preview:
+    dt: 0.0015
+    warmup_time: 2.0
+    measure_time: 12.0
+    n_trajectories: 400
+    record_every: 50
+  paper_grade:
+    dt: 0.001
+    warmup_time: 4.0
+    measure_time: 24.0
+    n_trajectories: 2000
+    record_every: 100
+
+audit_thresholds:
+  max_stability_number: 0.6
+  max_negative_power: 0.05
+  max_stokes_efficiency: 1.05
+  min_effective_diffusion: 0.000001
+
+observables:
+  - name: thermo.ratchet_drift_velocity
+  - name: thermo.ratchet_stokes_efficiency
+    params:
+      n_bootstrap: 200
+      bootstrap_seed: 7
+
+sweep:
+  physics.flash_period: [0.05, 0.1, 0.2, 0.4, 0.8, 1.5, 3.0, 6.0]
