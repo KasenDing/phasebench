@@ -1,11 +1,11 @@
-"""Generate a publication-grade compact SVG hero plate for PhaseBench v0.3.0.
+"""Generate a publication-grade compact SVG hero plate for PhaseBench v0.4.0.
 
-Layout (viewBox 0 0 1140 640):
-- Header strip: PhaseBench v0.3.0 title + 6x3 matrix summary pills.
+Layout (viewBox 0 0 1140 660):
+- Header strip: PhaseBench v0.4.0 title + 7x3 matrix summary pills.
 - Row 1 (a, b, c): Three real-physics showcase panels aligned with the three domains
   (2D quantum double-slit diffraction, 2D Ising Onsager + MC, Jarzynski work P(W)).
-- Row 2: Symmetric 6 x 3 audited solver matrix (6 Quantum, 6 StatPhys, 6 Thermo)
-  highlighting the 3 new v0.3.0 solvers.
+- Row 2: Symmetric 7 x 3 audited solver matrix (7 Quantum, 7 StatPhys, 7 Thermo)
+  highlighting the 3 new v0.4.0 solvers.
 - Row 3 (d): Schema-first closed-loop workflow (Probe/YAML -> Solve & Audit ->
   Ledger -> 1:1 Publish -> MCP Iterate) with audit-gated feedback loop.
 """
@@ -190,9 +190,9 @@ def main() -> None:
     df0_px = map_cx(0.0)
     w_mean = float(np.mean(work_samples))
 
-    # 4. Row 2: Symmetric 6 x 3 Solver Matrix Cards
+    # 4. Row 2: Symmetric 7 x 3 Solver Matrix Cards
     matrix_y = 256.0
-    matrix_h = 252.0
+    matrix_h = 272.0
     domains = [
         (
             "Quantum Mechanics",
@@ -205,7 +205,8 @@ def main() -> None:
                 ("Lindblad", "Open Qubit RK4", False),
                 ("Spin Chain", "TFIM / XXZ ED", False),
                 ("GPE 1D", "BEC Solitons", False),
-                ("Floquet 1D", "Quasienergy DL", True),
+                ("Floquet 1D", "Quasienergy DL", False),
+                ("GPE 2D", "Vortex Precession", True),
             ],
         ),
         (
@@ -219,7 +220,8 @@ def main() -> None:
                 ("XY 2D", "BKT Helicity", False),
                 ("Potts 2D", "q-State Wolff", False),
                 ("Ising 3D", "Wolff + χ(T)", False),
-                ("Percolation 2D", "Cardy &amp; Fractal", True),
+                ("Percolation 2D", "Cardy &amp; Fractal", False),
+                ("Swendsen–Wang 2D", "FK Multi-Cluster", True),
             ],
         ),
         (
@@ -233,7 +235,8 @@ def main() -> None:
                 ("BAOAB 1D", "Equipartition", False),
                 ("Kramers 1D", "Barrier Escape", False),
                 ("Ratchet 1D", "Flashing Drift", False),
-                ("Heat Engine 1D", "Curzon-Ahlborn", True),
+                ("Heat Engine 1D", "Curzon-Ahlborn", False),
+                ("TUR Ring 1D", "Giant Diffusion", True),
             ],
         ),
     ]
@@ -259,19 +262,19 @@ def main() -> None:
         )
         matrix_svg.append(
             f'<text x="{x0+col_w-14:.1f}" y="{matrix_y+20.5:.1f}" text-anchor="end" class="t-sans" '
-            f'style="font-size:11.5px;font-weight:600;fill:#E2E8F0;">6 solvers · 6 recipes</text>'
+            f'style="font-size:11.5px;font-weight:600;fill:#E2E8F0;">7 solvers · 7 recipes</text>'
         )
 
-        # 6 solver rows inside card
-        row_y0 = matrix_y + 40.0
-        row_h = 29.0
-        row_gap = 5.5
-        for r_idx, (name, method, is_v03) in enumerate(items):
+        # 7 solver rows inside card
+        row_y0 = matrix_y + 39.0
+        row_h = 27.5
+        row_gap = 5.0
+        for r_idx, (name, method, is_v04) in enumerate(items):
             ry = row_y0 + r_idx * (row_h + row_gap)
             rx = x0 + 11.0
             rw = col_w - 22.0
-            row_stroke = accent if is_v03 else "#CBD5E1"
-            row_sw = "1.2" if is_v03 else "0.85"
+            row_stroke = accent if is_v04 else "#CBD5E1"
+            row_sw = "1.2" if is_v04 else "0.85"
             matrix_svg.append(
                 f'<rect x="{rx:.1f}" y="{ry:.1f}" width="{rw:.1f}" height="{row_h:.1f}" '
                 f'rx="4.5" fill="#FFFFFF" stroke="{row_stroke}" stroke-width="{row_sw}"/>'
@@ -280,32 +283,32 @@ def main() -> None:
                 f'<circle cx="{rx+11:.1f}" cy="{ry+row_h/2:.1f}" r="3.0" fill="{accent}"/>'
             )
             matrix_svg.append(
-                f'<text x="{rx+21:.1f}" y="{ry+19:.1f}" class="t-sans" '
+                f'<text x="{rx+21:.1f}" y="{ry+18.2:.1f}" class="t-sans" '
                 f'style="font-size:12.2px;font-weight:700;fill:#162D4C;">{name}</text>'
             )
-            method_x = rx + rw - (48.0 if is_v03 else 10.0)
+            method_x = rx + rw - (48.0 if is_v04 else 10.0)
             matrix_svg.append(
-                f'<text x="{method_x:.1f}" y="{ry+19:.1f}" text-anchor="end" class="t-sans" '
+                f'<text x="{method_x:.1f}" y="{ry+18.2:.1f}" text-anchor="end" class="t-sans" '
                 f'style="font-size:11.5px;fill:#475569;">{method}</text>'
             )
-            if is_v03:
+            if is_v04:
                 bx = rx + rw - 41.0
-                by = ry + 5.5
+                by = ry + 4.8
                 matrix_svg.append(
                     f'<rect x="{bx:.1f}" y="{by:.1f}" width="34" height="18" rx="9" fill="{accent}" fill-opacity="0.12" stroke="{accent}" stroke-width="0.8"/>'
                 )
                 matrix_svg.append(
                     f'<text x="{bx+17:.1f}" y="{by+12.5:.1f}" text-anchor="middle" class="t-sans" '
-                    f'style="font-size:10px;font-weight:700;fill:{accent};">v0.3</text>'
+                    f'style="font-size:10px;font-weight:700;fill:{accent};">v0.4</text>'
                 )
 
     # 5. Row 3 (d): Closed-Loop Verification Pipeline
-    wf_y = 526.0
+    wf_y = 546.0
     wf_nodes = [
-        ("Web Probe / YAML", "experiment.schema.json", "#FFFFFF", "#162D4C", "#162D4C"),
-        ("Solve &amp; Audit", "18 Solvers · AuditReport", "#F0FDFA", "#0F766E", "#0F766E"),
+        ("Web Probes / YAML", "4 Probes · schema v1.0", "#FFFFFF", "#162D4C", "#162D4C"),
+        ("Solve &amp; Audit", "21 Solvers · AuditReport", "#F0FDFA", "#0F766E", "#0F766E"),
         ("Run Ledger", "data.npz + ledger.jsonl", "#FFFFFF", "#162D4C", "#162D4C"),
-        ("1:1 Publish", "APS / Nature + TeX", "#FDF2F2", "#9E2A2B", "#9E2A2B"),
+        ("1:1 Publish", "21 Recipes · APS/Nature", "#FDF2F2", "#9E2A2B", "#9E2A2B"),
         ("MCP Iterate", "phasebench-mcp", "#F7F9FC", "#162D4C", "#162D4C"),
     ]
     nw = 190.0
@@ -356,7 +359,7 @@ def main() -> None:
         f'style="font-size:11.8px;font-weight:600;fill:#475569;">schema-driven iterate · audit-gated keep / discard</text>'
     )
 
-    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1140 640" width="1140" height="640">
+    svg = f'''<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1140 660" width="1140" height="660">
   <defs>
     <style>
       .t-sans {{ font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }}
@@ -376,20 +379,22 @@ def main() -> None:
     </marker>
   </defs>
 
-  <rect width="1140" height="640" fill="#FFFFFF"/>
+  <rect width="1140" height="660" fill="#FFFFFF"/>
 
   <!-- Header Strip -->
-  <text x="32" y="34" class="t-sans" style="font-size:19px;font-weight:800;fill:#162D4C;">PhaseBench v0.3.0</text>
-  <text x="214" y="34" class="t-sans" style="font-size:13.5px;font-weight:500;fill:#475569;">Symmetric 6 × 3 Audited Physics Matrix &amp; Closed-Loop Workbench</text>
+  <text x="32" y="34" class="t-sans" style="font-size:19px;font-weight:800;fill:#162D4C;">PhaseBench v0.4.0</text>
+  <text x="212" y="34" class="t-sans" style="font-size:13.2px;font-weight:500;fill:#475569;">7 × 3 Audited Physics Matrix &amp; Closed-Loop Workbench</text>
 
-  <rect x="698" y="16" width="96" height="24" rx="12" fill="#F7F9FC" stroke="#162D4C" stroke-width="1.0"/>
-  <text x="746" y="32" text-anchor="middle" class="t-sans" style="font-size:11.5px;font-weight:700;fill:#162D4C;">18 Solvers</text>
-  <rect x="802" y="16" width="110" height="24" rx="12" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.0"/>
-  <text x="857" y="32" text-anchor="middle" class="t-sans" style="font-size:11.5px;font-weight:700;fill:#0F766E;">30 Observables</text>
-  <rect x="920" y="16" width="94" height="24" rx="12" fill="#FDF2F2" stroke="#9E2A2B" stroke-width="1.0"/>
-  <text x="967" y="32" text-anchor="middle" class="t-sans" style="font-size:11.5px;font-weight:700;fill:#9E2A2B;">18 Recipes</text>
+  <rect x="622" y="16" width="88" height="24" rx="12" fill="#F7F9FC" stroke="#162D4C" stroke-width="1.0"/>
+  <text x="666" y="32" text-anchor="middle" class="t-sans" style="font-size:11.2px;font-weight:700;fill:#162D4C;">21 Solvers</text>
+  <rect x="716" y="16" width="108" height="24" rx="12" fill="#F0FDFA" stroke="#0F766E" stroke-width="1.0"/>
+  <text x="770" y="32" text-anchor="middle" class="t-sans" style="font-size:11.2px;font-weight:700;fill:#0F766E;">39 Observables</text>
+  <rect x="830" y="16" width="88" height="24" rx="12" fill="#FDF2F2" stroke="#9E2A2B" stroke-width="1.0"/>
+  <text x="874" y="32" text-anchor="middle" class="t-sans" style="font-size:11.2px;font-weight:700;fill:#9E2A2B;">21 Recipes</text>
+  <rect x="924" y="16" width="92" height="24" rx="12" fill="#F7F9FC" stroke="#475569" stroke-width="1.0"/>
+  <text x="970" y="32" text-anchor="middle" class="t-sans" style="font-size:11.2px;font-weight:700;fill:#475569;">4 Probes</text>
   <rect x="1022" y="16" width="86" height="24" rx="12" fill="#E6F4F2" stroke="#0F766E" stroke-width="1.1"/>
-  <text x="1065" y="32" text-anchor="middle" class="t-sans" style="font-size:11.5px;font-weight:700;fill:#0F766E;">147 PASS</text>
+  <text x="1065" y="32" text-anchor="middle" class="t-sans" style="font-size:11.2px;font-weight:700;fill:#0F766E;">176 PASS</text>
   <line x1="32" y1="49" x2="1108" y2="49" stroke="#E2E8F0" stroke-width="1.1"/>
 
   <!-- Panel (a): Quantum Double-Slit -->
@@ -453,7 +458,7 @@ def main() -> None:
   <rect x="{cx0+8:.1f}" y="{cy0+8:.1f}" width="10" height="7" fill="#9E2A2B" fill-opacity="0.32" stroke="#9E2A2B" stroke-width="0.7"/>
   <text x="{cx0+22:.1f}" y="{cy0+15:.1f}" class="t-sans annot">W &lt; ΔF</text>
 
-  <!-- Row 2: Symmetric 6 x 3 Solver Matrix -->
+  <!-- Row 2: Symmetric 7 x 3 Solver Matrix -->
   {"".join(matrix_svg)}
 
   <!-- Row 3 (d): Closed-Loop Verification Pipeline -->
@@ -467,7 +472,7 @@ def main() -> None:
 
     OUT_SVG.write_text(svg.strip() + "\n", encoding="utf-8")
     print(
-        f"Generated v0.3.0 hero SVG: {OUT_SVG} "
+        f"Generated v0.4.0 hero SVG: {OUT_SVG} "
         f"({OUT_SVG.stat().st_size} bytes, norm_err={norm_err:.2e})"
     )
 
