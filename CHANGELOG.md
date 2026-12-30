@@ -4,6 +4,35 @@ All notable changes to PhaseBench are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] - 2026-12-30
+
+Expanded PhaseBench to a symmetric **8 × 3 audited physics matrix** (**24 solvers**, **48 typed observables**, **24 built-in 1:1 `FigureRecipe` classes**, **24 reference reproductions**, **6 zero-backend browser probes** — 2 per domain — and **204 passing tests**).
+
+### Added
+
+- **Physics Domains (`src/phasebench/domains/`) — +3 Solvers & +9 Observables (24 Solvers / 48 Observables Total)**
+  - *Quantum*:
+    - `quantum.non_hermitian_skin_1d` — 1D Non-Hermitian Hatano–Nelson / asymmetric SSH skin-effect chain benchmarking PBC complex spectral winding, OBC real-spectrum collapse under similarity transformation, generalized Brillouin zone $\beta = \sqrt{t_R/t_L}$, and boundary-localized inverse participation ratio (`quantum.skin_spectral_winding`, `quantum.skin_gbz_beta`, `quantum.skin_mean_ipr`).
+  - *Statistical Physics*:
+    - `statphys.wang_landau_ising_2d` — 2D Ising Wang–Landau microcanonical density-of-states sampler with flat-histogram convergence audit, exact Beale $\ln g(E)$ benchmark, and all-temperature canonical reweighting against Kaufman exact $C_v(T)$ (`statphys.wl_dos_entropy_span`, `statphys.wl_cv_peak`, `statphys.wl_t_peak`).
+  - *Thermodynamics*:
+    - `thermo.stochastic_resetting_1d` — 1D overdamped Brownian diffusion with Poisson stochastic resetting benchmarking Evans–Majumdar optimal MFPT $\langle T(r^*) \rangle$, Pal–Reuveni universal $\mathrm{CV}(r^*) = 1$, and Laplace cusp NESS variance $2D/r$ (`thermo.resetting_mfpt`, `thermo.resetting_cv`, `thermo.resetting_ness_variance`).
+- **1:1 Publication Figure Pipeline (`src/phasebench/viz/`) — +3 Modular Recipes (24 Total)**
+  - `non_hermitian_skin_1d_spectrum` (`src/phasebench/viz/non_hermitian_skin_1d_recipe.py`) — PBC complex energy loop vs. OBC real collapse, opposite-edge left/right eigenstate skin pileup, and IPR / GBZ $\beta$ scaling.
+  - `wang_landau_2d_dos` (`src/phasebench/viz/wang_landau_2d_recipe.py`) — Microcanonical $\ln g(E)/N$ vs. exact Beale DOS, flat-histogram convergence diagnostics, and all-temperature reweighted specific heat $C_v(T)$ against Kaufman exact curves.
+  - `stochastic_resetting_1d_mfpt` (`src/phasebench/viz/stochastic_resetting_1d_recipe.py`) — Evans–Majumdar U-shaped $\langle T(r) \rangle$ with $r^*$ optimum, Pal–Reuveni $\mathrm{CV}(r^*) = 1$ crossing, and Laplace cusp NESS vs. variance-matched Gaussian.
+- **Zero-Backend Interactive Browser Probes (`web/`) — +2 New Probes (6 Total, 2 Per Domain)**
+  - `web/gpe_vortex.html` — Live 2D GPE quantized vortex evolution sandbox via browser-native 2D radix-2 FFT Strang split-step, dual density $|\psi|^2$ / cyclic phase $\arg\psi$ stage, click-to-imprint vortices, live $\langle L_z \rangle$ & winding telemetry, and schema-valid YAML export.
+  - `web/stochastic_resetting.html` — Live 1D stochastic resetting absorbing FPT & free-space NESS ensemble sandbox with Brownian-bridge absorption correction, Laplace cusp vs. Gaussian histogram, Evans–Majumdar / Pal–Reuveni exact curves, and schema-valid YAML export.
+- **Reference Reproductions, Visual Overview & Verification**
+  - Three new `experiment.yaml` reproductions under `reproductions/`: `quantum_non_hermitian_skin_1d/`, `statphys_wang_landau_ising_2d/`, and `thermo_stochastic_resetting_1d/`.
+  - Redesigned `docs/assets/hero_plate.svg` (via `scripts/build_compact_hero_svg.py`) to showcase the symmetric 8 × 3 v0.5.0 audited physics matrix, 6 browser probes, and closed-loop workflow.
+  - Expanded automated test suite from 176 to **204 passing tests**, covering all 24 solvers, 24 figure recipes, and all 6 cross-linked browser probes.
+
+### Changed
+
+- Bumped package version (`pyproject.toml`, `phasebench.__version__`, `phasebench-mcp` `SERVER_INFO`, and `CITATION.cff`) to `0.5.0`.
+
 ## [0.4.0] - 2026-12-29
 
 Expanded PhaseBench to a symmetric **7 × 3 audited physics matrix** (**21 solvers**, **39 typed observables**, **21 built-in 1:1 `FigureRecipe` classes**, **21 reference reproductions**, **4 zero-backend browser probes** spanning all three domains, and **176 passing tests**).
