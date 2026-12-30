@@ -87,6 +87,12 @@ from phasebench.domains.statphys.swendsen_wang_2d import (
     SWLargestClusterFracObservable,
     SwendsenWang2DSolver,
 )
+from phasebench.domains.statphys.wang_landau_ising_2d import (
+    WLCvPeakObservable,
+    WLDOSEntropySpanObservable,
+    WLTPeakObservable,
+    WangLandauIsing2DSolver,
+)
 from phasebench.domains.statphys.xy_2d import HelicityModulusObservable, XY2DSolver
 from phasebench.domains.thermo.brownian_heat_engine import (
     BrownianHeatEngine1DSolver,
@@ -150,6 +156,7 @@ def _default_solvers() -> dict[str, Solver]:
         XY2DSolver(),
         Percolation2DSolver(),
         SwendsenWang2DSolver(),
+        WangLandauIsing2DSolver(),
         LangevinJarzynski1DSolver(),
         CrooksBARSolver(),
         LangevinBAOABSolver(),
@@ -194,6 +201,9 @@ def _default_observables() -> dict[str, Observable]:
         SWAutocorrTimeObservable(),
         SWFKSusceptibilityObservable(),
         SWLargestClusterFracObservable(),
+        WLCvPeakObservable(),
+        WLTPeakObservable(),
+        WLDOSEntropySpanObservable(),
         FreeEnergyObservable(),
         CrooksFreeEnergyObservable(),
         KineticTemperatureObservable(),

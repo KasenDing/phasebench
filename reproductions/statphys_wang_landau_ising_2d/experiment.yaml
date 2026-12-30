@@ -1,0 +1,41 @@
+schema_version: "1.0"
+experiment_id: statphys_wang_landau_ising_2d
+domain: statphys
+solver: statphys.wang_landau_ising_2d
+seed: 42
+
+physics:
+  J: 1.0
+  T_min: 0.8
+  T_max: 4.5
+
+compute_profiles:
+  web_preview:
+    L: 6
+    ln_f_min: 1.0e-5
+    flatness_target: 0.80
+    check_interval_sweeps: 80
+    max_sweeps_per_stage: 40000
+    n_temps: 120
+  paper_grade:
+    L: 8
+    ln_f_min: 1.0e-5
+    flatness_target: 0.80
+    check_interval_sweeps: 120
+    max_sweeps_per_stage: 60000
+    n_temps: 160
+
+audit_thresholds:
+  max_state_count_log_rel_err: 0.03
+  max_dos_symmetry_rel_err: 0.04
+  max_cv_peak_rel_err: 0.08
+  max_t_peak_rel_err: 0.05
+  max_flatness_deficit: 0.05
+
+observables:
+  - name: statphys.wl_cv_peak
+  - name: statphys.wl_t_peak
+  - name: statphys.wl_dos_entropy_span
+
+sweep:
+  compute_profiles.web_preview.L: [4, 6, 8]
