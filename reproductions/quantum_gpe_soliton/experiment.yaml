@@ -40,3 +40,8 @@ observables:
 
 sweep:
   physics.g: [-0.8, -1.2, -1.6, -2.0, -2.5]
+
+figures:
+  - recipe: gpe_1d_soliton_dynamics
+    style: aps_prl_single
+    export_tex_macros: true

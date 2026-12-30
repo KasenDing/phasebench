@@ -1,4 +1,4 @@
-"""Unit tests for all 14 1:1 FigureRecipes and phasebench plot CLI."""
+"""Unit tests for all 15 1:1 FigureRecipes and phasebench plot CLI."""
 
 from __future__ import annotations
 
@@ -14,13 +14,14 @@ from phasebench.viz.recipes import RECIPES, get_recipe, resolve_style
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_all_fourteen_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
+def test_all_fifteen_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
     runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
     cases = [
         ("quantum_tunneling_1d", "tunneling_1d_multipanel", "aps_prl_single"),
         ("quantum_tdse_2d_double_slit", "tdse_2d_probability_map", "aps_prl_single"),
         ("quantum_lindblad_qubit", "lindblad_qubit_decoherence", "aps_prl_single"),
         ("quantum_tfim_spin_chain", "spin_chain_qpt_scaling", "aps_prl_single"),
+        ("quantum_gpe_soliton", "gpe_1d_soliton_dynamics", "aps_prl_single"),
         ("ising_2d_phase_transition", "ising_2d_order_parameter", "nature_single"),
         ("ising_2d_wolff_critical", "ising_2d_binder_crossing", "nature_single"),
         ("ising_3d_wolff_critical", "ising_3d_binder_susceptibility", "nature_single"),
@@ -289,9 +290,46 @@ def test_flashing_ratchet_transport_recipe_multi_period(tmp_path: Path) -> None:
     assert r"\RatchetStokesEff" in macros_tex
 
 
+def test_gpe_1d_soliton_recipe_dark_soliton_pair_and_macros(tmp_path: Path) -> None:
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    base_spec_path = REPO_ROOT / "reproductions" / "quantum_gpe_soliton" / "experiment.yaml"
+    base_spec = yaml.safe_load(base_spec_path.read_text(encoding="utf-8"))
+
+    dark_spec = dict(base_spec)
+    dark_spec["physics"] = {
+        "hbar": 1.0,
+        "mass": 1.0,
+        "g": 1.5,
+        "initial_state": "dark_soliton_pair",
+        "potential_type": "free",
+        "background_density": 1.0,
+        "x_sep": 18.0,
+        "soliton_velocity": 0.4,
+    }
+    dark_path = tmp_path / "gpe_dark.yaml"
+    dark_path.write_text(yaml.safe_dump(dark_spec, sort_keys=False), encoding="utf-8")
+    run = runner.run_single(dark_path, profile="web_preview")
+    assert run.audit.passed
+
+    recipe = get_recipe("gpe_1d_soliton_dynamics")
+    fig_art = recipe.render(
+        [run],
+        style=resolve_style("aps_prl_single"),
+        out_dir=tmp_path / "figs" / "gpe_dark",
+    )
+    assert fig_art.pdf_path.exists()
+    assert fig_art.preview_png.exists()
+    assert fig_art.qc_passed, f"gpe_1d_soliton_dynamics dark QC issues: {fig_art.qc_issues}"
+    assert fig_art.tex_macros_path is not None and fig_art.tex_macros_path.exists()
+    macros_tex = fig_art.tex_macros_path.read_text(encoding="utf-8")
+    assert r"\SolitonFidelity" in macros_tex
+    assert r"\GPEEnergy" in macros_tex
+
+
 @pytest.mark.parametrize(
     "recipe_name",
     [
+        "gpe_1d_soliton_dynamics",
         "flashing_ratchet_transport",
         "ising_3d_binder_susceptibility",
         "potts_2d_phase_transition",
@@ -318,6 +356,7 @@ def test_new_recipes_reject_empty_runs(tmp_path: Path, recipe_name: str) -> None
         ("thermo_kramers_escape", "kramers_escape_arrhenius.pdf"),
         ("thermo_flashing_ratchet", "flashing_ratchet_transport.pdf"),
         ("quantum_tfim_spin_chain", "spin_chain_qpt_scaling.pdf"),
+        ("quantum_gpe_soliton", "gpe_1d_soliton_dynamics.pdf"),
         ("ising_2d_wolff_critical", "ising_2d_binder_crossing.pdf"),
         ("ising_3d_wolff_critical", "ising_3d_binder_susceptibility.pdf"),
         ("statphys_potts_2d_wolff", "potts_2d_phase_transition.pdf"),

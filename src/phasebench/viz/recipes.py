@@ -1623,11 +1623,159 @@ class FlashingRatchetTransportRecipe:
             export_macros=bool(opts.get("export_tex_macros", True)),
         )
 
+
+class GPE1DSolitonRecipe:
+    """Renders 1D Gross-Pitaevskii BEC soliton spacetime density map and numerical vs exact profile."""
+
+    name = "gpe_1d_soliton_dynamics"
+    supported_domains = ("quantum",)
+
+    def render(
+        self,
+        runs: Sequence[RunArtifact],
+        style: JournalStyle,
+        out_dir: Path,
+        options: dict[str, Any] | None = None,
+    ) -> FigureArtifact:
+        if not runs:
+            raise ValueError("GPE1DSolitonRecipe requires at least one RunArtifact")
+        opts = options or {}
+        resolved = apply_journal_style(style)
+        run = runs[0]
+        data = np.load(run.data_h5_path)
+
+        x = np.asarray(data["x"], dtype=np.float64)
+        times = np.asarray(data["times"], dtype=np.float64)
+        snapshots = np.asarray(data["density_snapshots"], dtype=np.float64)
+        dens0 = np.abs(np.asarray(data["psi0"])) ** 2
+        dens_f = np.abs(np.asarray(data["psi"])) ** 2
+        psi_exact = np.asarray(data["psi_exact"])
+        has_exact = bool(np.all(np.isfinite(psi_exact.real)) and np.all(np.isfinite(psi_exact.imag)))
+        dens_exact = np.abs(psi_exact) ** 2 if has_exact else None
+        g_val = float(data["g"])
+
+        cmap = LinearSegmentedColormap.from_list(
+            "phasebench_gpe_navy",
+            ["#FFFFFF", "#E2ECF5", "#5B8FB9", resolved.palette[0]],
+        )
+
+        w_in = mm_to_inches(resolved.width_mm)
+        h_in = w_in * 1.04
+        fig, (ax_map, ax_prof) = plt.subplots(
+            2,
+            1,
+            sharex=True,
+            figsize=(w_in, h_in),
+            dpi=300,
+        )
+
+        vmax = float(max(np.max(snapshots), 1e-12))
+        extent = [float(x[0]), float(x[-1]), float(times[0]), float(times[-1])]
+        im = ax_map.imshow(
+            snapshots,
+            origin="lower",
+            extent=extent,
+            aspect="auto",
+            cmap=cmap,
+            vmin=0.0,
+            vmax=vmax,
+            interpolation="bilinear",
+        )
+
+        cbar = fig.colorbar(
+            im,
+            ax=ax_map,
+            location="top",
+            fraction=0.075,
+            pad=0.06,
+            aspect=28,
+        )
+        cbar.set_label(r"Density $|\psi(x, t)|^2$", labelpad=3.0)
+        cbar.locator = MaxNLocator(nbins=4)
+        cbar.update_ticks()
+
+        ax_map.set_ylabel(r"Time $t$")
+        ax_map.yaxis.set_major_locator(MaxNLocator(nbins=4))
+        map_label_color = "white" if g_val > 0.0 else resolved.palette[0]
+        ax_map.text(
+            0.03,
+            0.90,
+            "(a)",
+            transform=ax_map.transAxes,
+            ha="left",
+            va="top",
+            fontweight="bold",
+            color=map_label_color,
+        )
+
+        # Panel (b): Initial vs Final Numerical & Analytical Density Profile
+        ax_prof.plot(
+            x,
+            dens0,
+            color=resolved.palette[3],
+            lw=0.95,
+            ls="--",
+            label=r"$t = 0$",
+            zorder=1,
+        )
+        ax_prof.plot(
+            x,
+            dens_f,
+            color=resolved.palette[0],
+            lw=1.35,
+            ls="-",
+            label=r"Split-step $t_f$",
+            zorder=2,
+        )
+        if g_val <= 0.0:
+            ax_prof.fill_between(x, 0.0, dens_f, color=resolved.palette[1], alpha=0.14, zorder=1)
+        if dens_exact is not None:
+            ax_prof.plot(
+                x,
+                dens_exact,
+                color=resolved.palette[2],
+                lw=1.25,
+                ls=":",
+                label="Exact soliton",
+                zorder=3,
+            )
+
+        y_max = float(max(np.max(dens0), np.max(dens_f), 1e-12))
+        ax_prof.set_xlabel(r"Position $x$")
+        ax_prof.set_ylabel(r"Density $|\psi|^2$")
+        ax_prof.set_xlim(float(x[0]), float(x[-1]))
+        y_hi_factor = 1.34 if g_val > 0.0 else 1.24
+        ax_prof.set_ylim(-0.05 * y_max, y_max * y_hi_factor)
+        ax_prof.yaxis.set_major_locator(MaxNLocator(nbins=4))
+
+        if g_val > 0.0:
+            ax_prof.legend(loc="upper right", ncol=3, columnspacing=0.75, handlelength=1.35)
+            ax_prof.text(0.03, 0.92, "(b)", transform=ax_prof.transAxes, ha="left", va="top", fontweight="bold")
+        else:
+            x_mid = 0.5 * (float(x[0]) + float(x[-1]))
+            peak_x = float(x[int(np.argmax(dens_f))])
+            if peak_x >= x_mid:
+                ax_prof.legend(loc="upper left", labelspacing=0.22)
+                ax_prof.text(0.97, 0.90, "(b)", transform=ax_prof.transAxes, ha="right", va="top", fontweight="bold")
+            else:
+                ax_prof.legend(loc="upper right", labelspacing=0.22)
+                ax_prof.text(0.03, 0.90, "(b)", transform=ax_prof.transAxes, ha="left", va="top", fontweight="bold")
+
+        return _save_and_qc(
+            fig,
+            out_dir,
+            stem=str(opts.get("stem", self.name)),
+            runs=runs,
+            export_macros=bool(opts.get("export_tex_macros", True)),
+        )
+
+
 RECIPES: dict[str, FigureRecipe] = {
     Tunneling1DRecipe.name: Tunneling1DRecipe(),
     TDSE2DProbabilityRecipe.name: TDSE2DProbabilityRecipe(),
     LindbladQubitRecipe.name: LindbladQubitRecipe(),
     SpinChainQPTRecipe.name: SpinChainQPTRecipe(),
+    GPE1DSolitonRecipe.name: GPE1DSolitonRecipe(),
     Ising2DOrderParamRecipe.name: Ising2DOrderParamRecipe(),
     Ising2DBinderCrossingRecipe.name: Ising2DBinderCrossingRecipe(),
     Ising3DCriticalRecipe.name: Ising3DCriticalRecipe(),
