@@ -25,6 +25,12 @@ from phasebench.core.contracts import (
     RunArtifact,
     Solver,
 )
+from phasebench.domains.quantum.floquet_1d import (
+    Floquet1DSolver,
+    FloquetBandwidthObservable,
+    FloquetMeanIPRObservable,
+    FloquetReturnProbObservable,
+)
 from phasebench.domains.quantum.gpe_1d import (
     GPE1DSolver,
     GPEEnergyObservable,
@@ -104,6 +110,7 @@ def _default_solvers() -> dict[str, Solver]:
         LindbladRK4Solver(),
         SpinChainEDSolver(),
         GPE1DSolver(),
+        Floquet1DSolver(),
         Ising2DSolver(),
         Ising2DWolffSolver(),
         Ising3DWolffSolver(),
@@ -131,6 +138,9 @@ def _default_observables() -> dict[str, Observable]:
         EntanglementEntropyObservable(),
         GPESolitonFidelityObservable(),
         GPEEnergyObservable(),
+        FloquetBandwidthObservable(),
+        FloquetReturnProbObservable(),
+        FloquetMeanIPRObservable(),
         MagnetizationObservable(),
         BinderCumulantObservable(),
         MagneticSusceptibilityObservable(),

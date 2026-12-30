@@ -1,0 +1,34 @@
+schema_version: "1.0"
+experiment_id: quantum_floquet_driven_1d
+domain: quantum
+solver: quantum.floquet_1d
+seed: 42
+
+physics:
+  J: 1.0
+  F0: 19.23860446156618
+  omega: 8.0
+  hbar: 1.0
+
+compute_profiles:
+  web_preview:
+    N: 31
+    n_steps_per_period: 64
+    n_periods: 20
+  paper_grade:
+    N: 61
+    n_steps_per_period: 128
+    n_periods: 40
+
+audit_thresholds:
+  max_unitarity_error: 1.0e-10
+  max_spectral_modulus_error: 1.0e-9
+  max_norm_drift: 1.0e-10
+
+observables:
+  - name: quantum.floquet_bandwidth
+  - name: quantum.floquet_return_prob
+  - name: quantum.floquet_mean_ipr
+
+sweep:
+  physics.F0: [0.0, 8.0, 14.0, 19.23860446156618, 25.0, 32.0, 44.16062488229048]
