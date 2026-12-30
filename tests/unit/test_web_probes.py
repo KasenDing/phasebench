@@ -44,6 +44,7 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         "index.html",
         "gpe_vortex.html",
         "non_hermitian_skin.html",
+        "chern_insulator.html",
         "ising.html",
         "swendsen_wang.html",
         "wang_landau.html",
@@ -60,16 +61,18 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
 
     gpe_html = (WEB_DIR / "gpe_vortex.html").read_text(encoding="utf-8")
     skin_html = (WEB_DIR / "non_hermitian_skin.html").read_text(encoding="utf-8")
+    chern_html = (WEB_DIR / "chern_insulator.html").read_text(encoding="utf-8")
     ising_html = (WEB_DIR / "ising.html").read_text(encoding="utf-8")
     sw_html = (WEB_DIR / "swendsen_wang.html").read_text(encoding="utf-8")
     wl_html = (WEB_DIR / "wang_landau.html").read_text(encoding="utf-8")
     tur_html = (WEB_DIR / "tur_ring.html").read_text(encoding="utf-8")
     reset_html = (WEB_DIR / "stochastic_resetting.html").read_text(encoding="utf-8")
 
-    for html in (gpe_html, skin_html, ising_html, sw_html, wl_html, tur_html, reset_html):
+    for html in (gpe_html, skin_html, chern_html, ising_html, sw_html, wl_html, tur_html, reset_html):
         assert 'href="index.html"' in html
         assert 'href="gpe_vortex.html"' in html
         assert 'href="non_hermitian_skin.html"' in html
+        assert 'href="chern_insulator.html"' in html
         assert 'href="ising.html"' in html
         assert 'href="swendsen_wang.html"' in html
         assert 'href="wang_landau.html"' in html
@@ -80,6 +83,8 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
     assert "gpe_2d_vortex_dynamics" in gpe_html
     assert "quantum.non_hermitian_skin_1d" in skin_html
     assert "non_hermitian_skin_1d_spectrum" in skin_html
+    assert "quantum.chern_insulator_2d" in chern_html
+    assert "chern_insulator_2d_topology" in chern_html
     assert "statphys.swendsen_wang_2d" in sw_html
     assert "swendsen_wang_2d_cluster_dynamics" in sw_html
     assert "statphys.wang_landau_ising_2d" in wl_html
@@ -296,8 +301,6 @@ def test_non_hermitian_skin_probe_exported_yaml_is_schema_valid_and_runnable(
     assert "quantum.skin_mean_ipr" in artifact.observables
     assert "quantum.skin_gbz_beta" in artifact.observables
     assert "quantum.skin_spectral_winding" in artifact.observables
-
-
 def test_wang_landau_probe_exported_yaml_is_schema_valid_and_runnable(
     tmp_path: Path,
 ) -> None:
@@ -341,3 +344,38 @@ def test_wang_landau_probe_exported_yaml_is_schema_valid_and_runnable(
     assert "statphys.wl_cv_peak" in artifact.observables
     assert "statphys.wl_t_peak" in artifact.observables
     assert "statphys.wl_dos_entropy_span" in artifact.observables
+
+
+def test_chern_insulator_probe_exported_yaml_is_schema_valid_and_runnable(
+    tmp_path: Path,
+) -> None:
+    chern_html = (WEB_DIR / "chern_insulator.html").read_text(encoding="utf-8")
+    yaml_text = _extract_js_yaml_template(
+        chern_html,
+        "buildChernInsulatorExperimentYAML",
+        {
+            "tStr": "1.00",
+            "mStr": "-1.00",
+            "previewNk": "24",
+            "paperNk": "48",
+            "previewLy": "16",
+            "paperLy": "28",
+        },
+    )
+    spec_path = tmp_path / "chern_insulator_2d_experiment.yaml"
+    spec_path.write_text(yaml_text, encoding="utf-8")
+
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec = runner._load_and_validate(spec_path)
+    assert spec["solver"] == "quantum.chern_insulator_2d"
+    assert spec["domain"] == "quantum"
+    assert spec["figures"][0]["recipe"] == "chern_insulator_2d_topology"
+    recipe = get_recipe(spec["figures"][0]["recipe"])
+    assert recipe.name == "chern_insulator_2d_topology"
+
+    artifact = runner.run_single(spec_path, profile="web_preview")
+    assert artifact.audit.passed
+    assert "quantum.chern_number" in artifact.observables
+    assert "quantum.bulk_gap" in artifact.observables
+    assert "quantum.edge_localization_weight" in artifact.observables
+    assert artifact.observables["quantum.chern_number"].value == 1.0
