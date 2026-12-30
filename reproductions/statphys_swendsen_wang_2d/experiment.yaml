@@ -1,0 +1,35 @@
+schema_version: "1.0"
+experiment_id: statphys_swendsen_wang_2d
+domain: statphys
+solver: statphys.swendsen_wang_2d
+seed: 42
+
+physics:
+  J: 1.0
+  temperature: 2.269185
+  kB: 1.0
+
+compute_profiles:
+  web_preview:
+    L: 24
+    n_therm: 120
+    n_sweeps: 500
+    init_mode: random
+  paper_grade:
+    L: 32
+    n_therm: 300
+    n_sweeps: 2000
+    init_mode: random
+
+audit_thresholds:
+  max_partition_error: 1.0e-12
+  max_fk_identity_rel_error: 0.20
+  max_autocorr_ratio: 0.10
+
+observables:
+  - name: statphys.sw_autocorr_time
+  - name: statphys.sw_fk_susceptibility
+  - name: statphys.sw_largest_cluster_frac
+
+sweep:
+  physics.temperature: [1.80, 2.05, 2.18, 2.269185, 2.38, 2.55, 2.85]

@@ -69,6 +69,12 @@ from phasebench.domains.statphys.potts_2d_wolff import (
     PottsOrderParameterObservable,
     PottsSpecificHeatObservable,
 )
+from phasebench.domains.statphys.swendsen_wang_2d import (
+    SWAutocorrTimeObservable,
+    SWFKSusceptibilityObservable,
+    SWLargestClusterFracObservable,
+    SwendsenWang2DSolver,
+)
 from phasebench.domains.statphys.xy_2d import HelicityModulusObservable, XY2DSolver
 from phasebench.domains.thermo.brownian_heat_engine import (
     BrownianHeatEngine1DSolver,
@@ -123,6 +129,7 @@ def _default_solvers() -> dict[str, Solver]:
         Potts2DWolffSolver(),
         XY2DSolver(),
         Percolation2DSolver(),
+        SwendsenWang2DSolver(),
         LangevinJarzynski1DSolver(),
         CrooksBARSolver(),
         LangevinBAOABSolver(),
@@ -157,6 +164,9 @@ def _default_observables() -> dict[str, Observable]:
         PercolationStrengthObservable(),
         PercolationSpanningProbObservable(),
         PercolationMeanClusterSizeObservable(),
+        SWAutocorrTimeObservable(),
+        SWFKSusceptibilityObservable(),
+        SWLargestClusterFracObservable(),
         FreeEnergyObservable(),
         CrooksFreeEnergyObservable(),
         KineticTemperatureObservable(),
