@@ -32,3 +32,8 @@ observables:
 
 sweep:
   physics.F0: [0.0, 8.0, 14.0, 19.23860446156618, 25.0, 32.0, 44.16062488229048]
+
+figures:
+  - recipe: floquet_1d_localization
+    style: nature_double
+    export_tex_macros: true

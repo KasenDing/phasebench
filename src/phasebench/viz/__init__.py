@@ -1,5 +1,6 @@
 """Publication-grade figure styling, recipes, LaTeX macro export, and visual QC."""
 
+from phasebench.viz.floquet_1d_recipe import Floquet1DLocalizationRecipe
 from phasebench.viz.macros import export_tex_macros
 from phasebench.viz.percolation_2d_recipe import Percolation2DCriticalRecipe
 from phasebench.viz.qc import inspect_figure
@@ -27,6 +28,7 @@ from phasebench.viz.recipes import (
 from phasebench.viz.styles import DEFAULT_PALETTE, JOURNAL_STYLES, apply_journal_style, mm_to_inches
 
 RECIPES.setdefault(Percolation2DCriticalRecipe.name, Percolation2DCriticalRecipe())
+RECIPES.setdefault(Floquet1DLocalizationRecipe.name, Floquet1DLocalizationRecipe())
 
 __all__ = [
     "DEFAULT_PALETTE",
@@ -36,6 +38,7 @@ __all__ = [
     "BrownianHeatEngineTradeoffRecipe",
     "CrooksBARRecipe",
     "FlashingRatchetTransportRecipe",
+    "Floquet1DLocalizationRecipe",
     "GPE1DSolitonRecipe",
     "Ising2DBinderCrossingRecipe",
     "Ising2DOrderParamRecipe",
