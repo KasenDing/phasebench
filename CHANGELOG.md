@@ -4,6 +4,32 @@ All notable changes to PhaseBench are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0] - 2026-12-29
+
+Expanded PhaseBench to a symmetric **6 × 3 audited physics matrix** (**18 solvers**, **30 typed observables**, **18 built-in 1:1 `FigureRecipe` classes**, **18 reference reproductions**, and **147 passing tests**).
+
+### Added
+
+- **Physics Domains (`src/phasebench/domains/`) — +3 Solvers & +9 Observables (18 Solvers / 30 Observables Total)**
+  - *Quantum*:
+    - `quantum.floquet_1d` — 1D AC-driven tight-binding Floquet quantum solver (Dunlap–Kenkre dynamical localization via Strang split-step Floquet operator) with quasienergy bandwidth collapse at Bessel zeros $\alpha_1, \alpha_2$, return probability, and stroboscopic IPR (`quantum.floquet_bandwidth`, `quantum.floquet_return_prob`, `quantum.floquet_mean_ipr`).
+  - *Statistical Physics*:
+    - `statphys.percolation_2d` — 2D square-lattice site percolation union-find cluster solver benchmarking the critical threshold $p_c \approx 0.5927$, Cardy crossing probability, finite-cluster susceptibility peak, and critical fractal cluster statistics (`statphys.percolation_spanning_prob`, `statphys.percolation_strength`, `statphys.percolation_mean_cluster_size`).
+  - *Thermodynamics*:
+    - `thermo.brownian_heat_engine_1d` — 1D overdamped Brownian stochastic heat engine solver with power-efficiency trade-off, Carnot and Curzon–Ahlborn endoreversible benchmarks, and second-law entropy production rate audit (`thermo.heat_engine_power`, `thermo.heat_engine_efficiency`, `thermo.heat_engine_entropy_production`).
+- **1:1 Publication Figure Pipeline (`src/phasebench/viz/`) — +3 Modular Recipes (18 Total)**
+  - `floquet_1d_localization` (`src/phasebench/viz/floquet_1d_recipe.py`) — Quasienergy bandwidth $|J_0(A/\omega)|$ collapse curve, dynamical-localization return probability & IPR peaks, and critical stroboscopic spatiotemporal density map.
+  - `percolation_2d_critical` (`src/phasebench/viz/percolation_2d_recipe.py`) — Spanning probability $P_{\text{span}}(p)$ & order parameter $P_\infty(p)$ transition curves, finite-cluster mean-size susceptibility peak, and critical lattice fractal cluster map.
+  - `brownian_heat_engine_tradeoff` — Output power vs. thermal efficiency trade-off with Curzon–Ahlborn $\eta_{\text{CA}}$ and Carnot $\eta_C$ references alongside entropy production rate audit.
+- **Reference Reproductions, Visual Overview & Verification**
+  - Three new `experiment.yaml` reproductions under `reproductions/`: `quantum_floquet_driven_1d/`, `statphys_percolation_2d/`, and `thermo_brownian_heat_engine/`.
+  - Redesigned `docs/assets/hero_plate.svg` (via `scripts/build_compact_hero_svg.py`) to showcase the symmetric 6 × 3 v0.3.0 audited physics matrix and closed-loop workflow.
+  - Expanded automated test suite from 120 to **147 passing tests** across 20 analytical and unit test modules, including full 18-recipe visual QC checks.
+
+### Changed
+
+- Bumped package version (`pyproject.toml`, `phasebench.__version__`, `phasebench-mcp` `SERVER_INFO`, and `CITATION.cff`) to `0.3.0`.
+
 ## [0.2.0] - 2026-12-29
 
 Expanded PhaseBench to a symmetric **5 × 3 audited physics matrix** (**15 solvers**, **21 typed observables**, **15 built-in 1:1 `FigureRecipe` classes**, **15 reference reproductions**, and **120 passing tests**).

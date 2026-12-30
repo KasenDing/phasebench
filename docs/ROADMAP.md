@@ -4,7 +4,7 @@ PhaseBench is organized around **four parallel capability pillars** rather than 
 
 ## Pillar 1: Audited Physics Solvers & Analytical Benchmarks (`domains/`)
 
-Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. All fifteen v0.2.0 solvers across the symmetric 5 × 3 domain matrix are complete and verified by 120 passing tests.
+Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. All eighteen v0.3.0 solvers across the symmetric 6 × 3 domain matrix are complete and verified by 147 passing tests.
 
 - **Quantum Mechanics**
   - [x] 1D Time-Dependent Schrödinger Equation (`quantum.tdse_1d_split_step`)
@@ -12,21 +12,24 @@ Every solver ships with physical invariant audits (`AuditReport`) and analytical
   - [x] Open quantum systems: Lindblad master equation (`quantum.lindblad_rk4`) with trace, Hermiticity, and positivity audits
   - [x] Exact diagonalization for 1D transverse-field Ising / XXZ Heisenberg spin chains (`quantum.spin_chain_ed`) with ground-state energy, spectral gap, and bipartite entanglement entropy
   - [x] 1D Gross–Pitaevskii equation (`quantum.gpe_1d_split_step`) for BEC bright/dark solitons and collisions via Strang split-step FFT
-  - [ ] Floquet driven-dissipative quantum dynamics and 2D GPE quantized vortices (v0.3.0)
+  - [x] 1D Floquet periodically driven tight-binding chain (`quantum.floquet_1d`) with Bessel quasienergy bandwidth collapse and Dunlap–Kenkre dynamical localization
+  - [ ] 2D GPE quantized vortices and driven-dissipative Floquet–Lindblad steady states (v0.4.0)
 - **Statistical Physics**
   - [x] 2D Ising Metropolis Monte Carlo (`statphys.ising_2d_mc`)
   - [x] 2D Ising single-cluster Wolff Monte Carlo (`statphys.ising_2d_wolff`) with fourth-order Binder cumulant (`statphys.binder_cumulant`)
   - [x] 2D XY model (`statphys.xy_2d_mc`) with helicity modulus and BKT transition benchmark
   - [x] 2D $q$-state Potts model Wolff cluster updates (`statphys.potts_2d_wolff`) contrasting continuous ($q \le 4$) and first-order ($q > 4$) transitions
   - [x] 3D Ising Wolff cluster Monte Carlo (`statphys.ising_3d_wolff`) with Binder cumulant crossing and susceptibility peak
-  - [ ] Swendsen–Wang multi-cluster updates and parallel-tempering spin-glass benchmarks (v0.3.0)
+  - [x] 2D square-lattice site percolation (`statphys.percolation_2d`) with Cardy spanning benchmark, finite-cluster susceptibility peak, and critical fractal statistics
+  - [ ] Swendsen–Wang multi-cluster updates and parallel-tempering spin-glass benchmarks (v0.4.0)
 - **Thermodynamics & Stochastic Dynamics**
   - [x] 1D Overdamped Langevin + Jarzynski equality (`thermo.langevin_jarzynski_1d`)
   - [x] Crooks fluctuation theorem bidirectional BAR estimator (`thermo.crooks_bar`)
   - [x] Underdamped Langevin BAOAB integrator (`thermo.langevin_baoab_1d`) with kinetic/potential equipartition audit (`thermo.kinetic_temperature`)
   - [x] Double-well Kramers escape-rate benchmark (`thermo.kramers_escape_1d`) with survival decay and Arrhenius scaling
   - [x] 1D Flashing Brownian ratchet (`thermo.flashing_ratchet_1d`) with nonequilibrium drift velocity and Stokes efficiency
-  - [ ] Nonequilibrium steady-state entropy production and stochastic Carnot/Curzon–Ahlborn heat engines (v0.3.0)
+  - [x] 1D Brownian stochastic heat engine (`thermo.brownian_heat_engine_1d`) with power–efficiency trade-off, Curzon–Ahlborn/Carnot bounds, and entropy-production audit
+  - [ ] Thermodynamic uncertainty relation (TUR) precision bounds and active Brownian particle motility-induced phase separation (v0.4.0)
 
 ## Pillar 2: 1:1 Publication Figure Gallery (`viz/`)
 
@@ -34,7 +37,7 @@ Goal: zero post-processing in Illustrator or Inkscape between simulation output 
 
 - [x] Journal-exact physical sizing (`aps_prl_single`, `aps_prl_double`, `nature_single`, `nature_double`)
 - [x] Automated post-render layout QC (`qc.py`) and LaTeX numerical macro export (`macros.py`)
-- [x] Built-in 1:1 `FigureRecipe` library covering all 15 solvers (`tunneling_1d_multipanel`, `tdse_2d_probability_map`, `lindblad_qubit_decoherence`, `spin_chain_qpt_scaling`, `gpe_1d_soliton_dynamics`, `ising_2d_order_parameter`, `ising_2d_binder_crossing`, `xy_2d_helicity_modulus`, `potts_2d_phase_transition`, `ising_3d_binder_susceptibility`, `jarzynski_work_distribution`, `crooks_work_overlap`, `baoab_equipartition_convergence`, `kramers_escape_arrhenius`, `flashing_ratchet_transport`)
+- [x] Built-in 1:1 `FigureRecipe` library covering all 18 solvers (`tunneling_1d_multipanel`, `tdse_2d_probability_map`, `lindblad_qubit_decoherence`, `spin_chain_qpt_scaling`, `gpe_1d_soliton_dynamics`, `floquet_1d_localization`, `ising_2d_order_parameter`, `ising_2d_binder_crossing`, `xy_2d_helicity_modulus`, `potts_2d_phase_transition`, `ising_3d_binder_susceptibility`, `percolation_2d_critical`, `jarzynski_work_distribution`, `crooks_work_overlap`, `baoab_equipartition_convergence`, `kramers_escape_arrhenius`, `flashing_ratchet_transport`, `brownian_heat_engine_tradeoff`)
 - [x] Multi-lattice $L$ finite-size scaling Binder crossing plots (`ising_2d_binder_crossing`, `ising_3d_binder_susceptibility`)
 - [x] CLI figure pipeline (`phasebench plot <run_dir> --recipe <name> --style aps_prl_single`)
 - [ ] Additional presets (`ieee_single`) and complex amplitude-phase dual-encoding primitives
@@ -53,7 +56,7 @@ Goal: instant physical intuition with zero install, exporting schema-valid `expe
 Goal: reproducible, audit-gated autonomous parameter exploration and community-contributed paper reproductions.
 
 - [x] `SKILL.md` and `program.md` closed-loop execution contracts
-- [x] Reference reproductions across all 15 solvers (`quantum_tunneling_1d`, `quantum_tdse_2d_double_slit`, `quantum_lindblad_qubit`, `quantum_tfim_spin_chain`, `quantum_gpe_soliton`, `ising_2d_phase_transition`, `ising_2d_wolff_critical`, `xy_2d_bkt_transition`, `statphys_potts_2d_wolff`, `ising_3d_wolff_critical`, `jarzynski_1d_work`, `crooks_1d_bar`, `thermo_baoab_equipartition`, `thermo_kramers_escape`, `thermo_flashing_ratchet`)
+- [x] Reference reproductions across all 18 solvers (`quantum_tunneling_1d`, `quantum_tdse_2d_double_slit`, `quantum_lindblad_qubit`, `quantum_tfim_spin_chain`, `quantum_gpe_soliton`, `quantum_floquet_driven_1d`, `ising_2d_phase_transition`, `ising_2d_wolff_critical`, `xy_2d_bkt_transition`, `statphys_potts_2d_wolff`, `ising_3d_wolff_critical`, `statphys_percolation_2d`, `jarzynski_1d_work`, `crooks_1d_bar`, `thermo_baoab_equipartition`, `thermo_kramers_escape`, `thermo_flashing_ratchet`, `thermo_brownian_heat_engine`)
 - [x] Lightweight zero-dependency MCP server (`phasebench-mcp`) exposing `phasebench_list`, `phasebench_validate`, `phasebench_run_single`, `phasebench_run_sweep`, and `phasebench_iterate_step`
 - [x] Zero-friction GitHub Codespaces onboarding (`.devcontainer/devcontainer.json`)
 - [ ] Community Reproduction Gallery: 1-command reproduction PRs linked to arXiv DOIs with automated audit badges
