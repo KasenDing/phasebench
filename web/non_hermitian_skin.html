@@ -1,0 +1,1181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhaseBench — 1D Non-Hermitian Skin Effect (PBC/OBC &amp; GBZ) Probe</title>
+  <style>
+    :root {
+      --navy: #162D4C;
+      --teal: #0F766E;
+      --teal-soft: #E6F4F2;
+      --burgundy: #9E2A2B;
+      --amber: #B45309;
+      --slate: #475569;
+      --bg: #FAFBFC;
+      --surface: #FFFFFF;
+      --border: #DCE2E8;
+      --text: #1A2433;
+      --muted: #5A6778;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.45; }
+    header {
+      border-bottom: 1px solid var(--border); background: var(--surface);
+      padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 18px; color: var(--navy); }
+    .brand span { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .nav-links { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .nav-pill {
+      font-size: 12px; font-family: var(--mono); padding: 5px 10px; border-radius: 4px;
+      border: 1px solid var(--border); text-decoration: none; color: var(--navy); background: var(--bg);
+    }
+    .nav-pill.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    main {
+      max-width: 1180px; margin: 20px auto; padding: 0 20px 32px;
+      display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      font-family: var(--sans); font-size: 12px; font-weight: 600; padding: 6px 11px;
+      border-radius: 4px; border: 1px solid var(--border); background: var(--surface); color: var(--navy); cursor: pointer;
+    }
+    .btn.primary { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .btn.teal { background: var(--teal); color: #FFF; border-color: var(--teal); }
+    .btn:hover { opacity: 0.9; }
+    .regime-badge {
+      font-family: var(--mono); font-size: 11px; font-weight: 600; padding: 3px 8px;
+      border-radius: 3px; background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal);
+    }
+    .regime-badge.crit { background: #FDF2F2; color: var(--burgundy); border-color: var(--burgundy); }
+    .regime-badge.herm { background: #F1F5F9; color: var(--slate); border-color: #CBD5E1; }
+    .stage-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+      padding: 8px 10px; margin-bottom: 10px;
+    }
+    .stage-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap;
+    }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+    canvas { width: 100%; display: block; border-radius: 3px; }
+    #specCanvas { height: 245px; background: #FFFFFF; border: 1px solid #E5EAF0; cursor: crosshair; }
+    #skinCanvas { height: 205px; background: #FFFFFF; border: 1px solid #E5EAF0; }
+    .telemetry {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px;
+      font-family: var(--mono); font-size: 12px;
+    }
+    @media (max-width: 560px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 8px 6px; text-align: center; }
+    .metric .label { display: block; font-size: 10px; color: var(--muted); }
+    .metric .val { font-size: 14px; font-weight: 700; color: var(--navy); }
+    .metric .sub { display: block; font-size: 10px; color: var(--teal); margin-top: 2px; }
+    .control-group { margin-bottom: 14px; }
+    .control-group label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    .control-group input[type="range"] { width: 100%; accent-color: var(--navy); }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .preset-btn {
+      flex: 1; font-size: 11px; font-family: var(--mono); padding: 4px 6px;
+      border: 1px solid var(--border); border-radius: 3px; background: var(--bg); color: var(--navy); cursor: pointer;
+    }
+    .preset-btn.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .preset-btn.crit { border-color: var(--burgundy); color: var(--burgundy); }
+    .preset-btn.crit.active { background: var(--burgundy); color: #FFF; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    pre.yaml-preview {
+      margin: 10px 0 0; padding: 10px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 4px; font-family: var(--mono); font-size: 11px; max-height: 220px; overflow: auto; white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PhaseBench</h1>
+      <span>1D Non-Hermitian Skin Effect Probe · quantum.non_hermitian_skin_1d</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-pill" href="index.html">Quantum · 2D Wavepacket</a>
+      <a class="nav-pill" href="gpe_vortex.html">Quantum · 2D GPE Vortex</a>
+      <a class="nav-pill active" href="non_hermitian_skin.html">Quantum · 1D NH Skin</a>
+      <a class="nav-pill" href="ising.html">StatPhys · 2D Ising</a>
+      <a class="nav-pill" href="swendsen_wang.html">StatPhys · 2D Swendsen–Wang</a>
+      <a class="nav-pill" href="tur_ring.html">Thermo · 1D TUR Ring</a>
+      <a class="nav-pill" href="stochastic_resetting.html">Thermo · 1D Resetting</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <div class="btn-row">
+          <button id="btnViewMode" class="btn primary">View: All-Mode Mean</button>
+          <button id="btnPulse" class="btn teal">Launch Bulk Pulse</button>
+          <span id="regimeBadge" class="regime-badge crit">Right Skin Pileup (w = −1)</span>
+        </div>
+        <span id="ebBadge" style="font-family:var(--mono);font-size:11px;color:var(--slate);">E_B = 0.00 + 0.00i</span>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>
+            <span class="legend-dot" style="background:#9E2A2B"></span>PBC Bloch Loop E_PBC(k)
+            &nbsp;
+            <span class="legend-dot" style="background:#162D4C"></span>OBC Real Collapse
+            &nbsp;
+            <span class="legend-dot" style="background:#0F766E"></span>GBZ |β| = √(t_R / t_L)
+          </span>
+          <span>Click left plot to probe w(E_B)</span>
+        </div>
+        <canvas id="specCanvas" width="760" height="245"></canvas>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>
+            <span class="legend-dot" style="background:#162D4C"></span>Right Eigenstate |ψ_R(j)|²
+            &nbsp;
+            <span class="legend-dot" style="background:#9E2A2B"></span>Left Eigenstate |ψ_L(j)|²
+            &nbsp;
+            <span class="legend-dot" style="background:#0F766E"></span>Mean IPR(γ) Scaling
+          </span>
+          <span id="skinModeSummary">All-mode mean · N = 24</span>
+        </div>
+        <canvas id="skinCanvas" width="760" height="205"></canvas>
+      </div>
+
+      <div class="telemetry">
+        <div class="metric">
+          <span class="label">PBC Winding w(E_B)</span>
+          <span id="windingVal" class="val">-1</span>
+          <span id="windingSub" class="sub">point-gap active</span>
+        </div>
+        <div class="metric">
+          <span class="label">GBZ Radius β</span>
+          <span id="betaVal" class="val">1.528</span>
+          <span id="betaSub" class="sub">t_R=1.40, t_L=0.60</span>
+        </div>
+        <div class="metric">
+          <span class="label">Mean IPR</span>
+          <span id="iprVal" class="val">0.371</span>
+          <span id="iprSub" class="sub">Hermitian: 0.060</span>
+        </div>
+        <div class="metric">
+          <span class="label">OBC Bandwidth</span>
+          <span id="bwVal" class="val">3.666</span>
+          <span id="bwSub" class="sub">4√(t²−γ²) = 3.666</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="control-group">
+        <label><span>Lattice Model</span><span id="modelTag" style="font-family:var(--mono);color:var(--teal);">Hatano–Nelson</span></label>
+        <div class="preset-row" style="margin-top:0;">
+          <button class="preset-btn model-btn active" data-model="hatano_nelson">Hatano–Nelson</button>
+          <button class="preset-btn model-btn" data-model="non_hermitian_ssh">Non-Hermitian SSH</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label><span>Asymmetry γ</span><span id="gammaVal" style="font-family:var(--mono);">+0.40</span></label>
+        <input id="gammaSlider" type="range" min="-0.85" max="0.85" step="0.01" value="0.40" />
+        <div class="preset-row">
+          <button class="preset-btn gamma-btn" data-gamma="-0.40">Left −0.4</button>
+          <button class="preset-btn gamma-btn" data-gamma="0.00">Herm 0</button>
+          <button class="preset-btn gamma-btn crit active" data-gamma="0.40">Right +0.4</button>
+          <button class="preset-btn gamma-btn" data-gamma="0.75">Strong +0.75</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label><span>Hopping Scale t</span><span id="tVal" style="font-family:var(--mono);">1.00</span></label>
+        <input id="tSlider" type="range" min="0.50" max="2.00" step="0.05" value="1.00" />
+      </div>
+
+      <div class="control-group" id="dimerGroup" style="opacity:0.45;">
+        <label><span>SSH Dimerization δ</span><span id="dimerVal" style="font-family:var(--mono);">0.00</span></label>
+        <input id="dimerSlider" type="range" min="-0.45" max="0.45" step="0.01" value="0.00" disabled />
+      </div>
+
+      <div class="control-group">
+        <label><span>Chain Length N</span><span id="nVal" style="font-family:var(--mono);">24</span></label>
+        <input id="nSlider" type="range" min="10" max="48" step="2" value="24" />
+      </div>
+
+      <div class="control-group" id="modeGroup" style="display:none;">
+        <label><span>Inspect Eigenmode n</span><span id="modeVal" style="font-family:var(--mono);">n = 12</span></label>
+        <input id="modeSlider" type="range" min="0" max="23" step="1" value="12" />
+      </div>
+
+      <div class="btn-row" style="margin-top:8px;">
+        <button id="btnCopyYaml" class="btn teal" style="flex:1;">Copy YAML</button>
+        <button id="btnDownloadYaml" class="btn primary" style="flex:1;">Download experiment.yaml</button>
+      </div>
+      <div class="hint">
+        Exports a schema-valid <code>quantum.non_hermitian_skin_1d</code> spec directly runnable via <code>phasebench run</code> and <code>phasebench plot</code>.
+      </div>
+      <pre id="yamlPreview" class="yaml-preview"></pre>
+    </aside>
+  </main>
+
+  <script>
+    // =========================================================================
+    // Exact Non-Hermitian Skin Effect Math (Hatano-Nelson & Non-Hermitian SSH)
+    // =========================================================================
+    let model = 'hatano_nelson';
+    let hopT = 1.0;
+    let gamma = 0.40;
+    let dimerization = 0.0;
+    let nSites = 24;
+    let refRe = 0.0;
+    let refIm = 0.0;
+    let showSingleMode = false;
+    let selectedMode = 12;
+
+    // Live non-Hermitian wavepacket pulse state (optional visual demonstration)
+    let pulseActive = false;
+    let pulsePsiRe = null;
+    let pulsePsiIm = null;
+    let pulseTime = 0.0;
+    let animId = null;
+
+    // Current solved state cache
+    let solved = null;
+
+    function maxAllowedGamma() {
+      if (model === 'hatano_nelson') {
+        return Math.max(0.05, hopT * 0.92);
+      }
+      const t1 = hopT * (1.0 - dimerization);
+      return Math.max(0.05, t1 * 0.90);
+    }
+
+    function clampGamma() {
+      const lim = maxAllowedGamma();
+      if (gamma > lim) gamma = Math.floor(lim * 100) / 100;
+      if (gamma < -lim) gamma = Math.ceil(-lim * 100) / 100;
+      document.getElementById('gammaSlider').min = (-lim).toFixed(2);
+      document.getElementById('gammaSlider').max = lim.toFixed(2);
+      document.getElementById('gammaSlider').value = gamma.toFixed(2);
+    }
+
+    function exactBeta(m, t, g, delta) {
+      if (m === 'hatano_nelson') {
+        return Math.sqrt((t + g) / (t - g));
+      }
+      const t1 = t * (1.0 - delta);
+      return Math.sqrt((t1 + g) / (t1 - g));
+    }
+
+    // Jacobi eigensolver for small real symmetric matrices (N <= 48, exact < 1 ms)
+    function jacobiEigenSymmetric(A) {
+      const n = A.length;
+      const M = A.map(row => row.slice());
+      const V = Array.from({ length: n }, (_, i) => {
+        const row = new Float64Array(n);
+        row[i] = 1.0;
+        return row;
+      });
+      const maxIter = 40 * n * n;
+      for (let iter = 0; iter < maxIter; iter++) {
+        let p = 0, q = 1, maxVal = 0.0;
+        for (let i = 0; i < n; i++) {
+          for (let j = i + 1; j < n; j++) {
+            const v = Math.abs(M[i][j]);
+            if (v > maxVal) {
+              maxVal = v;
+              p = i;
+              q = j;
+            }
+          }
+        }
+        if (maxVal < 1e-12) break;
+        const app = M[p][p], aqq = M[q][q], apq = M[p][q];
+        const tau = (aqq - app) / (2.0 * apq);
+        const t = (tau >= 0 ? 1.0 : -1.0) / (Math.abs(tau) + Math.sqrt(1.0 + tau * tau));
+        const c = 1.0 / Math.sqrt(1.0 + t * t);
+        const s = t * c;
+
+        M[p][p] = app - t * apq;
+        M[q][q] = aqq + t * apq;
+        M[p][q] = 0.0;
+        M[q][p] = 0.0;
+
+        for (let k = 0; k < n; k++) {
+          if (k !== p && k !== q) {
+            const mkp = M[k][p], mkq = M[k][q];
+            M[k][p] = M[p][k] = c * mkp - s * mkq;
+            M[k][q] = M[q][k] = s * mkp + c * mkq;
+          }
+          const vkp = V[k][p], vkq = V[k][q];
+          V[k][p] = c * vkp - s * vkq;
+          V[k][q] = s * vkp + c * vkq;
+        }
+      }
+      const order = Array.from({ length: n }, (_, i) => i).sort((a, b) => M[a][a] - M[b][b]);
+      const evals = order.map(i => M[i][i]);
+      const evecs = order.map(idx => {
+        const col = new Float64Array(n);
+        for (let r = 0; r < n; r++) col[r] = V[r][idx];
+        return col;
+      });
+      return { evals, evecs };
+    }
+
+    function solveSystem(m, N, t, g, delta, eRe, eIm) {
+      const beta = exactBeta(m, t, g, delta);
+      const logBeta = Math.log(beta);
+      let evals = [];
+      let psiRProb = [];
+      let psiLProb = [];
+      let exponents = new Float64Array(N);
+
+      if (m === 'hatano_nelson') {
+        const tEff = Math.sqrt((t + g) * (t - g));
+        for (let j = 0; j < N; j++) exponents[j] = j - 0.5 * (N - 1);
+        for (let n = 1; n <= N; n++) {
+          evals.push(2.0 * tEff * Math.cos((n * Math.PI) / (N + 1)));
+        }
+        // Sort ascending to match solver convention
+        evals.reverse();
+        for (let idx = 0; idx < N; idx++) {
+          const modeNum = N - idx; // corresponds to ascending energy
+          const rArr = new Float64Array(N);
+          const lArr = new Float64Array(N);
+          let sumR = 0.0, sumL = 0.0;
+          for (let j = 0; j < N; j++) {
+            const s = Math.sin((modeNum * Math.PI * (j + 1)) / (N + 1));
+            const wR = Math.exp(2.0 * logBeta * exponents[j]) * s * s;
+            const wL = Math.exp(-2.0 * logBeta * exponents[j]) * s * s;
+            rArr[j] = wR;
+            lArr[j] = wL;
+            sumR += wR;
+            sumL += wL;
+          }
+          for (let j = 0; j < N; j++) {
+            rArr[j] /= sumR;
+            lArr[j] /= sumL;
+          }
+          psiRProb.push(rArr);
+          psiLProb.push(lArr);
+        }
+      } else {
+        // Non-Hermitian SSH via exact Hermitian similarity transform H_tilde
+        const t1 = t * (1.0 - delta);
+        const t2 = t * (1.0 + delta);
+        const t1Eff = Math.sqrt((t1 + g) * (t1 - g));
+        const Htilde = Array.from({ length: N }, () => new Array(N).fill(0.0));
+        for (let j = 0; j < N - 1; j++) {
+          const val = (j % 2 === 0) ? t1Eff : t2;
+          Htilde[j][j + 1] = val;
+          Htilde[j + 1][j] = val;
+        }
+        const rawExp = new Float64Array(N);
+        let meanExp = 0.0;
+        for (let j = 0; j < N; j++) {
+          rawExp[j] = Math.floor((j + 1) / 2);
+          meanExp += rawExp[j];
+        }
+        meanExp /= N;
+        for (let j = 0; j < N; j++) exponents[j] = rawExp[j] - meanExp;
+
+        const eig = jacobiEigenSymmetric(Htilde);
+        evals = eig.evals;
+        for (let idx = 0; idx < N; idx++) {
+          const v = eig.evecs[idx];
+          const rArr = new Float64Array(N);
+          const lArr = new Float64Array(N);
+          let sumR = 0.0, sumL = 0.0;
+          for (let j = 0; j < N; j++) {
+            const wR = Math.exp(2.0 * logBeta * exponents[j]) * v[j] * v[j];
+            const wL = Math.exp(-2.0 * logBeta * exponents[j]) * v[j] * v[j];
+            rArr[j] = wR;
+            lArr[j] = wL;
+            sumR += wR;
+            sumL += wL;
+          }
+          for (let j = 0; j < N; j++) {
+            rArr[j] /= sumR;
+            lArr[j] /= sumL;
+          }
+          psiRProb.push(rArr);
+          psiLProb.push(lArr);
+        }
+      }
+
+      // Mean profiles and IPR
+      const meanR = new Float64Array(N);
+      const meanL = new Float64Array(N);
+      let meanIpr = 0.0;
+      const modeIprs = new Float64Array(N);
+      for (let idx = 0; idx < N; idx++) {
+        let ipr = 0.0;
+        for (let j = 0; j < N; j++) {
+          const pr = psiRProb[idx][j];
+          meanR[j] += pr / N;
+          meanL[j] += psiLProb[idx][j] / N;
+          ipr += pr * pr;
+        }
+        modeIprs[idx] = ipr;
+        meanIpr += ipr / N;
+      }
+
+      // PBC Bloch curves and winding number w(E_B)
+      const nK = 256;
+      const pbcBranches = [];
+      let detRe = new Float64Array(nK);
+      let detIm = new Float64Array(nK);
+
+      if (m === 'hatano_nelson') {
+        const b0 = [];
+        for (let i = 0; i < nK; i++) {
+          const k = (2.0 * Math.PI * i) / nK;
+          const re = 2.0 * t * Math.cos(k);
+          const im = -2.0 * g * Math.sin(k);
+          b0.push([re, im]);
+          detRe[i] = re - eRe;
+          detIm[i] = im - eIm;
+        }
+        pbcBranches.push(b0);
+      } else {
+        const t1 = t * (1.0 - delta);
+        const t2 = t * (1.0 + delta);
+        const t1R = t1 + g, t1L = t1 - g;
+        const bPlus = [], bMinus = [];
+        for (let i = 0; i < nK; i++) {
+          const k = (2.0 * Math.PI * i) / nK;
+          const ck = Math.cos(k), sk = Math.sin(k);
+          // h12 = t1L + t2 e^{-ik}, h21 = t1R + t2 e^{ik}
+          const h12Re = t1L + t2 * ck, h12Im = -t2 * sk;
+          const h21Re = t1R + t2 * ck, h21Im = t2 * sk;
+          const prodRe = h12Re * h21Re - h12Im * h21Im;
+          const prodIm = h12Re * h21Im + h12Im * h21Re;
+          // det(H(k) - E_B I) = E_B^2 - h12 * h21
+          const eb2Re = eRe * eRe - eIm * eIm;
+          const eb2Im = 2.0 * eRe * eIm;
+          detRe[i] = eb2Re - prodRe;
+          detIm[i] = eb2Im - prodIm;
+
+          // Principal square root of prod
+          const r = Math.hypot(prodRe, prodIm);
+          const ang = Math.atan2(prodIm, prodRe) * 0.5;
+          const sRe = Math.sqrt(r) * Math.cos(ang);
+          const sIm = Math.sqrt(r) * Math.sin(ang);
+          bPlus.push([sRe, sIm]);
+          bMinus.push([-sRe, -sIm]);
+        }
+        pbcBranches.push(bPlus, bMinus);
+      }
+
+      let minDet = Infinity;
+      for (let i = 0; i < nK; i++) {
+        minDet = Math.min(minDet, Math.hypot(detRe[i], detIm[i]));
+      }
+      let winding = 0.0;
+      if (minDet > 1e-9) {
+        let dThetaSum = 0.0;
+        for (let i = 0; i < nK; i++) {
+          const j = (i + 1) % nK;
+          const numRe = detRe[j] * detRe[i] + detIm[j] * detIm[i];
+          const numIm = detIm[j] * detRe[i] - detRe[j] * detIm[i];
+          dThetaSum += Math.atan2(numIm, numRe);
+        }
+        winding = dThetaSum / (2.0 * Math.PI);
+      }
+
+      return {
+        beta,
+        evals,
+        psiRProb,
+        psiLProb,
+        meanR,
+        meanL,
+        meanIpr,
+        modeIprs,
+        pbcBranches,
+        winding: Math.round(winding),
+        windingRaw: winding,
+      };
+    }
+
+    // Precompute IPR(gamma) curve for the current (model, N, t, delta)
+    let iprCurve = [];
+    function recomputeIprCurve() {
+      const lim = maxAllowedGamma();
+      const nPts = 33;
+      iprCurve = [];
+      for (let i = 0; i < nPts; i++) {
+        const g = -lim + (2.0 * lim * i) / (nPts - 1);
+        const res = solveSystem(model, nSites, hopT, g, dimerization, 0.0, 0.0);
+        iprCurve.push([g, res.meanIpr]);
+      }
+    }
+
+    // =========================================================================
+    // Live Non-Hermitian Bulk Wavepacket Pulse (RK4 under H_OBC, renormalized)
+    // =========================================================================
+    function applyHObc(reIn, imIn, reOut, imOut) {
+      const N = nSites;
+      for (let j = 0; j < N; j++) {
+        reOut[j] = 0.0;
+        imOut[j] = 0.0;
+      }
+      if (model === 'hatano_nelson') {
+        const tR = hopT + gamma;
+        const tL = hopT - gamma;
+        for (let j = 0; j < N - 1; j++) {
+          // H[j+1, j] = tR, H[j, j+1] = tL
+          reOut[j + 1] += tR * reIn[j];
+          imOut[j + 1] += tR * imIn[j];
+          reOut[j] += tL * reIn[j + 1];
+          imOut[j] += tL * imIn[j + 1];
+        }
+      } else {
+        const t1 = hopT * (1.0 - dimerization);
+        const t2 = hopT * (1.0 + dimerization);
+        const t1R = t1 + gamma, t1L = t1 - gamma;
+        for (let j = 0; j < N - 1; j++) {
+          const rHop = (j % 2 === 0) ? t1R : t2;
+          const lHop = (j % 2 === 0) ? t1L : t2;
+          reOut[j + 1] += rHop * reIn[j];
+          imOut[j + 1] += rHop * imIn[j];
+          reOut[j] += lHop * reIn[j + 1];
+          imOut[j] += lHop * imIn[j + 1];
+        }
+      }
+    }
+
+    function launchPulse() {
+      pulseActive = true;
+      pulseTime = 0.0;
+      pulsePsiRe = new Float64Array(nSites);
+      pulsePsiIm = new Float64Array(nSites);
+      const center = 0.5 * (nSites - 1);
+      const sigma = Math.max(1.2, nSites * 0.07);
+      let norm2 = 0.0;
+      for (let j = 0; j < nSites; j++) {
+        const val = Math.exp(-0.5 * Math.pow((j - center) / sigma, 2));
+        pulsePsiRe[j] = val;
+        norm2 += val * val;
+      }
+      const inv = 1.0 / Math.sqrt(norm2);
+      for (let j = 0; j < nSites; j++) pulsePsiRe[j] *= inv;
+      document.getElementById('btnPulse').textContent = 'Stop Pulse';
+      if (!animId) animId = requestAnimationFrame(tickPulse);
+    }
+
+    function stopPulse() {
+      pulseActive = false;
+      document.getElementById('btnPulse').textContent = 'Launch Bulk Pulse';
+      if (animId) {
+        cancelAnimationFrame(animId);
+        animId = null;
+      }
+      drawSkinCanvas();
+    }
+
+    function stepPulseRK4(dt) {
+      const N = nSites;
+      const k1r = new Float64Array(N), k1i = new Float64Array(N);
+      const k2r = new Float64Array(N), k2i = new Float64Array(N);
+      const k3r = new Float64Array(N), k3i = new Float64Array(N);
+      const k4r = new Float64Array(N), k4i = new Float64Array(N);
+      const tr = new Float64Array(N), ti = new Float64Array(N);
+      const hr = new Float64Array(N), hi = new Float64Array(N);
+
+      // d psi / dt = -i H psi => dRe = Im(H psi), dIm = -Re(H psi)
+      applyHObc(pulsePsiRe, pulsePsiIm, hr, hi);
+      for (let j = 0; j < N; j++) { k1r[j] = hi[j]; k1i[j] = -hr[j]; tr[j] = pulsePsiRe[j] + 0.5 * dt * k1r[j]; ti[j] = pulsePsiIm[j] + 0.5 * dt * k1i[j]; }
+      applyHObc(tr, ti, hr, hi);
+      for (let j = 0; j < N; j++) { k2r[j] = hi[j]; k2i[j] = -hr[j]; tr[j] = pulsePsiRe[j] + 0.5 * dt * k2r[j]; ti[j] = pulsePsiIm[j] + 0.5 * dt * k2i[j]; }
+      applyHObc(tr, ti, hr, hi);
+      for (let j = 0; j < N; j++) { k3r[j] = hi[j]; k3i[j] = -hr[j]; tr[j] = pulsePsiRe[j] + dt * k3r[j]; ti[j] = pulsePsiIm[j] + dt * k3i[j]; }
+      applyHObc(tr, ti, hr, hi);
+      for (let j = 0; j < N; j++) { k4r[j] = hi[j]; k4i[j] = -hr[j]; }
+
+      let norm2 = 0.0;
+      for (let j = 0; j < N; j++) {
+        pulsePsiRe[j] += (dt / 6.0) * (k1r[j] + 2 * k2r[j] + 2 * k3r[j] + k4r[j]);
+        pulsePsiIm[j] += (dt / 6.0) * (k1i[j] + 2 * k2i[j] + 2 * k3i[j] + k4i[j]);
+        norm2 += pulsePsiRe[j] * pulsePsiRe[j] + pulsePsiIm[j] * pulsePsiIm[j];
+      }
+      const inv = 1.0 / Math.sqrt(Math.max(norm2, 1e-30));
+      for (let j = 0; j < N; j++) {
+        pulsePsiRe[j] *= inv;
+        pulsePsiIm[j] *= inv;
+      }
+      pulseTime += dt;
+    }
+
+    function tickPulse() {
+      if (!pulseActive) return;
+      for (let s = 0; s < 3; s++) stepPulseRK4(0.025);
+      drawSkinCanvas();
+      animId = requestAnimationFrame(tickPulse);
+    }
+
+    // =========================================================================
+    // Rendering: Top Canvas (Complex Spectrum + GBZ Circle)
+    // =========================================================================
+    const specCanvas = document.getElementById('specCanvas');
+    const sCtx = specCanvas.getContext('2d');
+    const skinCanvas = document.getElementById('skinCanvas');
+    const kCtx = skinCanvas.getContext('2d');
+
+    let leftBox = { x0: 48, y0: 20, w: 380, h: 190, eMax: 2.4 };
+
+    function drawSpecCanvas() {
+      const W = specCanvas.width, H = specCanvas.height;
+      sCtx.clearRect(0, 0, W, H);
+      sCtx.fillStyle = '#FFFFFF';
+      sCtx.fillRect(0, 0, W, H);
+
+      const eLim = Math.max(2.3 * hopT, 2.2);
+      leftBox = { x0: 48, y0: 22, w: 392, h: H - 52, eMax: eLim };
+      const lb = leftBox;
+      const mapRe = (v) => lb.x0 + ((v + eLim) / (2 * eLim)) * lb.w;
+      const mapIm = (v) => lb.y0 + ((eLim * 0.72 - v) / (1.44 * eLim)) * lb.h;
+
+      // Grid & axes for complex energy plane
+      sCtx.strokeStyle = '#EEF2F6';
+      sCtx.lineWidth = 1;
+      sCtx.beginPath();
+      sCtx.moveTo(lb.x0, mapIm(0)); sCtx.lineTo(lb.x0 + lb.w, mapIm(0));
+      sCtx.moveTo(mapRe(0), lb.y0); sCtx.lineTo(mapRe(0), lb.y0 + lb.h);
+      sCtx.stroke();
+
+      // PBC Bloch loop(s)
+      for (const branch of solved.pbcBranches) {
+        if (Math.abs(gamma) > 0.01) {
+          sCtx.fillStyle = 'rgba(158, 42, 43, 0.08)';
+          sCtx.beginPath();
+          branch.forEach(([re, im], i) => {
+            const px = mapRe(re), py = mapIm(im);
+            if (i === 0) sCtx.moveTo(px, py); else sCtx.lineTo(px, py);
+          });
+          sCtx.closePath();
+          sCtx.fill();
+        }
+        sCtx.strokeStyle = '#9E2A2B';
+        sCtx.lineWidth = 2.0;
+        sCtx.beginPath();
+        branch.forEach(([re, im], i) => {
+          const px = mapRe(re), py = mapIm(im);
+          if (i === 0) sCtx.moveTo(px, py); else sCtx.lineTo(px, py);
+        });
+        sCtx.closePath();
+        sCtx.stroke();
+
+        // Orientation arrowhead along k increasing
+        if (Math.abs(gamma) > 0.03) {
+          const idxA = Math.floor(branch.length * 0.25);
+          const idxB = (idxA + 2) % branch.length;
+          const xA = mapRe(branch[idxA][0]), yA = mapIm(branch[idxA][1]);
+          const xB = mapRe(branch[idxB][0]), yB = mapIm(branch[idxB][1]);
+          const ang = Math.atan2(yB - yA, xB - xA);
+          sCtx.fillStyle = '#9E2A2B';
+          sCtx.beginPath();
+          sCtx.moveTo(xB, yB);
+          sCtx.lineTo(xB - 7 * Math.cos(ang - 0.45), yB - 7 * Math.sin(ang - 0.45));
+          sCtx.lineTo(xB - 7 * Math.cos(ang + 0.45), yB - 7 * Math.sin(ang + 0.45));
+          sCtx.closePath();
+          sCtx.fill();
+        }
+      }
+
+      // OBC real eigenvalues
+      const yReal = mapIm(0);
+      for (let i = 0; i < solved.evals.length; i++) {
+        const px = mapRe(solved.evals[i]);
+        const isSel = showSingleMode && i === selectedMode;
+        sCtx.fillStyle = isSel ? '#0F766E' : '#162D4C';
+        sCtx.beginPath();
+        sCtx.arc(px, yReal, isSel ? 5.0 : 3.2, 0, Math.PI * 2);
+        sCtx.fill();
+        if (isSel) {
+          sCtx.strokeStyle = '#FFFFFF';
+          sCtx.lineWidth = 1.4;
+          sCtx.stroke();
+        }
+      }
+
+      // Reference energy E_B crosshair
+      const rx = mapRe(refRe), ry = mapIm(refIm);
+      sCtx.strokeStyle = solved.winding !== 0 ? '#0F766E' : '#475569';
+      sCtx.lineWidth = 1.4;
+      sCtx.beginPath();
+      sCtx.moveTo(rx - 6, ry); sCtx.lineTo(rx + 6, ry);
+      sCtx.moveTo(rx, ry - 6); sCtx.lineTo(rx, ry + 6);
+      sCtx.stroke();
+      sCtx.fillStyle = solved.winding !== 0 ? '#0F766E' : '#475569';
+      sCtx.font = 'bold 10px ui-monospace, monospace';
+      sCtx.fillText(`E_B (w=${solved.winding})`, rx + 8, ry - 6);
+
+      // Frame & labels (left)
+      sCtx.strokeStyle = '#334155';
+      sCtx.lineWidth = 1.1;
+      sCtx.strokeRect(lb.x0, lb.y0, lb.w, lb.h);
+      sCtx.fillStyle = '#334155';
+      sCtx.font = '11px -apple-system, sans-serif';
+      sCtx.textAlign = 'center';
+      sCtx.fillText('Re E', lb.x0 + lb.w / 2, lb.y0 + lb.h + 24);
+      sCtx.fillText((-eLim).toFixed(1), lb.x0, lb.y0 + lb.h + 13);
+      sCtx.fillText('0', mapRe(0), lb.y0 + lb.h + 13);
+      sCtx.fillText(eLim.toFixed(1), lb.x0 + lb.w, lb.y0 + lb.h + 13);
+      sCtx.save();
+      sCtx.translate(15, lb.y0 + lb.h / 2);
+      sCtx.rotate(-Math.PI / 2);
+      sCtx.fillText('Im E', 0, 0);
+      sCtx.restore();
+      sCtx.textAlign = 'left';
+      sCtx.font = 'bold 11px -apple-system, sans-serif';
+      sCtx.fillStyle = '#162D4C';
+      sCtx.fillText('Complex Spectrum (PBC vs. OBC)', lb.x0 + 6, lb.y0 + 14);
+
+      // Divider
+      sCtx.strokeStyle = '#DCE2E8';
+      sCtx.beginPath();
+      sCtx.moveTo(466, 12); sCtx.lineTo(466, H - 12);
+      sCtx.stroke();
+
+      // Right half: Generalized Brillouin Zone (GBZ) circle
+      const gx = 614, gy = 128, gRadMax = 84;
+      const betaMax = Math.max(2.6, solved.beta * 1.18);
+      const scale = gRadMax / betaMax;
+
+      // Axes
+      sCtx.strokeStyle = '#E2E8F0';
+      sCtx.lineWidth = 1;
+      sCtx.beginPath();
+      sCtx.moveTo(gx - gRadMax - 12, gy); sCtx.lineTo(gx + gRadMax + 12, gy);
+      sCtx.moveTo(gx, gy - gRadMax - 10); sCtx.lineTo(gx, gy + gRadMax + 10);
+      sCtx.stroke();
+
+      // Unit BZ circle |z| = 1 (dashed slate)
+      sCtx.setLineDash([4, 3]);
+      sCtx.strokeStyle = '#64748B';
+      sCtx.lineWidth = 1.4;
+      sCtx.beginPath();
+      sCtx.arc(gx, gy, 1.0 * scale, 0, Math.PI * 2);
+      sCtx.stroke();
+      sCtx.setLineDash([]);
+
+      // GBZ circle |beta| = sqrt(t_R / t_L)
+      const gbzR = solved.beta * scale;
+      sCtx.fillStyle = 'rgba(15, 118, 110, 0.10)';
+      sCtx.beginPath();
+      sCtx.arc(gx, gy, gbzR, 0, Math.PI * 2);
+      sCtx.fill();
+      sCtx.strokeStyle = '#0F766E';
+      sCtx.lineWidth = 2.2;
+      sCtx.stroke();
+
+      // Radius vector annotation
+      const ang = -Math.PI / 4;
+      sCtx.strokeStyle = '#0F766E';
+      sCtx.lineWidth = 1.4;
+      sCtx.beginPath();
+      sCtx.moveTo(gx, gy);
+      sCtx.lineTo(gx + gbzR * Math.cos(ang), gy + gbzR * Math.sin(ang));
+      sCtx.stroke();
+      sCtx.fillStyle = '#0F766E';
+      sCtx.beginPath();
+      sCtx.arc(gx + gbzR * Math.cos(ang), gy + gbzR * Math.sin(ang), 3.2, 0, Math.PI * 2);
+      sCtx.fill();
+
+      sCtx.font = 'bold 11px -apple-system, sans-serif';
+      sCtx.fillStyle = '#162D4C';
+      sCtx.textAlign = 'center';
+      sCtx.fillText('Generalized Brillouin Zone (GBZ)', gx, 22);
+      sCtx.font = '10.5px ui-monospace, monospace';
+      sCtx.fillStyle = '#0F766E';
+      sCtx.fillText(`|β| = ${solved.beta.toFixed(3)}`, gx, H - 18);
+      sCtx.fillStyle = '#64748B';
+      sCtx.fillText('dashed: |z| = 1 (Bloch BZ)', gx, H - 6);
+      sCtx.textAlign = 'left';
+    }
+
+    // =========================================================================
+    // Rendering: Bottom Canvas (Opposite-Edge Skin Pileup + IPR(gamma) Curve)
+    // =========================================================================
+    function drawSkinCanvas() {
+      const W = skinCanvas.width, H = skinCanvas.height;
+      kCtx.clearRect(0, 0, W, H);
+      kCtx.fillStyle = '#FFFFFF';
+      kCtx.fillRect(0, 0, W, H);
+
+      // Left half: Spatial distribution |psi_R(j)|^2 vs |psi_L(j)|^2
+      const lx0 = 48, ly0 = 20, lw = 392, lh = H - 50;
+      const rArr = showSingleMode ? solved.psiRProb[selectedMode] : solved.meanR;
+      const lArr = showSingleMode ? solved.psiLProb[selectedMode] : solved.meanL;
+      let maxP = 0.05;
+      for (let j = 0; j < nSites; j++) {
+        maxP = Math.max(maxP, rArr[j], lArr[j]);
+      }
+      if (pulseActive && pulsePsiRe) {
+        for (let j = 0; j < nSites; j++) {
+          const pp = pulsePsiRe[j] * pulsePsiRe[j] + pulsePsiIm[j] * pulsePsiIm[j];
+          maxP = Math.max(maxP, pp);
+        }
+      }
+      maxP *= 1.15;
+
+      const mapJ = (j) => lx0 + ((j + 0.5) / nSites) * lw;
+      const mapP = (p) => ly0 + (1.0 - p / maxP) * lh;
+      const barW = Math.max(2.0, (lw / nSites) * 0.38);
+
+      // Faint grid
+      kCtx.strokeStyle = '#EEF2F6';
+      kCtx.lineWidth = 1;
+      for (const f of [0.25, 0.5, 0.75]) {
+        const yy = ly0 + lh * f;
+        kCtx.beginPath(); kCtx.moveTo(lx0, yy); kCtx.lineTo(lx0 + lw, yy); kCtx.stroke();
+      }
+
+      // Draw bars for |psi_L|^2 (Burgundy) and |psi_R|^2 (Oxford Navy)
+      for (let j = 0; j < nSites; j++) {
+        const cx = mapJ(j);
+        const yL = mapP(lArr[j]);
+        const yR = mapP(rArr[j]);
+        kCtx.fillStyle = 'rgba(158, 42, 43, 0.55)';
+        kCtx.fillRect(cx - barW, yL, barW, ly0 + lh - yL);
+        kCtx.fillStyle = 'rgba(22, 45, 76, 0.85)';
+        kCtx.fillRect(cx, yR, barW, ly0 + lh - yR);
+      }
+
+      // Optional live non-Hermitian wavepacket pulse overlay
+      if (pulseActive && pulsePsiRe) {
+        kCtx.strokeStyle = '#0F766E';
+        kCtx.lineWidth = 2.2;
+        kCtx.beginPath();
+        for (let j = 0; j < nSites; j++) {
+          const pp = pulsePsiRe[j] * pulsePsiRe[j] + pulsePsiIm[j] * pulsePsiIm[j];
+          const px = mapJ(j), py = mapP(pp);
+          if (j === 0) kCtx.moveTo(px, py); else kCtx.lineTo(px, py);
+        }
+        kCtx.stroke();
+        kCtx.fillStyle = '#0F766E';
+        kCtx.font = 'bold 10px ui-monospace, monospace';
+        kCtx.fillText(`Live pulse t=${pulseTime.toFixed(1)}`, lx0 + lw - 110, ly0 + 14);
+      }
+
+      kCtx.strokeStyle = '#334155';
+      kCtx.lineWidth = 1.1;
+      kCtx.strokeRect(lx0, ly0, lw, lh);
+      kCtx.fillStyle = '#334155';
+      kCtx.font = '11px -apple-system, sans-serif';
+      kCtx.textAlign = 'center';
+      kCtx.fillText('Site Index j', lx0 + lw / 2, ly0 + lh + 24);
+      kCtx.fillText('1', mapJ(0), ly0 + lh + 13);
+      kCtx.fillText(String(Math.round(nSites / 2)), mapJ(Math.floor(nSites / 2)), ly0 + lh + 13);
+      kCtx.fillText(String(nSites), mapJ(nSites - 1), ly0 + lh + 13);
+      kCtx.save();
+      kCtx.translate(15, ly0 + lh / 2);
+      kCtx.rotate(-Math.PI / 2);
+      kCtx.fillText('Density |ψ(j)|²', 0, 0);
+      kCtx.restore();
+      kCtx.textAlign = 'left';
+      kCtx.font = 'bold 11px -apple-system, sans-serif';
+      kCtx.fillStyle = '#162D4C';
+      kCtx.fillText('Opposite-Edge Skin Pileup', lx0 + 6, ly0 + 14);
+
+      // Divider
+      kCtx.strokeStyle = '#DCE2E8';
+      kCtx.beginPath();
+      kCtx.moveTo(466, 12); kCtx.lineTo(466, H - 12);
+      kCtx.stroke();
+
+      // Right half: Mean IPR(gamma) curve
+      const rx0 = 510, ry0 = 20, rw = 230, rh = H - 50;
+      const gLim = maxAllowedGamma();
+      let maxIpr = 0.2;
+      for (const [, val] of iprCurve) maxIpr = Math.max(maxIpr, val);
+      maxIpr = Math.min(1.0, maxIpr * 1.15);
+
+      const mapG = (g) => rx0 + ((g + gLim) / (2 * gLim)) * rw;
+      const mapI = (v) => ry0 + (1.0 - v / maxIpr) * rh;
+
+      // Hermitian baseline 3 / (2*(N+1))
+      const iprHerm = 1.5 / (nSites + 1);
+      kCtx.setLineDash([4, 3]);
+      kCtx.strokeStyle = '#64748B';
+      kCtx.lineWidth = 1.1;
+      kCtx.beginPath();
+      kCtx.moveTo(rx0, mapI(iprHerm));
+      kCtx.lineTo(rx0 + rw, mapI(iprHerm));
+      kCtx.stroke();
+      kCtx.setLineDash([]);
+
+      // IPR(gamma) curve
+      kCtx.strokeStyle = '#0F766E';
+      kCtx.lineWidth = 2.0;
+      kCtx.beginPath();
+      iprCurve.forEach(([g, v], i) => {
+        const px = mapG(g), py = mapI(v);
+        if (i === 0) kCtx.moveTo(px, py); else kCtx.lineTo(px, py);
+      });
+      kCtx.stroke();
+
+      // Current gamma marker
+      const curX = mapG(gamma), curY = mapI(solved.meanIpr);
+      kCtx.fillStyle = '#9E2A2B';
+      kCtx.beginPath();
+      kCtx.arc(curX, curY, 4.5, 0, Math.PI * 2);
+      kCtx.fill();
+      kCtx.strokeStyle = '#FFFFFF';
+      kCtx.lineWidth = 1.4;
+      kCtx.stroke();
+
+      kCtx.strokeStyle = '#334155';
+      kCtx.lineWidth = 1.1;
+      kCtx.strokeRect(rx0, ry0, rw, rh);
+      kCtx.fillStyle = '#334155';
+      kCtx.font = '11px -apple-system, sans-serif';
+      kCtx.textAlign = 'center';
+      kCtx.fillText('Asymmetry γ', rx0 + rw / 2, ry0 + rh + 24);
+      kCtx.fillText((-gLim).toFixed(2), rx0, ry0 + rh + 13);
+      kCtx.fillText('0', mapG(0), ry0 + rh + 13);
+      kCtx.fillText(gLim.toFixed(2), rx0 + rw, ry0 + rh + 13);
+      kCtx.textAlign = 'right';
+      kCtx.font = '10px ui-monospace, monospace';
+      kCtx.fillText(maxIpr.toFixed(2), rx0 - 5, ry0 + 8);
+      kCtx.fillText('0.0', rx0 - 5, ry0 + rh);
+      kCtx.textAlign = 'left';
+      kCtx.font = 'bold 11px -apple-system, sans-serif';
+      kCtx.fillStyle = '#162D4C';
+      kCtx.fillText('Skin Localization IPR(γ)', rx0 + 6, ry0 + 14);
+    }
+
+    // =========================================================================
+    // Schema-Valid YAML Export (quantum.non_hermitian_skin_1d)
+    // =========================================================================
+    function buildNonHermitianSkinExperimentYAML() {
+      const tStr = hopT.toFixed(2);
+      const gStr = gamma.toFixed(3);
+      const dStr = (model === 'non_hermitian_ssh' ? dimerization : 0.0).toFixed(2);
+      const ebStr = refRe.toFixed(3);
+      const previewN = nSites;
+      const paperN = Math.max(40, nSites);
+      return [
+        'schema_version: "1.0"',
+        'experiment_id: quantum_non_hermitian_skin_1d_web',
+        'domain: quantum',
+        'solver: quantum.non_hermitian_skin_1d',
+        'seed: 42',
+        '',
+        'physics:',
+        `  model: ${model}`,
+        `  t: ${tStr}`,
+        `  gamma: ${gStr}`,
+        `  dimerization: ${dStr}`,
+        `  reference_energy: ${ebStr}`,
+        '',
+        'compute_profiles:',
+        '  web_preview:',
+        `    N: ${previewN}`,
+        '    n_k: 256',
+        '  paper_grade:',
+        `    N: ${paperN}`,
+        '    n_k: 512',
+        '',
+        'audit_thresholds:',
+        '  max_similarity_err: 1.0e-11',
+        '  max_obc_spectrum_err: 1.0e-10',
+        '  max_eigen_residual: 1.0e-9',
+        '  max_biorthogonality_err: 1.0e-10',
+        '  max_winding_err: 1.0e-3',
+        '',
+        'observables:',
+        '  - name: quantum.skin_mean_ipr',
+        '  - name: quantum.skin_gbz_beta',
+        '  - name: quantum.skin_spectral_winding',
+        '',
+        'sweep:',
+        '  physics.gamma: [0.0, 0.15, 0.30, 0.45, 0.60, 0.75]',
+        '',
+        'figures:',
+        '  - recipe: non_hermitian_skin_1d_spectrum',
+        '    style: nature_double',
+        '    export_tex_macros: true',
+      ].join('\n') + '\n';
+    }
+
+    function updateTelemetryAndUI() {
+      document.getElementById('gammaVal').textContent = (gamma >= 0 ? '+' : '') + gamma.toFixed(2);
+      document.getElementById('tVal').textContent = hopT.toFixed(2);
+      document.getElementById('dimerVal').textContent = dimerization.toFixed(2);
+      document.getElementById('nVal').textContent = String(nSites);
+      document.getElementById('ebBadge').textContent = `E_B = ${refRe.toFixed(2)} ${refIm >= 0 ? '+' : '−'} ${Math.abs(refIm).toFixed(2)}i`;
+      document.getElementById('modelTag').textContent = model === 'hatano_nelson' ? 'Hatano–Nelson' : 'Non-Hermitian SSH';
+
+      const badge = document.getElementById('regimeBadge');
+      if (Math.abs(gamma) < 0.015) {
+        badge.textContent = 'Hermitian Extended Bulk (w = 0)';
+        badge.className = 'regime-badge herm';
+      } else if (gamma > 0) {
+        badge.textContent = `Right Skin Pileup (w = ${solved.winding})`;
+        badge.className = 'regime-badge crit';
+      } else {
+        badge.textContent = `Left Skin Pileup (w = ${solved.winding})`;
+        badge.className = 'regime-badge';
+      }
+
+      document.getElementById('windingVal').textContent = String(solved.winding);
+      document.getElementById('windingSub').textContent = solved.winding !== 0 ? 'point-gap active' : 'outside loop / Herm.';
+      document.getElementById('betaVal').textContent = solved.beta.toFixed(3);
+      if (model === 'hatano_nelson') {
+        document.getElementById('betaSub').textContent = `t_R=${(hopT + gamma).toFixed(2)}, t_L=${(hopT - gamma).toFixed(2)}`;
+      } else {
+        const t1 = hopT * (1.0 - dimerization);
+        document.getElementById('betaSub').textContent = `t1_R=${(t1 + gamma).toFixed(2)}, t1_L=${(t1 - gamma).toFixed(2)}`;
+      }
+      document.getElementById('iprVal').textContent = solved.meanIpr.toFixed(3);
+      document.getElementById('iprSub').textContent = `Hermitian: ${(1.5 / (nSites + 1)).toFixed(3)}`;
+      const bw = solved.evals[solved.evals.length - 1] - solved.evals[0];
+      document.getElementById('bwVal').textContent = bw.toFixed(3);
+      if (model === 'hatano_nelson') {
+        const exactBw = 4.0 * Math.sqrt(hopT * hopT - gamma * gamma);
+        document.getElementById('bwSub').textContent = `4√(t²−γ²) = ${exactBw.toFixed(3)}`;
+      } else {
+        document.getElementById('bwSub').textContent = `N = ${nSites} OBC bands`;
+      }
+
+      document.getElementById('skinModeSummary').textContent = showSingleMode
+        ? `Mode n = ${selectedMode + 1}/${nSites} (E = ${solved.evals[selectedMode].toFixed(3)})`
+        : `All-mode mean · N = ${nSites}`;
+
+      document.getElementById('yamlPreview').textContent = buildNonHermitianSkinExperimentYAML();
+    }
+
+    function refreshAll(recomputeCurve = false) {
+      clampGamma();
+      if (selectedMode >= nSites) selectedMode = Math.floor(nSites / 2);
+      document.getElementById('modeSlider').max = String(nSites - 1);
+      document.getElementById('modeSlider').value = String(selectedMode);
+      document.getElementById('modeVal').textContent = `n = ${selectedMode + 1}`;
+      solved = solveSystem(model, nSites, hopT, gamma, dimerization, refRe, refIm);
+      if (recomputeCurve || iprCurve.length === 0) recomputeIprCurve();
+      updateTelemetryAndUI();
+      drawSpecCanvas();
+      drawSkinCanvas();
+    }
+
+    // =========================================================================
+    // Event Listeners
+    // =========================================================================
+    document.querySelectorAll('.model-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.model-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        model = btn.dataset.model;
+        const dGroup = document.getElementById('dimerGroup');
+        const dSlider = document.getElementById('dimerSlider');
+        if (model === 'non_hermitian_ssh') {
+          dGroup.style.opacity = '1.0';
+          dSlider.disabled = false;
+          if (Math.abs(dimerization) < 0.01) {
+            dimerization = 0.20;
+            dSlider.value = '0.20';
+          }
+        } else {
+          dGroup.style.opacity = '0.45';
+          dSlider.disabled = true;
+          dimerization = 0.0;
+          dSlider.value = '0.00';
+        }
+        if (pulseActive) stopPulse();
+        refreshAll(true);
+      });
+    });
+
+    document.getElementById('gammaSlider').addEventListener('input', (e) => {
+      gamma = parseFloat(e.target.value);
+      document.querySelectorAll('.gamma-btn').forEach(b => b.classList.remove('active'));
+      refreshAll(false);
+    });
+
+    document.querySelectorAll('.gamma-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.gamma-btn').forEach(b => b.classList.remove('active'));
+        btn.classList.add('active');
+        gamma = parseFloat(btn.dataset.gamma);
+        refreshAll(false);
+      });
+    });
+
+    document.getElementById('tSlider').addEventListener('input', (e) => {
+      hopT = parseFloat(e.target.value);
+      refreshAll(true);
+    });
+
+    document.getElementById('dimerSlider').addEventListener('input', (e) => {
+      dimerization = parseFloat(e.target.value);
+      refreshAll(true);
+    });
+
+    document.getElementById('nSlider').addEventListener('input', (e) => {
+      nSites = parseInt(e.target.value, 10);
+      if (pulseActive) stopPulse();
+      refreshAll(true);
+    });
+
+    document.getElementById('btnViewMode').addEventListener('click', () => {
+      showSingleMode = !showSingleMode;
+      document.getElementById('btnViewMode').textContent = showSingleMode ? 'View: Single Mode' : 'View: All-Mode Mean';
+      document.getElementById('modeGroup').style.display = showSingleMode ? 'block' : 'none';
+      refreshAll(false);
+    });
+
+    document.getElementById('modeSlider').addEventListener('input', (e) => {
+      selectedMode = parseInt(e.target.value, 10);
+      refreshAll(false);
+    });
+
+    document.getElementById('btnPulse').addEventListener('click', () => {
+      if (pulseActive) stopPulse();
+      else launchPulse();
+    });
+
+    specCanvas.addEventListener('click', (e) => {
+      const rect = specCanvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (specCanvas.width / rect.width);
+      const y = (e.clientY - rect.top) * (specCanvas.height / rect.height);
+      const lb = leftBox;
+      if (x >= lb.x0 && x <= lb.x0 + lb.w && y >= lb.y0 && y <= lb.y0 + lb.h) {
+        refRe = ((x - lb.x0) / lb.w) * (2 * lb.eMax) - lb.eMax;
+        refIm = lb.eMax * 0.72 - ((y - lb.y0) / lb.h) * (1.44 * lb.eMax);
+        refreshAll(false);
+      }
+    });
+
+    document.getElementById('btnCopyYaml').addEventListener('click', () => {
+      const text = buildNonHermitianSkinExperimentYAML();
+      navigator.clipboard?.writeText(text);
+      const btn = document.getElementById('btnCopyYaml');
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy YAML'; }, 1200);
+    });
+
+    document.getElementById('btnDownloadYaml').addEventListener('click', () => {
+      const blob = new Blob([buildNonHermitianSkinExperimentYAML()], { type: 'text/yaml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'non_hermitian_skin_1d_experiment.yaml';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // Initial render
+    refreshAll(true);
+  </script>
+</body>
+</html>

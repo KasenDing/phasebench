@@ -4,7 +4,7 @@ PhaseBench is organized around **four parallel capability pillars** rather than 
 
 ## Pillar 1: Audited Physics Solvers & Analytical Benchmarks (`domains/`)
 
-Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.5.0** symmetric **8 × 3** matrix is complete (**24 solvers**, **48 typed observables**, **24 recipes**, **6 zero-backend browser probes**, and **204 passing tests**).
+Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.5.0** symmetric **8 × 3** matrix is complete (**24 solvers**, **48 typed observables**, **24 recipes**, **7 zero-backend browser probes**, and **205 passing tests**).
 
 - **Quantum Mechanics (8)**
   - [x] 1D Time-Dependent Schrödinger Equation (`quantum.tdse_1d_split_step`)
@@ -51,6 +51,7 @@ Goal: instant physical intuition with zero install, exporting schema-valid `expe
 
 - [x] 60 fps 2D quantum wavepacket sandbox (`web/index.html`) with 3 presets and YAML export
 - [x] Interactive 2D GPE quantized vortex evolution probe (`web/gpe_vortex.html`) with dual density/phase view, click-to-imprint vortices, and live $\langle L_z \rangle$ / winding telemetry
+- [x] Interactive 1D Non-Hermitian skin-effect probe (`web/non_hermitian_skin.html`) with Hatano–Nelson / SSH switching, click-to-probe PBC spectral winding $w(E_B)$, GBZ $|\beta|$ circle, opposite-edge skin pileup, live bulk wavepacket pulse, and schema-valid YAML export
 - [x] Interactive 2D Ising live-temperature probe (`web/ising.html`) with YAML export
 - [x] Interactive 2D Swendsen–Wang FK multi-cluster & Metropolis comparison probe (`web/swendsen_wang.html`) with live Onsager & $\hat{\tau}_{\text{int}}$ telemetry
 - [x] Interactive 1D TUR & Reimann giant diffusion probe (`web/tur_ring.html`) with browser-native Reimann quadrature and live Langevin ensemble

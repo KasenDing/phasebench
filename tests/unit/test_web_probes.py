@@ -43,6 +43,7 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
     expected = [
         "index.html",
         "gpe_vortex.html",
+        "non_hermitian_skin.html",
         "ising.html",
         "swendsen_wang.html",
         "tur_ring.html",
@@ -57,14 +58,16 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         assert 'schema_version: "1.0"' in text
 
     gpe_html = (WEB_DIR / "gpe_vortex.html").read_text(encoding="utf-8")
+    skin_html = (WEB_DIR / "non_hermitian_skin.html").read_text(encoding="utf-8")
     ising_html = (WEB_DIR / "ising.html").read_text(encoding="utf-8")
     sw_html = (WEB_DIR / "swendsen_wang.html").read_text(encoding="utf-8")
     tur_html = (WEB_DIR / "tur_ring.html").read_text(encoding="utf-8")
     reset_html = (WEB_DIR / "stochastic_resetting.html").read_text(encoding="utf-8")
 
-    for html in (gpe_html, ising_html, sw_html, tur_html, reset_html):
+    for html in (gpe_html, skin_html, ising_html, sw_html, tur_html, reset_html):
         assert 'href="index.html"' in html
         assert 'href="gpe_vortex.html"' in html
+        assert 'href="non_hermitian_skin.html"' in html
         assert 'href="ising.html"' in html
         assert 'href="swendsen_wang.html"' in html
         assert 'href="tur_ring.html"' in html
@@ -72,6 +75,8 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
 
     assert "quantum.gpe_2d_vortex" in gpe_html
     assert "gpe_2d_vortex_dynamics" in gpe_html
+    assert "quantum.non_hermitian_skin_1d" in skin_html
+    assert "non_hermitian_skin_1d_spectrum" in skin_html
     assert "statphys.swendsen_wang_2d" in sw_html
     assert "swendsen_wang_2d_cluster_dynamics" in sw_html
     assert "thermo.tur_ring_1d" in tur_html
@@ -251,3 +256,38 @@ def test_stochastic_resetting_probe_exported_yaml_is_schema_valid_and_runnable(
     assert "thermo.resetting_mfpt" in artifact.observables
     assert "thermo.resetting_cv" in artifact.observables
     assert "thermo.resetting_ness_variance" in artifact.observables
+
+
+def test_non_hermitian_skin_probe_exported_yaml_is_schema_valid_and_runnable(
+    tmp_path: Path,
+) -> None:
+    skin_html = (WEB_DIR / "non_hermitian_skin.html").read_text(encoding="utf-8")
+    yaml_text = _extract_js_yaml_template(
+        skin_html,
+        "buildNonHermitianSkinExperimentYAML",
+        {
+            "model": "hatano_nelson",
+            "tStr": "1.00",
+            "gStr": "0.400",
+            "dStr": "0.00",
+            "ebStr": "0.000",
+            "previewN": "24",
+            "paperN": "40",
+        },
+    )
+    spec_path = tmp_path / "non_hermitian_skin_1d_experiment.yaml"
+    spec_path.write_text(yaml_text, encoding="utf-8")
+
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec = runner._load_and_validate(spec_path)
+    assert spec["solver"] == "quantum.non_hermitian_skin_1d"
+    assert spec["domain"] == "quantum"
+    assert spec["figures"][0]["recipe"] == "non_hermitian_skin_1d_spectrum"
+    recipe = get_recipe(spec["figures"][0]["recipe"])
+    assert recipe.name == "non_hermitian_skin_1d_spectrum"
+
+    artifact = runner.run_single(spec_path, profile="web_preview")
+    assert artifact.audit.passed
+    assert "quantum.skin_mean_ipr" in artifact.observables
+    assert "quantum.skin_gbz_beta" in artifact.observables
+    assert "quantum.skin_spectral_winding" in artifact.observables
