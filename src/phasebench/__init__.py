@@ -1,32 +1,4 @@
-"""PhaseBench: Closed-loop computational physics workbench."""
+"""PhaseBench: reproducible physics simulation and auditing framework."""
 
-from phasebench.core.contracts import (
-    AuditReport,
-    ExperimentRunner,
-    FigureArtifact,
-    FigureRecipe,
-    IterationDecision,
-    JournalStyle,
-    Observable,
-    ObservableValue,
-    RunArtifact,
-    SimulationResult,
-    Solver,
-)
-from phasebench.core.registry import PluginRegistry
-
-__all__ = [
-    "AuditReport",
-    "ExperimentRunner",
-    "FigureArtifact",
-    "FigureRecipe",
-    "IterationDecision",
-    "JournalStyle",
-    "Observable",
-    "ObservableValue",
-    "PluginRegistry",
-    "RunArtifact",
-    "SimulationResult",
-    "Solver",
-]
-__version__ = "0.1.0"
+__all__ = ["__version__"]
+__version__ = "0.2.0"

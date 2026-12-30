@@ -11,11 +11,12 @@ from typing import Any
 import jsonschema
 import yaml
 
+from phasebench import __version__
 from phasebench.core.runner import DefaultExperimentRunner, _repo_root
 from phasebench.viz.recipes import RECIPES
 
 PROTOCOL_VERSION = "2024-11-05"
-SERVER_INFO = {"name": "phasebench-mcp", "version": "0.1.0"}
+SERVER_INFO = {"name": "phasebench-mcp", "version": __version__}
 
 TOOL_SCHEMAS: list[dict[str, Any]] = [
     {

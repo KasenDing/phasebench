@@ -4,6 +4,37 @@ All notable changes to PhaseBench are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-29
+
+Expanded PhaseBench to a symmetric **5 × 3 audited physics matrix** (**15 solvers**, **21 typed observables**, **15 built-in 1:1 `FigureRecipe` classes**, **15 reference reproductions**, and **120 passing tests**).
+
+### Added
+
+- **Physics Domains (`src/phasebench/domains/`) — +6 Solvers & +11 Observables (15 Solvers / 21 Observables Total)**
+  - *Quantum*:
+    - `quantum.spin_chain_ed` — Exact diagonalization for 1D transverse-field Ising and XXZ Heisenberg spin chains (`quantum.ground_state_energy_per_site`, `quantum.spectral_gap`, `quantum.entanglement_entropy`).
+    - `quantum.gpe_1d_split_step` — 1D Gross–Pitaevskii equation Strang split-step FFT solver for BEC bright solitons, soliton collisions, and periodic dark-soliton pairs (`quantum.gpe_soliton_fidelity`, `quantum.gpe_energy`).
+  - *Statistical Physics*:
+    - `statphys.potts_2d_wolff` — 2D $q$-state Potts model Wolff cluster solver covering continuous ($q \le 4$) and first-order ($q > 4$) transitions (`statphys.potts_order_parameter`, `statphys.potts_specific_heat`).
+    - `statphys.ising_3d_wolff` — 3D cubic-lattice Ising single-cluster Wolff solver for finite-size scaling near $T_c \approx 4.5115$ (`statphys.magnetic_susceptibility`, paired with `statphys.binder_cumulant`).
+  - *Thermodynamics*:
+    - `thermo.kramers_escape_1d` — 1D overdamped Langevin double-well Kramers escape-rate solver with survival probability decay and Arrhenius scaling (`thermo.kramers_escape_rate`).
+    - `thermo.flashing_ratchet_1d` — 1D asymmetric flashing Brownian ratchet nonequilibrium transport solver (`thermo.ratchet_drift_velocity`, `thermo.ratchet_stokes_efficiency`).
+- **1:1 Publication Figure Pipeline (`src/phasebench/viz/recipes.py`) — +6 Built-in Recipes (15 Total)**
+  - `spin_chain_qpt_scaling` — Ground-state energy, spectral gap, and entanglement entropy scaling across the 1D TFIM quantum critical point.
+  - `gpe_1d_soliton_dynamics` — Spatiotemporal BEC density heatmap $|\psi(x, t)|^2$ and initial/numerical/analytical soliton profile comparison with adaptive bright/dark contrast.
+  - `potts_2d_phase_transition` — Multi-$q$ order parameter and specific-heat curves contrasting continuous and first-order Potts transitions.
+  - `ising_3d_binder_susceptibility` — Multi-size 3D Ising Binder cumulant crossing and susceptibility critical peak.
+  - `kramers_escape_arrhenius` — Double-well survival-probability decay and Arrhenius log-rate scaling against Kramers theory.
+  - `flashing_ratchet_transport` — Nonequilibrium ratchet drift velocity and Stokes efficiency versus flashing period.
+- **Reference Reproductions & Verification**
+  - Six new `experiment.yaml` reproductions under `reproductions/`: `quantum_tfim_spin_chain/`, `quantum_gpe_soliton/`, `statphys_potts_2d_wolff/`, `ising_3d_wolff_critical/`, `thermo_kramers_escape/`, and `thermo_flashing_ratchet/`.
+  - Expanded automated test suite from 61 to **120 passing tests** across 17 analytical and unit test modules, including full 15-recipe visual QC checks.
+
+### Changed
+
+- Bumped package version (`pyproject.toml`, `phasebench.__version__`, `phasebench-mcp` `SERVER_INFO`, and `CITATION.cff`) to `0.2.0`.
+
 ## [0.1.0] - 2026-12-29
 
 Initial milestone release delivering a complete 3 × 3 audited physics matrix, 1:1 publication figure pipeline, zero-backend browser probes, CLI, and stdio MCP server.
