@@ -6,7 +6,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.5.0] - 2026-12-30
 
-Expanded PhaseBench to a symmetric **8 × 3 audited physics matrix** (**24 solvers**, **48 typed observables**, **24 built-in 1:1 `FigureRecipe` classes**, **24 reference reproductions**, **6 zero-backend browser probes** — 2 per domain — and **204 passing tests**).
+Expanded PhaseBench to a symmetric **8 × 3 audited physics matrix** (**24 solvers**, **48 typed observables**, **24 built-in 1:1 `FigureRecipe` classes**, **24 reference reproductions**, **8 zero-backend browser probes**, and **206 passing tests**).
 
 ### Added
 
@@ -21,13 +21,15 @@ Expanded PhaseBench to a symmetric **8 × 3 audited physics matrix** (**24 solve
   - `non_hermitian_skin_1d_spectrum` (`src/phasebench/viz/non_hermitian_skin_1d_recipe.py`) — PBC complex energy loop vs. OBC real collapse, opposite-edge left/right eigenstate skin pileup, and IPR / GBZ $\beta$ scaling.
   - `wang_landau_2d_dos` (`src/phasebench/viz/wang_landau_2d_recipe.py`) — Microcanonical $\ln g(E)/N$ vs. exact Beale DOS, flat-histogram convergence diagnostics, and all-temperature reweighted specific heat $C_v(T)$ against Kaufman exact curves.
   - `stochastic_resetting_1d_mfpt` (`src/phasebench/viz/stochastic_resetting_1d_recipe.py`) — Evans–Majumdar U-shaped $\langle T(r) \rangle$ with $r^*$ optimum, Pal–Reuveni $\mathrm{CV}(r^*) = 1$ crossing, and Laplace cusp NESS vs. variance-matched Gaussian.
-- **Zero-Backend Interactive Browser Probes (`web/`) — +2 New Probes (6 Total, 2 Per Domain)**
+- **Zero-Backend Interactive Browser Probes (`web/`) — +4 New Probes (8 Total)**
   - `web/gpe_vortex.html` — Live 2D GPE quantized vortex evolution sandbox via browser-native 2D radix-2 FFT Strang split-step, dual density $|\psi|^2$ / cyclic phase $\arg\psi$ stage, click-to-imprint vortices, live $\langle L_z \rangle$ & winding telemetry, and schema-valid YAML export.
+  - `web/non_hermitian_skin.html` — Live 1D Hatano–Nelson / asymmetric SSH non-Hermitian skin-effect sandbox comparing PBC complex spectral winding loops against OBC real-spectrum collapse, opposite-edge left/right eigenstate pileup, GBZ $\beta = \sqrt{t_R/t_L}$ & IPR telemetry, and schema-valid YAML export.
+  - `web/wang_landau.html` — Live 2D Ising Wang–Landau flat-histogram density-of-states sandbox ($L \in \{4, 6, 8, 10\}$) with exact Beale $L=4$ $\ln g(E)$ overlay, finite-size Kaufman (1949) $C_v(T)$ benchmark, clickable all-temperature log-sum-exp reweighting $P_T(E)$, live spin lattice & $\log_{10}(\ln f)$ decay chart, and schema-valid YAML export.
   - `web/stochastic_resetting.html` — Live 1D stochastic resetting absorbing FPT & free-space NESS ensemble sandbox with Brownian-bridge absorption correction, Laplace cusp vs. Gaussian histogram, Evans–Majumdar / Pal–Reuveni exact curves, and schema-valid YAML export.
 - **Reference Reproductions, Visual Overview & Verification**
   - Three new `experiment.yaml` reproductions under `reproductions/`: `quantum_non_hermitian_skin_1d/`, `statphys_wang_landau_ising_2d/`, and `thermo_stochastic_resetting_1d/`.
-  - Redesigned `docs/assets/hero_plate.svg` (via `scripts/build_compact_hero_svg.py`) to showcase the symmetric 8 × 3 v0.5.0 audited physics matrix, 6 browser probes, and closed-loop workflow.
-  - Expanded automated test suite from 176 to **204 passing tests**, covering all 24 solvers, 24 figure recipes, and all 6 cross-linked browser probes.
+  - Redesigned `docs/assets/hero_plate.svg` (via `scripts/build_compact_hero_svg.py`) to showcase the symmetric 8 × 3 v0.5.0 audited physics matrix, 8 browser probes, and closed-loop workflow.
+  - Expanded automated test suite from 176 to **206 passing tests**, covering all 24 solvers, 24 figure recipes, and all 8 cross-linked browser probes.
 
 ### Changed
 

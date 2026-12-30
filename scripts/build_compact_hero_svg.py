@@ -308,7 +308,7 @@ def main() -> None:
     # 5. Row 3 (d): Closed-Loop Verification Pipeline
     wf_y = 572.0
     wf_nodes = [
-        ("Web Probes / YAML", "6 Probes · schema v1.0", "#FFFFFF", "#162D4C", "#162D4C"),
+        ("Web Probes / YAML", "8 Probes · schema v1.0", "#FFFFFF", "#162D4C", "#162D4C"),
         ("Solve &amp; Audit", "24 Solvers · AuditReport", "#F0FDFA", "#0F766E", "#0F766E"),
         ("Run Ledger", "data.npz + ledger.jsonl", "#FFFFFF", "#162D4C", "#162D4C"),
         ("1:1 Publish", "24 Recipes · APS/Nature", "#FDF2F2", "#9E2A2B", "#9E2A2B"),
@@ -395,9 +395,9 @@ def main() -> None:
   <rect x="830" y="16" width="88" height="24" rx="12" fill="#FDF2F2" stroke="#9E2A2B" stroke-width="1.0"/>
   <text x="874" y="32" text-anchor="middle" class="t-sans" style="font-size:11.2px;font-weight:700;fill:#9E2A2B;">24 Recipes</text>
   <rect x="924" y="16" width="92" height="24" rx="12" fill="#F7F9FC" stroke="#475569" stroke-width="1.0"/>
-  <text x="970" y="32" text-anchor="middle" class="t-sans" style="font-size:11.2px;font-weight:700;fill:#475569;">6 Probes</text>
+  <text x="970" y="32" text-anchor="middle" class="t-sans" style="font-size:11.2px;font-weight:700;fill:#475569;">8 Probes</text>
   <rect x="1022" y="16" width="86" height="24" rx="12" fill="#E6F4F2" stroke="#0F766E" stroke-width="1.1"/>
-  <text x="1065" y="32" text-anchor="middle" class="t-sans" style="font-size:11.2px;font-weight:700;fill:#0F766E;">204 PASS</text>
+  <text x="1065" y="32" text-anchor="middle" class="t-sans" style="font-size:11.2px;font-weight:700;fill:#0F766E;">206 PASS</text>
   <line x1="32" y1="49" x2="1108" y2="49" stroke="#E2E8F0" stroke-width="1.1"/>
 
   <!-- Panel (a): Quantum Double-Slit -->
