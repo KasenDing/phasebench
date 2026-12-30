@@ -4,7 +4,7 @@ PhaseBench is organized around **four parallel capability pillars** rather than 
 
 ## Pillar 1: Audited Physics Solvers & Analytical Benchmarks (`domains/`)
 
-Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The v0.4.0 symmetric **7 × 3** matrix (21 solvers) is complete; **v0.5.0** expands PhaseBench toward a symmetric **8 × 3** matrix (24 solvers), with all three v0.5.0 solvers (`thermo.stochastic_resetting_1d`, `quantum.non_hermitian_skin_1d`, and `statphys.wang_landau_ising_2d`) now complete (24 solvers total, 48 observables, 24 recipes, 203 passing tests).
+Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The v0.4.0 symmetric **7 × 3** matrix (21 solvers) is complete; **v0.5.0** expands PhaseBench toward a symmetric **8 × 3** matrix (24 solvers), with all three v0.5.0 solvers (`thermo.stochastic_resetting_1d`, `quantum.non_hermitian_skin_1d`, and `statphys.wang_landau_ising_2d`) now complete (24 solvers total, 48 observables, 24 recipes, 204 passing tests).
 
 - **Quantum Mechanics**
   - [x] 1D Time-Dependent Schrödinger Equation (`quantum.tdse_1d_split_step`)
@@ -57,7 +57,7 @@ Goal: instant physical intuition with zero install, exporting schema-valid `expe
 - [x] Interactive 2D Ising live-temperature probe (`web/ising.html`) with YAML export
 - [x] Interactive 2D Swendsen–Wang FK multi-cluster & Metropolis comparison probe (`web/swendsen_wang.html`) with live Onsager & $\hat{\tau}_{\text{int}}$ telemetry
 - [x] Interactive 1D TUR & Reimann giant diffusion probe (`web/tur_ring.html`) with browser-native Reimann quadrature and live Langevin ensemble
-- [ ] **v0.5.0**: Interactive 1D Stochastic Resetting (Evans–Majumdar MFPT & Laplace NESS) browser probe (`web/stochastic_resetting.html`)
+- [x] **v0.5.0**: Interactive 1D Stochastic Resetting (Evans–Majumdar MFPT & Laplace NESS) browser probe (`web/stochastic_resetting.html`) with live absorbing ensemble, Laplace cusp NESS vs. Gaussian, and schema-valid YAML export
 - [ ] Live GitHub Pages deployment for zero-friction web access
 - [ ] WebGL2 / WebGPU solver option for high-resolution 2D lattices (`512x512`)
 

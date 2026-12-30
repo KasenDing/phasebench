@@ -46,6 +46,7 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         "ising.html",
         "swendsen_wang.html",
         "tur_ring.html",
+        "stochastic_resetting.html",
     ]
     for name in expected:
         path = WEB_DIR / name
@@ -59,13 +60,15 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
     ising_html = (WEB_DIR / "ising.html").read_text(encoding="utf-8")
     sw_html = (WEB_DIR / "swendsen_wang.html").read_text(encoding="utf-8")
     tur_html = (WEB_DIR / "tur_ring.html").read_text(encoding="utf-8")
+    reset_html = (WEB_DIR / "stochastic_resetting.html").read_text(encoding="utf-8")
 
-    for html in (gpe_html, ising_html, sw_html, tur_html):
+    for html in (gpe_html, ising_html, sw_html, tur_html, reset_html):
         assert 'href="index.html"' in html
         assert 'href="gpe_vortex.html"' in html
         assert 'href="ising.html"' in html
         assert 'href="swendsen_wang.html"' in html
         assert 'href="tur_ring.html"' in html
+        assert 'href="stochastic_resetting.html"' in html
 
     assert "quantum.gpe_2d_vortex" in gpe_html
     assert "gpe_2d_vortex_dynamics" in gpe_html
@@ -73,6 +76,8 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
     assert "swendsen_wang_2d_cluster_dynamics" in sw_html
     assert "thermo.tur_ring_1d" in tur_html
     assert "tur_ring_1d_precision_bound" in tur_html
+    assert "thermo.stochastic_resetting_1d" in reset_html
+    assert "stochastic_resetting_1d_mfpt" in reset_html
 
 
 def test_swendsen_wang_probe_exported_yaml_is_schema_valid_and_runnable(
@@ -200,3 +205,49 @@ def test_gpe_vortex_probe_exported_yaml_is_schema_valid_and_runnable(
     assert "quantum.gpe_2d_angular_momentum" in artifact.observables
     assert "quantum.gpe_2d_vortex_charge" in artifact.observables
     assert "quantum.gpe_2d_vortex_precession" in artifact.observables
+
+
+def test_stochastic_resetting_probe_exported_yaml_is_schema_valid_and_runnable(
+    tmp_path: Path,
+) -> None:
+    reset_html = (WEB_DIR / "stochastic_resetting.html").read_text(encoding="utf-8")
+    yaml_text = _extract_js_yaml_template(
+        reset_html,
+        "buildResettingExperimentYAML",
+        {
+            "dStr": "1.00",
+            "x0Str": "1.00",
+            "rStr": "2.5396",
+            "previewN": "800",
+            "paperN": "4000",
+        },
+    )
+    spec_path = tmp_path / "stochastic_resetting_1d_experiment.yaml"
+    spec_path.write_text(yaml_text, encoding="utf-8")
+
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec = runner._load_and_validate(spec_path)
+    assert spec["solver"] == "thermo.stochastic_resetting_1d"
+    assert spec["domain"] == "thermo"
+    assert spec["figures"][0]["recipe"] == "stochastic_resetting_1d_mfpt"
+    recipe = get_recipe(spec["figures"][0]["recipe"])
+    assert recipe.name == "stochastic_resetting_1d_mfpt"
+
+    fast_spec = dict(spec)
+    fast_spec["compute_profiles"] = {
+        "web_preview": {
+            "dt": 0.005,
+            "n_fpt_trajectories": 1200,
+            "n_ness_trajectories": 1200,
+            "ness_steps": 800,
+            "max_fpt_time": 40.0,
+        },
+        "paper_grade": spec["compute_profiles"]["paper_grade"],
+    }
+    fast_path = tmp_path / "fast_resetting.yaml"
+    fast_path.write_text(yaml.safe_dump(fast_spec, sort_keys=False), encoding="utf-8")
+    artifact = runner.run_single(fast_path, profile="web_preview")
+    assert artifact.audit.passed
+    assert "thermo.resetting_mfpt" in artifact.observables
+    assert "thermo.resetting_cv" in artifact.observables
+    assert "thermo.resetting_ness_variance" in artifact.observables
