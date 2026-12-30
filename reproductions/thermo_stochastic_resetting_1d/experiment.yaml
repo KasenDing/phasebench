@@ -39,3 +39,8 @@ observables:
 
 sweep:
   physics.r: [0.35, 0.80, 1.50, 2.539638, 4.50, 8.00, 12.00]
+
+figures:
+  - recipe: stochastic_resetting_1d_mfpt
+    style: nature_double
+    export_tex_macros: true

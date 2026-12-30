@@ -4,7 +4,7 @@ PhaseBench is organized around **four parallel capability pillars** rather than 
 
 ## Pillar 1: Audited Physics Solvers & Analytical Benchmarks (`domains/`)
 
-Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The v0.4.0 symmetric **7 × 3** matrix (21 solvers) is complete; **v0.5.0** expands PhaseBench toward a symmetric **8 × 3** matrix (24 solvers), starting with `thermo.stochastic_resetting_1d` (22 solvers total, 42 observables, 183 passing tests).
+Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The v0.4.0 symmetric **7 × 3** matrix (21 solvers) is complete; **v0.5.0** expands PhaseBench toward a symmetric **8 × 3** matrix (24 solvers), starting with `thermo.stochastic_resetting_1d` (22 solvers total, 42 observables, 22 recipes, 186 passing tests).
 
 - **Quantum Mechanics**
   - [x] 1D Time-Dependent Schrödinger Equation (`quantum.tdse_1d_split_step`)
@@ -43,7 +43,8 @@ Goal: zero post-processing in Illustrator or Inkscape between simulation output 
 - [x] Built-in 1:1 `FigureRecipe` library covering all 21 v0.4.0 solvers (`tunneling_1d_multipanel`, `tdse_2d_probability_map`, `lindblad_qubit_decoherence`, `spin_chain_qpt_scaling`, `gpe_1d_soliton_dynamics`, `floquet_1d_localization`, `gpe_2d_vortex_dynamics`, `ising_2d_order_parameter`, `ising_2d_binder_crossing`, `xy_2d_helicity_modulus`, `potts_2d_phase_transition`, `ising_3d_binder_susceptibility`, `percolation_2d_critical`, `swendsen_wang_2d_cluster_dynamics`, `jarzynski_work_distribution`, `crooks_work_overlap`, `baoab_equipartition_convergence`, `kramers_escape_arrhenius`, `flashing_ratchet_transport`, `brownian_heat_engine_tradeoff`, `tur_ring_1d_precision_bound`)
 - [x] Multi-lattice $L$ finite-size scaling Binder crossing plots (`ising_2d_binder_crossing`, `ising_3d_binder_susceptibility`)
 - [x] CLI figure pipeline (`phasebench plot <run_dir> --recipe <name> --style aps_prl_single`)
-- [ ] **v0.5.0**: 1:1 `FigureRecipe` trio for the 8×3 solvers (`stochastic_resetting_1d_mfpt`, `non_hermitian_skin_1d_spectrum`, `wang_landau_2d_dos`)
+- [x] **v0.5.0**: 1D Stochastic Resetting `FigureRecipe` (`stochastic_resetting_1d_mfpt`) with Evans–Majumdar U-shaped MFPT, Pal–Reuveni $\mathrm{CV}(r^*) = 1$ crossing, and Laplace cusp NESS vs. matched Gaussian
+- [ ] **v0.5.0**: Remaining 8×3 `FigureRecipe` pair (`non_hermitian_skin_1d_spectrum`, `wang_landau_2d_dos`)
 - [ ] Additional presets (`ieee_single`) and complex amplitude-phase dual-encoding primitives
 
 ## Pillar 3: Browser-Native Interactive Probes (`web/`)

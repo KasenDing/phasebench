@@ -1,4 +1,4 @@
-"""Unit tests for all 21 1:1 FigureRecipes and phasebench plot CLI."""
+"""Unit tests for all 22 1:1 FigureRecipes and phasebench plot CLI."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from phasebench.viz.recipes import RECIPES, get_recipe, resolve_style
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_all_twenty_one_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
+def test_all_twenty_two_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
     runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
     cases = [
         ("quantum_tunneling_1d", "tunneling_1d_multipanel", "aps_prl_single"),
@@ -38,6 +38,7 @@ def test_all_twenty_one_domain_recipes_render_and_pass_qc(tmp_path: Path) -> Non
         ("thermo_flashing_ratchet", "flashing_ratchet_transport", "nature_single"),
         ("thermo_brownian_heat_engine", "brownian_heat_engine_tradeoff", "nature_single"),
         ("thermo_tur_ring_1d", "tur_ring_1d_precision_bound", "nature_double"),
+        ("thermo_stochastic_resetting_1d", "stochastic_resetting_1d_mfpt", "nature_double"),
     ]
     assert set(RECIPES.keys()) == {c[1] for c in cases}
 
@@ -469,6 +470,7 @@ def test_floquet_1d_localization_recipe_sweep(tmp_path: Path) -> None:
         "lindblad_qubit_decoherence",
         "tdse_2d_probability_map",
         "baoab_equipartition_convergence",
+        "stochastic_resetting_1d_mfpt",
     ],
 )
 def test_new_recipes_reject_empty_runs(tmp_path: Path, recipe_name: str) -> None:
@@ -485,6 +487,7 @@ def test_new_recipes_reject_empty_runs(tmp_path: Path, recipe_name: str) -> None
         ("thermo_flashing_ratchet", "flashing_ratchet_transport.pdf"),
         ("thermo_brownian_heat_engine", "brownian_heat_engine_tradeoff.pdf"),
         ("thermo_tur_ring_1d", "tur_ring_1d_precision_bound.pdf"),
+        ("thermo_stochastic_resetting_1d", "stochastic_resetting_1d_mfpt.pdf"),
         ("statphys_percolation_2d", "percolation_2d_critical.pdf"),
         ("statphys_swendsen_wang_2d", "swendsen_wang_2d_cluster_dynamics.pdf"),
         ("quantum_tfim_spin_chain", "spin_chain_qpt_scaling.pdf"),
@@ -603,3 +606,34 @@ def test_gpe_2d_vortex_recipe_double_and_single(tmp_path: Path) -> None:
         assert r"\GPEAngularMomentum" in macros_tex
         assert r"\GPEVortexCharge" in macros_tex
         assert r"\GPEVortexPrecession" in macros_tex
+
+
+def test_stochastic_resetting_1d_mfpt_recipe_double_and_single(tmp_path: Path) -> None:
+    """StochasticResetting1DMFPTRecipe renders rate sweep cleanly at double and single widths."""
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec_path = REPO_ROOT / "reproductions" / "thermo_stochastic_resetting_1d" / "experiment.yaml"
+    base = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
+
+    runs = []
+    for idx, rate in enumerate([0.35, 0.80, 1.50, 2.539638, 4.50, 8.00, 12.00]):
+        pt = dict(base)
+        pt.pop("sweep", None)
+        pt["experiment_id"] = f"reset1d_viz_s{idx}"
+        pt["physics"] = dict(base["physics"], r=rate)
+        pt_path = tmp_path / f"reset_pt_{idx}.yaml"
+        pt_path.write_text(yaml.safe_dump(pt, sort_keys=False), encoding="utf-8")
+        runs.append(runner.run_single(pt_path, profile="web_preview"))
+
+    recipe = get_recipe("stochastic_resetting_1d_mfpt")
+    for style_name in ("nature_double", "nature_single"):
+        out_dir = tmp_path / f"figs_{style_name}"
+        fig_art = recipe.render(runs, resolve_style(style_name), out_dir)
+        assert fig_art.qc_passed, f"{style_name} QC failed: {fig_art.qc_issues}"
+        assert fig_art.pdf_path.exists()
+        assert fig_art.svg_path.exists()
+        assert fig_art.preview_png.exists()
+        assert fig_art.tex_macros_path is not None and fig_art.tex_macros_path.exists()
+        macros_tex = fig_art.tex_macros_path.read_text(encoding="utf-8")
+        assert r"\ResettingMFPT" in macros_tex
+        assert r"\ResettingCV" in macros_tex
+        assert r"\ResettingNESSVar" in macros_tex
