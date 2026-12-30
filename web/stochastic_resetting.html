@@ -1,0 +1,920 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhaseBench — 1D Stochastic Resetting (Evans–Majumdar &amp; Laplace NESS) Probe</title>
+  <style>
+    :root {
+      --navy: #162D4C;
+      --teal: #0F766E;
+      --teal-soft: #E6F4F2;
+      --burgundy: #9E2A2B;
+      --amber: #B45309;
+      --slate: #475569;
+      --bg: #FAFBFC;
+      --surface: #FFFFFF;
+      --border: #DCE2E8;
+      --text: #1A2433;
+      --muted: #5A6778;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.45; }
+    header {
+      border-bottom: 1px solid var(--border); background: var(--surface);
+      padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 18px; color: var(--navy); }
+    .brand span { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .nav-links { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .nav-pill {
+      font-size: 12px; font-family: var(--mono); padding: 5px 10px; border-radius: 4px;
+      border: 1px solid var(--border); text-decoration: none; color: var(--navy); background: var(--bg);
+    }
+    .nav-pill.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    main {
+      max-width: 1180px; margin: 20px auto; padding: 0 20px 32px;
+      display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      font-family: var(--sans); font-size: 12px; font-weight: 600; padding: 6px 11px;
+      border-radius: 4px; border: 1px solid var(--border); background: var(--surface); color: var(--navy); cursor: pointer;
+    }
+    .btn.primary { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .btn.teal { background: var(--teal); color: #FFF; border-color: var(--teal); }
+    .btn:hover { opacity: 0.9; }
+    .regime-badge {
+      font-family: var(--mono); font-size: 11px; font-weight: 600; padding: 3px 8px;
+      border-radius: 3px; background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal);
+    }
+    .regime-badge.crit { background: #FDF2F2; color: var(--burgundy); border-color: var(--burgundy); }
+    .stage-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+      padding: 8px 10px; margin-bottom: 10px;
+    }
+    .stage-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap;
+    }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+    canvas { width: 100%; display: block; border-radius: 3px; }
+    #trajCanvas { height: 235px; background: #FFFFFF; border: 1px solid #E5EAF0; }
+    #curveCanvas { height: 190px; background: #FFFFFF; border: 1px solid #E5EAF0; }
+    .telemetry {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px;
+      font-family: var(--mono); font-size: 12px;
+    }
+    @media (max-width: 560px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 8px 6px; text-align: center; }
+    .metric .label { display: block; font-size: 10px; color: var(--muted); }
+    .metric .val { font-size: 14px; font-weight: 700; color: var(--navy); }
+    .metric .sub { display: block; font-size: 10px; color: var(--teal); margin-top: 2px; }
+    .control-group { margin-bottom: 14px; }
+    .control-group label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    .control-group input[type="range"] { width: 100%; accent-color: var(--navy); }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .preset-btn {
+      flex: 1; font-size: 11px; font-family: var(--mono); padding: 4px 6px;
+      border: 1px solid var(--border); border-radius: 3px; background: var(--bg); color: var(--navy); cursor: pointer;
+    }
+    .preset-btn.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .preset-btn.crit { border-color: var(--burgundy); color: var(--burgundy); }
+    .preset-btn.crit.active { background: var(--burgundy); color: #FFF; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    pre.yaml-preview {
+      margin: 10px 0 0; padding: 10px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 4px; font-family: var(--mono); font-size: 11px; max-height: 220px; overflow: auto; white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PhaseBench</h1>
+      <span>1D Stochastic Resetting Probe · thermo.stochastic_resetting_1d</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-pill" href="index.html">Quantum · 2D Wavepacket</a>
+      <a class="nav-pill" href="gpe_vortex.html">Quantum · 2D GPE Vortex</a>
+      <a class="nav-pill" href="ising.html">StatPhys · 2D Ising</a>
+      <a class="nav-pill" href="swendsen_wang.html">StatPhys · 2D Swendsen–Wang</a>
+      <a class="nav-pill" href="tur_ring.html">Thermo · 1D TUR Ring</a>
+      <a class="nav-pill active" href="stochastic_resetting.html">Thermo · 1D Resetting</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <div class="btn-row">
+          <button id="btnToggle" class="btn primary">Pause</button>
+          <button id="btnReset" class="btn">Reset Ensemble</button>
+          <span id="regimeBadge" class="regime-badge crit">Optimal Search (r ≈ r*, CV = 1)</span>
+        </div>
+        <span id="fpsBadge" style="font-family:var(--mono);font-size:11px;color:var(--teal);">60 fps</span>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>Left: Absorbing Target x=0 &amp; Reset Jumps to x₀ &nbsp;|&nbsp; Right: Laplace Cusp NESS vs. Gaussian</span>
+          <span id="rStarSummary">r* = 2.54 · r/r* = 1.00</span>
+        </div>
+        <canvas id="trajCanvas" width="760" height="235"></canvas>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>
+            <span class="legend-dot" style="background:#162D4C"></span>Evans–Majumdar ⟨T(r)⟩ (left)
+            &nbsp;
+            <span class="legend-dot" style="background:#0F766E"></span>Pal–Reuveni CV(r) (right)
+            &nbsp;
+            <span class="legend-dot" style="background:#9E2A2B"></span>CV(r*) = 1
+          </span>
+          <span>● Exact &nbsp; ○ Live MC</span>
+        </div>
+        <canvas id="curveCanvas" width="760" height="190"></canvas>
+      </div>
+
+      <div class="telemetry">
+        <div class="metric">
+          <span class="label">MFPT ⟨T(r)⟩</span>
+          <span id="mfptVal" class="val">1.54</span>
+          <span id="mfptExactVal" class="sub">exact: 1.544</span>
+        </div>
+        <div class="metric">
+          <span class="label">Pal–Reuveni CV</span>
+          <span id="cvVal" class="val">1.00</span>
+          <span id="cvExactVal" class="sub">exact: 1.000</span>
+        </div>
+        <div class="metric">
+          <span class="label">NESS Var 2D/r</span>
+          <span id="varVal" class="val">0.79</span>
+          <span id="varExactVal" class="sub">exact: 0.788</span>
+        </div>
+        <div class="metric">
+          <span class="label">Absorbed Samples</span>
+          <span id="hitsVal" class="val">0</span>
+          <span id="rOptVal" class="sub">r* = 2.540</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="control-group">
+        <label><span>Resetting Rate r</span><span id="rateVal" style="font-family:var(--mono);">2.54 (1.00 r*)</span></label>
+        <input id="rateSlider" type="range" min="0.15" max="14.0" step="0.01" value="2.54" />
+        <div class="preset-row">
+          <button class="preset-btn rate-btn" data-ratio="0.35">Under 0.35 r*</button>
+          <button class="preset-btn rate-btn crit active" data-ratio="1.00">Opt r*</button>
+          <button class="preset-btn rate-btn" data-ratio="3.50">Over 3.5 r*</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label><span>Diffusivity D</span><span id="dVal" style="font-family:var(--mono);">1.00</span></label>
+        <input id="dSlider" type="range" min="0.25" max="2.50" step="0.05" value="1.00" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Start / Reset Position x₀</span><span id="x0Val" style="font-family:var(--mono);">1.00</span></label>
+        <input id="x0Slider" type="range" min="0.50" max="2.00" step="0.05" value="1.00" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Live Ensemble N</span><span id="nVal" style="font-family:var(--mono);">800</span></label>
+        <input id="nSlider" type="range" min="200" max="2000" step="100" value="800" />
+      </div>
+
+      <div class="btn-row" style="margin-top:8px;">
+        <button id="btnCopyYaml" class="btn teal" style="flex:1;">Copy YAML</button>
+        <button id="btnDownloadYaml" class="btn primary" style="flex:1;">Download experiment.yaml</button>
+      </div>
+      <div class="hint">
+        Exports a schema-valid <code>thermo.stochastic_resetting_1d</code> spec directly runnable via <code>phasebench run</code> and <code>phasebench plot</code>.
+      </div>
+      <pre id="yamlPreview" class="yaml-preview"></pre>
+    </aside>
+  </main>
+
+  <script>
+    // =========================================================================
+    // Exact Evans-Majumdar (2011) & Pal-Reuveni (2017) analytical benchmarks
+    // =========================================================================
+    const Z_STAR = 1.5936242600400401; // Root of (1 - z/2) exp(z) = 1
+
+    function optimalRate(D, x0) {
+      return (Z_STAR * Z_STAR * D) / (x0 * x0);
+    }
+
+    function exactMFPT(r, D, x0) {
+      const z = Math.sqrt(r / D) * x0;
+      return Math.expm1(z) / r;
+    }
+
+    function exactCV(r, D, x0) {
+      const z = Math.sqrt(r / D) * x0;
+      const ez = Math.exp(z);
+      const em1 = Math.expm1(z);
+      const num = ez * ez - 2.0 * z * ez - 1.0;
+      const cvSq = Math.max(0.0, num / (em1 * em1));
+      return Math.sqrt(cvSq);
+    }
+
+    function exactNESSVar(r, D) {
+      return (2.0 * D) / r;
+    }
+
+    // =========================================================================
+    // State & Live Brownian Ensemble with Poisson Stochastic Resetting
+    // =========================================================================
+    let rateR = 2.54;
+    let diffD = 1.0;
+    let startX0 = 1.0;
+    let nEnsemble = 800;
+    let running = true;
+
+    const DT = 0.005;
+    const SUBSTEPS = 3;
+    const N_TRACKED = 7;
+    const TRAIL_LEN = 120;
+
+    // Free-space NESS ensemble
+    let nessX = new Float64Array(nEnsemble);
+    // First-passage absorbing ensemble (target at x = 0)
+    let fptX = new Float64Array(nEnsemble);
+    let fptAge = new Float64Array(nEnsemble);
+
+    // Tracked visual trajectories (history of {x, reset})
+    let trails = [];
+
+    // Online Welford statistics for absorbed first-passage times
+    let hitCount = 0;
+    let hitMean = 0.0;
+    let hitM2 = 0.0;
+
+    // Box-Muller Gaussian generator
+    let spareGauss = null;
+    function randn() {
+      if (spareGauss !== null) {
+        const v = spareGauss;
+        spareGauss = null;
+        return v;
+      }
+      let u = 0, v = 0;
+      while (u <= 1e-12) u = Math.random();
+      v = Math.random();
+      const mag = Math.sqrt(-2.0 * Math.log(u));
+      spareGauss = mag * Math.sin(2.0 * Math.PI * v);
+      return mag * Math.cos(2.0 * Math.PI * v);
+    }
+
+    function initEnsemble() {
+      nessX = new Float64Array(nEnsemble);
+      fptX = new Float64Array(nEnsemble);
+      fptAge = new Float64Array(nEnsemble);
+      for (let i = 0; i < nEnsemble; i++) {
+        // Initialize NESS near exact Laplace for fast visual convergence
+        const u = Math.random() - 0.5;
+        const alpha0 = Math.sqrt(rateR / diffD);
+        nessX[i] = startX0 - (Math.sign(u) * Math.log(1.0 - 2.0 * Math.abs(u))) / alpha0;
+        fptX[i] = startX0;
+        fptAge[i] = 0.0;
+      }
+      trails = [];
+      for (let k = 0; k < N_TRACKED; k++) {
+        trails.push({ x: startX0, hist: [{ x: startX0, jump: false }] });
+      }
+      hitCount = 0;
+      hitMean = 0.0;
+      hitM2 = 0.0;
+    }
+
+    function stepSimulation() {
+      const pReset = 1.0 - Math.exp(-rateR * DT);
+      const sigma = Math.sqrt(2.0 * diffD * DT);
+
+      for (let s = 0; s < SUBSTEPS; s++) {
+        // 1. Free-space NESS ensemble
+        for (let i = 0; i < nEnsemble; i++) {
+          if (Math.random() < pReset) {
+            nessX[i] = startX0;
+          } else {
+            nessX[i] += sigma * randn();
+          }
+        }
+
+        // 2. Absorbing first-passage ensemble (target at x <= 0)
+        for (let i = 0; i < nEnsemble; i++) {
+          fptAge[i] += DT;
+          if (Math.random() < pReset) {
+            fptX[i] = startX0;
+          } else {
+            const xPrev = fptX[i];
+            const xNext = xPrev + sigma * randn();
+            // Brownian-bridge intra-step absorption correction
+            const crossed = xNext <= 0.0 ||
+              (xPrev > 0.0 && Math.random() < Math.exp((-xPrev * xNext) / (diffD * DT)));
+            if (crossed) {
+              const tHit = fptAge[i];
+              hitCount += 1;
+              const delta = tHit - hitMean;
+              hitMean += delta / hitCount;
+              hitM2 += delta * (tHit - hitMean);
+              fptX[i] = startX0;
+              fptAge[i] = 0.0;
+            } else {
+              fptX[i] = xNext;
+            }
+          }
+        }
+
+        // 3. Visual tracked trajectories (with absorption + reset)
+        for (let k = 0; k < N_TRACKED; k++) {
+          const tr = trails[k];
+          let jump = false;
+          if (Math.random() < pReset) {
+            tr.x = startX0;
+            jump = true;
+          } else {
+            const xNext = tr.x + sigma * randn();
+            if (xNext <= 0.0) {
+              tr.x = startX0;
+              jump = true;
+            } else {
+              tr.x = xNext;
+            }
+          }
+          tr.hist.push({ x: tr.x, jump });
+          if (tr.hist.length > TRAIL_LEN) tr.hist.shift();
+        }
+      }
+    }
+
+    // =========================================================================
+    // Canvas Rendering
+    // =========================================================================
+    const trajCanvas = document.getElementById('trajCanvas');
+    const trajCtx = trajCanvas.getContext('2d');
+    const curveCanvas = document.getElementById('curveCanvas');
+    const curveCtx = curveCanvas.getContext('2d');
+
+    const TRAIL_COLORS = [
+      '#162D4C', '#0F766E', '#9E2A2B', '#2563EB', '#B45309', '#475569', '#0D9488'
+    ];
+
+    function drawTrajAndNESS() {
+      const ctx = trajCtx;
+      const W = trajCanvas.width;
+      const H = trajCanvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const splitX = Math.floor(W * 0.56);
+      const padT = 18;
+      const padB = 28;
+      const plotH = H - padT - padB;
+
+      // Vertical divider between trajectory panel and NESS panel
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(splitX, 8);
+      ctx.lineTo(splitX, H - 8);
+      ctx.stroke();
+
+      // ---- Left panel: Live Resetting Trajectories x(t) ----
+      const lPadL = 42;
+      const lPadR = 14;
+      const lW = splitX - lPadL - lPadR;
+      const xMinTraj = -0.15;
+      const xMaxTraj = Math.max(startX0 * 2.5, startX0 + 2.2 * Math.sqrt(2.0 * diffD / Math.max(rateR, 0.2)));
+      const yOfX = (xVal) => padT + plotH * (1.0 - (xVal - xMinTraj) / (xMaxTraj - xMinTraj));
+
+      // Absorbing target line x = 0
+      const yZero = yOfX(0.0);
+      ctx.fillStyle = 'rgba(158, 42, 43, 0.08)';
+      ctx.fillRect(lPadL, yZero, lW, padT + plotH - yZero);
+      ctx.strokeStyle = '#9E2A2B';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(lPadL, yZero);
+      ctx.lineTo(lPadL + lW, yZero);
+      ctx.stroke();
+
+      // Reset position line x = x0
+      const yX0 = yOfX(startX0);
+      ctx.strokeStyle = '#0F766E';
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(lPadL, yX0);
+      ctx.lineTo(lPadL + lW, yX0);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Draw tracked trajectories
+      for (let k = 0; k < trails.length; k++) {
+        const hist = trails[k].hist;
+        ctx.strokeStyle = TRAIL_COLORS[k % TRAIL_COLORS.length];
+        ctx.lineWidth = k === 0 ? 1.7 : 1.05;
+        ctx.globalAlpha = k === 0 ? 0.95 : 0.65;
+        ctx.beginPath();
+        for (let i = 0; i < hist.length; i++) {
+          const px = lPadL + (i / (TRAIL_LEN - 1)) * lW;
+          const py = Math.max(padT, Math.min(padT + plotH, yOfX(hist[i].x)));
+          if (i === 0 || hist[i].jump) {
+            ctx.moveTo(px, py);
+          } else {
+            ctx.lineTo(px, py);
+          }
+        }
+        ctx.stroke();
+        // Reset flash dot
+        const last = hist[hist.length - 1];
+        const lx = lPadL + ((hist.length - 1) / (TRAIL_LEN - 1)) * lW;
+        const ly = Math.max(padT, Math.min(padT + plotH, yOfX(last.x)));
+        ctx.fillStyle = TRAIL_COLORS[k % TRAIL_COLORS.length];
+        ctx.beginPath();
+        ctx.arc(lx, ly, k === 0 ? 3.0 : 2.0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1.0;
+
+      // Left panel labels
+      ctx.fillStyle = '#475569';
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText('0', lPadL - 5, yZero + 3);
+      ctx.fillStyle = '#0F766E';
+      ctx.fillText('x₀', lPadL - 5, yX0 + 3);
+      ctx.fillStyle = '#9E2A2B';
+      ctx.textAlign = 'left';
+      ctx.fillText('Target x = 0', lPadL + 4, yZero - 4);
+      ctx.fillStyle = '#475569';
+      ctx.textAlign = 'center';
+      ctx.fillText('Recent time window', lPadL + lW * 0.5, H - 8);
+
+      // ---- Right panel: Laplace Cusp NESS Histogram vs Exact ----
+      const rPadL = splitX + 36;
+      const rPadR = 16;
+      const rW = W - rPadL - rPadR;
+      const alpha0 = Math.sqrt(rateR / diffD);
+      const halfSpan = Math.max(2.2, 4.0 / alpha0);
+      const nBins = 44;
+      const binW = (2.0 * halfSpan) / nBins;
+      const counts = new Float64Array(nBins);
+      for (let i = 0; i < nEnsemble; i++) {
+        const dx = nessX[i] - startX0;
+        const b = Math.floor((dx + halfSpan) / binW);
+        if (b >= 0 && b < nBins) counts[b] += 1;
+      }
+
+      const peakExact = 0.5 * alpha0;
+      let maxDens = peakExact * 1.18;
+      for (let b = 0; b < nBins; b++) {
+        const d = counts[b] / (nEnsemble * binW);
+        if (d > maxDens) maxDens = d * 1.08;
+      }
+
+      const pxOfDx = (dx) => rPadL + ((dx + halfSpan) / (2.0 * halfSpan)) * rW;
+      const pyOfP = (p) => padT + plotH * (1.0 - p / maxDens);
+
+      // Histogram bars
+      ctx.fillStyle = 'rgba(15, 118, 110, 0.28)';
+      ctx.strokeStyle = 'rgba(15, 118, 110, 0.55)';
+      ctx.lineWidth = 0.7;
+      for (let b = 0; b < nBins; b++) {
+        const d = counts[b] / (nEnsemble * binW);
+        const bx = rPadL + (b / nBins) * rW;
+        const bw = rW / nBins;
+        const by = pyOfP(d);
+        ctx.fillRect(bx, by, bw - 0.5, padT + plotH - by);
+      }
+
+      // Variance-matched Gaussian (dashed slate)
+      const varG = exactNESSVar(rateR, diffD);
+      const normG = 1.0 / Math.sqrt(2.0 * Math.PI * varG);
+      ctx.strokeStyle = '#64748B';
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 1.25;
+      ctx.beginPath();
+      for (let i = 0; i <= 140; i++) {
+        const dx = -halfSpan + (2.0 * halfSpan * i) / 140;
+        const p = normG * Math.exp(-(dx * dx) / (2.0 * varG));
+        const px = pxOfDx(dx);
+        const py = pyOfP(p);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Exact Laplace cusp (solid navy)
+      ctx.strokeStyle = '#162D4C';
+      ctx.lineWidth = 1.9;
+      ctx.beginPath();
+      for (let i = 0; i <= 160; i++) {
+        const dx = -halfSpan + (2.0 * halfSpan * i) / 160;
+        const p = 0.5 * alpha0 * Math.exp(-alpha0 * Math.abs(dx));
+        const px = pxOfDx(dx);
+        const py = pyOfP(p);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Axis baseline & labels
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(rPadL, padT + plotH);
+      ctx.lineTo(rPadL + rW, padT + plotH);
+      ctx.stroke();
+
+      ctx.fillStyle = '#162D4C';
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText('— Laplace cusp', rPadL + 4, padT + 10);
+      ctx.fillStyle = '#64748B';
+      ctx.fillText('-- Matched Gauss', rPadL + 4, padT + 22);
+      ctx.fillStyle = '#475569';
+      ctx.textAlign = 'center';
+      ctx.fillText('Displacement x − x₀', rPadL + rW * 0.5, H - 8);
+    }
+
+    function drawMFPTAndCVCurve() {
+      const ctx = curveCtx;
+      const W = curveCanvas.width;
+      const H = curveCanvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const padL = 52;
+      const padR = 52;
+      const padT = 16;
+      const padB = 30;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      const rStar = optimalRate(diffD, startX0);
+      const rMin = Math.max(0.10, rStar * 0.12);
+      const rMax = Math.max(14.0, rStar * 4.2);
+
+      const nPts = 180;
+      const rs = [];
+      const mfpts = [];
+      const cvs = [];
+      let tMin = Infinity;
+      let tMax = 0.0;
+
+      for (let i = 0; i <= nPts; i++) {
+        const r = rMin + ((rMax - rMin) * i) / nPts;
+        const m = exactMFPT(r, diffD, startX0);
+        const c = exactCV(r, diffD, startX0);
+        rs.push(r);
+        mfpts.push(m);
+        cvs.push(c);
+        if (m < tMin) tMin = m;
+        if (m > tMax) tMax = m;
+      }
+
+      const tOpt = exactMFPT(rStar, diffD, startX0);
+      const yTMax = Math.min(tMax, tOpt * 3.8);
+      const yTMin = 0.0;
+      const yCVMin = 0.7;
+      const yCVMax = 1.6;
+
+      const xOfR = (r) => padL + ((r - rMin) / (rMax - rMin)) * plotW;
+      const yOfT = (t) => padT + plotH * (1.0 - Math.min(yTMax, Math.max(yTMin, t)) / yTMax);
+      const yOfCV = (c) => padT + plotH * (1.0 - (Math.min(yCVMax, Math.max(yCVMin, c)) - yCVMin) / (yCVMax - yCVMin));
+
+      // Subtle axes
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(padL, padT);
+      ctx.lineTo(padL, padT + plotH);
+      ctx.lineTo(padL + plotW, padT + plotH);
+      ctx.lineTo(padL + plotW, padT);
+      ctx.stroke();
+
+      // Optimal rate vertical dotted line r = r*
+      const xStar = xOfR(rStar);
+      ctx.strokeStyle = '#94A3B8';
+      ctx.setLineDash([3, 3]);
+      ctx.beginPath();
+      ctx.moveTo(xStar, padT);
+      ctx.lineTo(xStar, padT + plotH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Pal-Reuveni CV = 1 horizontal dashed line
+      const yCV1 = yOfCV(1.0);
+      ctx.strokeStyle = '#9E2A2B';
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(padL, yCV1);
+      ctx.lineTo(padL + plotW, yCV1);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Evans-Majumdar <T(r)> curve (navy)
+      ctx.strokeStyle = '#162D4C';
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      for (let i = 0; i <= nPts; i++) {
+        const px = xOfR(rs[i]);
+        const py = yOfT(mfpts[i]);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Pal-Reuveni CV(r) curve (teal)
+      ctx.strokeStyle = '#0F766E';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      for (let i = 0; i <= nPts; i++) {
+        const px = xOfR(rs[i]);
+        const py = yOfCV(cvs[i]);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Current rate exact & live MC markers
+      const xCur = xOfR(Math.min(rMax, Math.max(rMin, rateR)));
+      const tCurExact = exactMFPT(rateR, diffD, startX0);
+      const cvCurExact = exactCV(rateR, diffD, startX0);
+
+      // Solid exact dots
+      ctx.fillStyle = '#162D4C';
+      ctx.beginPath();
+      ctx.arc(xCur, yOfT(tCurExact), 4.0, 0, Math.PI * 2);
+      ctx.fill();
+
+      ctx.fillStyle = '#0F766E';
+      ctx.beginPath();
+      ctx.arc(xCur, yOfCV(cvCurExact), 4.0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Hollow MC markers (once enough hits collected)
+      if (hitCount >= 10) {
+        const liveCV = hitMean > 1e-9 ? Math.sqrt(hitM2 / Math.max(1, hitCount - 1)) / hitMean : 1.0;
+        ctx.strokeStyle = '#162D4C';
+        ctx.fillStyle = '#FFFFFF';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.arc(xCur, yOfT(hitMean), 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.strokeStyle = '#0F766E';
+        ctx.beginPath();
+        ctx.arc(xCur, yOfCV(liveCV), 4.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Axis tick labels
+      ctx.fillStyle = '#162D4C';
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(yTMax.toFixed(1), padL - 5, padT + 8);
+      ctx.fillText((yTMax * 0.5).toFixed(1), padL - 5, padT + plotH * 0.5 + 3);
+      ctx.fillText('0.0', padL - 5, padT + plotH + 3);
+
+      ctx.fillStyle = '#0F766E';
+      ctx.textAlign = 'left';
+      ctx.fillText(yCVMax.toFixed(1), padL + plotW + 5, padT + 8);
+      ctx.fillText('1.0', padL + plotW + 5, yCV1 + 3);
+      ctx.fillText(yCVMin.toFixed(1), padL + plotW + 5, padT + plotH + 3);
+
+      ctx.fillStyle = '#475569';
+      ctx.textAlign = 'center';
+      ctx.fillText(`r*=${rStar.toFixed(2)}`, xStar, padT + 11);
+      ctx.fillText('Resetting rate r', padL + plotW * 0.5, H - 8);
+    }
+
+    // =========================================================================
+    // Telemetry & Schema-Valid YAML Export
+    // =========================================================================
+    function buildResettingExperimentYAML() {
+      const dStr = diffD.toFixed(2);
+      const x0Str = startX0.toFixed(2);
+      const rStr = rateR.toFixed(4);
+      const previewN = String(Math.max(800, nEnsemble));
+      const paperN = String(Math.max(4000, nEnsemble * 4));
+      return [
+        'schema_version: "1.0"',
+        'experiment_id: thermo_stochastic_resetting_1d',
+        'domain: thermo',
+        'solver: thermo.stochastic_resetting_1d',
+        'seed: 42',
+        '',
+        'physics:',
+        `  D: ${dStr}`,
+        `  x0: ${x0Str}`,
+        `  r: ${rStr}`,
+        '',
+        'compute_profiles:',
+        '  web_preview:',
+        '    dt: 0.004',
+        `    n_fpt_trajectories: ${previewN}`,
+        `    n_ness_trajectories: ${previewN}`,
+        '    ness_steps: 1200',
+        '    max_fpt_time: 40.0',
+        '  paper_grade:',
+        '    dt: 0.002',
+        `    n_fpt_trajectories: ${paperN}`,
+        `    n_ness_trajectories: ${paperN}`,
+        '    ness_steps: 2500',
+        '    max_fpt_time: 80.0',
+        '',
+        'audit_thresholds:',
+        '  max_mfpt_rel_error: 0.10',
+        '  max_ness_var_rel_error: 0.12',
+        '  max_ness_mean_error: 0.10',
+        '  max_unabsorbed_frac: 0.02',
+        '',
+        'observables:',
+        '  - name: thermo.resetting_mfpt',
+        '  - name: thermo.resetting_cv',
+        '    params:',
+        '      n_bootstrap: 200',
+        '      bootstrap_seed: 7',
+        '  - name: thermo.resetting_ness_variance',
+        '',
+        'figures:',
+        '  - recipe: stochastic_resetting_1d_mfpt',
+        '    style: nature_double',
+        '    export_tex_macros: true',
+      ].join('\n') + '\n';
+    }
+
+    function updateTelemetryAndYAML() {
+      const rStar = optimalRate(diffD, startX0);
+      const ratio = rateR / rStar;
+      const tEx = exactMFPT(rateR, diffD, startX0);
+      const cvEx = exactCV(rateR, diffD, startX0);
+      const varEx = exactNESSVar(rateR, diffD);
+
+      // Live NESS variance
+      let meanX = 0.0;
+      for (let i = 0; i < nEnsemble; i++) meanX += nessX[i];
+      meanX /= nEnsemble;
+      let liveVar = 0.0;
+      for (let i = 0; i < nEnsemble; i++) {
+        const d = nessX[i] - meanX;
+        liveVar += d * d;
+      }
+      liveVar /= Math.max(1, nEnsemble - 1);
+
+      const liveCV = hitCount > 2 && hitMean > 1e-9
+        ? Math.sqrt(hitM2 / (hitCount - 1)) / hitMean
+        : cvEx;
+
+      document.getElementById('mfptVal').textContent = hitCount >= 5 ? hitMean.toFixed(3) : '…';
+      document.getElementById('mfptExactVal').textContent = `exact: ${tEx.toFixed(3)}`;
+      document.getElementById('cvVal').textContent = hitCount >= 10 ? liveCV.toFixed(3) : '…';
+      document.getElementById('cvExactVal').textContent = `exact: ${cvEx.toFixed(3)}`;
+      document.getElementById('varVal').textContent = liveVar.toFixed(3);
+      document.getElementById('varExactVal').textContent = `exact: ${varEx.toFixed(3)}`;
+      document.getElementById('hitsVal').textContent = String(hitCount);
+      document.getElementById('rOptVal').textContent = `r* = ${rStar.toFixed(3)}`;
+
+      document.getElementById('rateVal').textContent = `${rateR.toFixed(2)} (${ratio.toFixed(2)} r*)`;
+      document.getElementById('dVal').textContent = diffD.toFixed(2);
+      document.getElementById('x0Val').textContent = startX0.toFixed(2);
+      document.getElementById('nVal').textContent = String(nEnsemble);
+      document.getElementById('rStarSummary').textContent = `r* = ${rStar.toFixed(2)} · r/r* = ${ratio.toFixed(2)}`;
+
+      const badge = document.getElementById('regimeBadge');
+      if (Math.abs(ratio - 1.0) <= 0.15) {
+        badge.textContent = 'Optimal Search (r ≈ r*, CV = 1)';
+        badge.className = 'regime-badge crit';
+      } else if (ratio < 1.0) {
+        badge.textContent = 'Under-resetting (CV > 1, heavy tail)';
+        badge.className = 'regime-badge';
+      } else {
+        badge.textContent = 'Over-resetting (CV < 1, trapped near x₀)';
+        badge.className = 'regime-badge';
+      }
+
+      document.getElementById('yamlPreview').textContent = buildResettingExperimentYAML();
+    }
+
+    // =========================================================================
+    // Event Wiring & Animation Loop
+    // =========================================================================
+    const rateSlider = document.getElementById('rateSlider');
+    const dSlider = document.getElementById('dSlider');
+    const x0Slider = document.getElementById('x0Slider');
+    const nSlider = document.getElementById('nSlider');
+
+    function syncPresetHighlight() {
+      const rStar = optimalRate(diffD, startX0);
+      const ratio = rateR / rStar;
+      document.querySelectorAll('.rate-btn').forEach((btn) => {
+        const target = parseFloat(btn.dataset.ratio);
+        btn.classList.toggle('active', Math.abs(ratio - target) < 0.08);
+      });
+    }
+
+    rateSlider.addEventListener('input', () => {
+      rateR = parseFloat(rateSlider.value);
+      syncPresetHighlight();
+      initEnsemble();
+      updateTelemetryAndYAML();
+    });
+    dSlider.addEventListener('input', () => {
+      diffD = parseFloat(dSlider.value);
+      syncPresetHighlight();
+      initEnsemble();
+      updateTelemetryAndYAML();
+    });
+    x0Slider.addEventListener('input', () => {
+      startX0 = parseFloat(x0Slider.value);
+      syncPresetHighlight();
+      initEnsemble();
+      updateTelemetryAndYAML();
+    });
+    nSlider.addEventListener('input', () => {
+      nEnsemble = parseInt(nSlider.value, 10);
+      initEnsemble();
+      updateTelemetryAndYAML();
+    });
+
+    document.querySelectorAll('.rate-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const ratio = parseFloat(btn.dataset.ratio);
+        rateR = Math.min(14.0, Math.max(0.15, optimalRate(diffD, startX0) * ratio));
+        rateSlider.value = rateR.toFixed(2);
+        syncPresetHighlight();
+        initEnsemble();
+        updateTelemetryAndYAML();
+      });
+    });
+
+    document.getElementById('btnToggle').addEventListener('click', (ev) => {
+      running = !running;
+      ev.target.textContent = running ? 'Pause' : 'Resume';
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      initEnsemble();
+      updateTelemetryAndYAML();
+    });
+
+    document.getElementById('btnCopyYaml').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(buildResettingExperimentYAML());
+      } catch (_) {}
+    });
+
+    document.getElementById('btnDownloadYaml').addEventListener('click', () => {
+      const blob = new Blob([buildResettingExperimentYAML()], { type: 'text/yaml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'stochastic_resetting_1d_experiment.yaml';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    let lastTime = performance.now();
+    let frameCount = 0;
+
+    function tick(now) {
+      if (running) {
+        stepSimulation();
+      }
+      drawTrajAndNESS();
+      drawMFPTAndCVCurve();
+      if (frameCount % 6 === 0) {
+        updateTelemetryAndYAML();
+      }
+      frameCount += 1;
+      if (now - lastTime >= 500) {
+        const fps = Math.round((frameCount * 1000) / (now - lastTime));
+        document.getElementById('fpsBadge').textContent = `${Math.min(60, fps)} fps`;
+        lastTime = now;
+        frameCount = 0;
+      }
+      requestAnimationFrame(tick);
+    }
+
+    initEnsemble();
+    syncPresetHighlight();
+    updateTelemetryAndYAML();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
