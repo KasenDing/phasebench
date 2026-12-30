@@ -4,6 +4,35 @@ All notable changes to PhaseBench are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.0] - 2026-12-29
+
+Expanded PhaseBench to a symmetric **7 × 3 audited physics matrix** (**21 solvers**, **39 typed observables**, **21 built-in 1:1 `FigureRecipe` classes**, **21 reference reproductions**, **4 zero-backend browser probes** spanning all three domains, and **176 passing tests**).
+
+### Added
+
+- **Physics Domains (`src/phasebench/domains/`) — +3 Solvers & +9 Observables (21 Solvers / 39 Observables Total)**
+  - *Quantum*:
+    - `quantum.gpe_2d_vortex` — 2D Gross–Pitaevskii equation (GPE) quantized vortex dynamics solver via Strang split-step Fourier evolution, imaginary-time BEC ground-state preparation, Padé vortex imprinting (`single_vortex`, `vortex_pair`, `vortex_dipole`), and gauge-invariant plaquette phase-winding detection (`quantum.gpe_2d_angular_momentum`, `quantum.gpe_2d_vortex_charge`, `quantum.gpe_2d_vortex_precession`).
+  - *Statistical Physics*:
+    - `statphys.swendsen_wang_2d` — 2D Swendsen–Wang multi-cluster Monte Carlo solver with Fortuin–Kasteleyn (FK) bond percolation decomposition, Madras–Sokal integrated autocorrelation time $\tau_{\text{int}}$, Onsager exact baselines, and FK partition & susceptibility identity audits (`statphys.sw_autocorr_time`, `statphys.sw_fk_susceptibility`, `statphys.sw_largest_cluster_frac`).
+  - *Thermodynamics*:
+    - `thermo.tur_ring_1d` — 1D tilted periodic ring overdamped Langevin solver benchmarking the Barato–Seifert Thermodynamic Uncertainty Relation ($\mathcal{Q} \ge 2$) and Reimann giant diffusion enhancement near critical depinning $F_c = \pi U_0 / L$ against exact Stratonovich–Reimann quadrature (`thermo.tur_product`, `thermo.tur_effective_diffusivity`, `thermo.tur_entropy_production`).
+- **1:1 Publication Figure Pipeline (`src/phasebench/viz/`) — +3 Modular Recipes (21 Total)**
+  - `gpe_2d_vortex_dynamics` (`src/phasebench/viz/gpe_2d_vortex_recipe.py`) — 2D condensate density $|\psi|^2$ with Thomas–Fermi radius & tracked vortex orbit, cyclic phase-winding map $\arg\psi \in [-\pi, \pi]$, and dual-axis precession angular velocity $\Omega(d)$ & conserved angular momentum $\langle L_z\rangle/(\hbar N)$.
+  - `swendsen_wang_2d_cluster_dynamics` (`src/phasebench/viz/swendsen_wang_2d_recipe.py`) — Critical autocorrelation decay contrasting Swendsen–Wang against single-spin slowing down, FK susceptibility & largest-cluster fraction curves, and critical FK multi-cluster lattice snapshot.
+  - `tur_ring_1d_precision_bound` (`src/phasebench/viz/tur_ring_1d_recipe.py`) — Barato–Seifert TUR precision bound $\mathcal{Q}(F) \ge 2$, Reimann giant diffusion enhancement peak $D_{\text{eff}}(F)/D_0$, and displacement variance scaling.
+- **Zero-Backend Interactive Browser Probes (`web/`) — +2 New Probes (4 Total Across All 3 Domains)**
+  - `web/swendsen_wang.html` — Live 2D Swendsen–Wang FK cluster & Metropolis comparison sandbox with ranked FK cluster coloring, 160-sweep $|M|(t)$ / $f_{\max}(t)$ trace, Onsager baseline, $\hat{\tau}_{\text{int}}$ telemetry, and schema-valid YAML export.
+  - `web/tur_ring.html` — Live 1D tilted-washboard Langevin ensemble sandbox with browser-native 64-point closed trapezoidal Reimann quadrature, dual-axis $D_{\text{eff}}/D_0$ & $\mathcal{Q}(F)$ curves, and schema-valid YAML export.
+- **Reference Reproductions, Visual Overview & Verification**
+  - Three new `experiment.yaml` reproductions under `reproductions/`: `quantum_gpe_2d_vortex/`, `statphys_swendsen_wang_2d/`, and `thermo_tur_ring_1d/`.
+  - Redesigned `docs/assets/hero_plate.svg` (via `scripts/build_compact_hero_svg.py`) to showcase the symmetric 7 × 3 v0.4.0 audited physics matrix, 4 browser probes, and closed-loop workflow.
+  - Expanded automated test suite from 147 to **176 passing tests**, including `tests/unit/test_web_probes.py` validating cross-linked browser probes and runnable YAML exports.
+
+### Changed
+
+- Bumped package version (`pyproject.toml`, `phasebench.__version__`, `phasebench-mcp` `SERVER_INFO`, and `CITATION.cff`) to `0.4.0`.
+
 ## [0.3.0] - 2026-12-29
 
 Expanded PhaseBench to a symmetric **6 × 3 audited physics matrix** (**18 solvers**, **30 typed observables**, **18 built-in 1:1 `FigureRecipe` classes**, **18 reference reproductions**, and **147 passing tests**).
