@@ -33,3 +33,8 @@ observables:
 
 sweep:
   physics.gamma: [0.0, 0.15, 0.30, 0.45, 0.60, 0.75]
+
+figures:
+  - recipe: non_hermitian_skin_1d_spectrum
+    style: nature_double
+    export_tex_macros: true

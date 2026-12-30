@@ -4,7 +4,7 @@ PhaseBench is organized around **four parallel capability pillars** rather than 
 
 ## Pillar 1: Audited Physics Solvers & Analytical Benchmarks (`domains/`)
 
-Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The v0.4.0 symmetric **7 × 3** matrix (21 solvers) is complete; **v0.5.0** expands PhaseBench toward a symmetric **8 × 3** matrix (24 solvers), with `thermo.stochastic_resetting_1d` and `quantum.non_hermitian_skin_1d` complete (23 solvers total, 45 observables, 22 recipes, 192 passing tests).
+Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The v0.4.0 symmetric **7 × 3** matrix (21 solvers) is complete; **v0.5.0** expands PhaseBench toward a symmetric **8 × 3** matrix (24 solvers), with `thermo.stochastic_resetting_1d` and `quantum.non_hermitian_skin_1d` complete (23 solvers total, 45 observables, 23 recipes, 195 passing tests).
 
 - **Quantum Mechanics**
   - [x] 1D Time-Dependent Schrödinger Equation (`quantum.tdse_1d_split_step`)
@@ -44,7 +44,8 @@ Goal: zero post-processing in Illustrator or Inkscape between simulation output 
 - [x] Multi-lattice $L$ finite-size scaling Binder crossing plots (`ising_2d_binder_crossing`, `ising_3d_binder_susceptibility`)
 - [x] CLI figure pipeline (`phasebench plot <run_dir> --recipe <name> --style aps_prl_single`)
 - [x] **v0.5.0**: 1D Stochastic Resetting `FigureRecipe` (`stochastic_resetting_1d_mfpt`) with Evans–Majumdar U-shaped MFPT, Pal–Reuveni $\mathrm{CV}(r^*) = 1$ crossing, and Laplace cusp NESS vs. matched Gaussian
-- [ ] **v0.5.0**: Remaining 8×3 `FigureRecipe` pair (`non_hermitian_skin_1d_spectrum`, `wang_landau_2d_dos`)
+- [x] **v0.5.0**: 1D Non-Hermitian Skin Effect `FigureRecipe` (`non_hermitian_skin_1d_spectrum`) with PBC complex loop vs. OBC real collapse, opposite-edge skin pileup, and IPR/GBZ $\beta$ scaling
+- [ ] **v0.5.0**: Final 8×3 `FigureRecipe` (`wang_landau_2d_dos`)
 - [ ] Additional presets (`ieee_single`) and complex amplitude-phase dual-encoding primitives
 
 ## Pillar 3: Browser-Native Interactive Probes (`web/`)

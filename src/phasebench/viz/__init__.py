@@ -3,6 +3,7 @@
 from phasebench.viz.floquet_1d_recipe import Floquet1DLocalizationRecipe
 from phasebench.viz.gpe_2d_vortex_recipe import GPE2DVortexRecipe
 from phasebench.viz.macros import export_tex_macros
+from phasebench.viz.non_hermitian_skin_1d_recipe import NonHermitianSkin1DSpectrumRecipe
 from phasebench.viz.percolation_2d_recipe import Percolation2DCriticalRecipe
 from phasebench.viz.qc import inspect_figure
 from phasebench.viz.recipes import (
@@ -37,6 +38,7 @@ RECIPES.setdefault(TURRing1DPrecisionBoundRecipe.name, TURRing1DPrecisionBoundRe
 RECIPES.setdefault(SwendsenWang2DClusterRecipe.name, SwendsenWang2DClusterRecipe())
 RECIPES.setdefault(GPE2DVortexRecipe.name, GPE2DVortexRecipe())
 RECIPES.setdefault(StochasticResetting1DMFPTRecipe.name, StochasticResetting1DMFPTRecipe())
+RECIPES.setdefault(NonHermitianSkin1DSpectrumRecipe.name, NonHermitianSkin1DSpectrumRecipe())
 
 __all__ = [
     "DEFAULT_PALETTE",
@@ -55,6 +57,7 @@ __all__ = [
     "JarzynskiWorkRecipe",
     "KramersEscapeRecipe",
     "LindbladQubitRecipe",
+    "NonHermitianSkin1DSpectrumRecipe",
     "Percolation2DCriticalRecipe",
     "Potts2DTransitionRecipe",
     "SpinChainQPTRecipe",
