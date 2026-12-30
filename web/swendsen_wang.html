@@ -1,0 +1,702 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhaseBench — 2D Swendsen–Wang FK Cluster Probe</title>
+  <style>
+    :root {
+      --navy: #162D4C;
+      --teal: #0F766E;
+      --teal-soft: #E6F4F2;
+      --burgundy: #9E2A2B;
+      --amber: #B45309;
+      --slate: #475569;
+      --bg: #FAFBFC;
+      --surface: #FFFFFF;
+      --border: #DCE2E8;
+      --text: #1A2433;
+      --muted: #5A6778;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.45; }
+    header {
+      border-bottom: 1px solid var(--border); background: var(--surface);
+      padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 18px; color: var(--navy); }
+    .brand span { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .nav-links { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .nav-pill {
+      font-size: 12px; font-family: var(--mono); padding: 5px 10px; border-radius: 4px;
+      border: 1px solid var(--border); text-decoration: none; color: var(--navy); background: var(--bg);
+    }
+    .nav-pill.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    main {
+      max-width: 1180px; margin: 20px auto; padding: 0 20px 32px;
+      display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      font-family: var(--sans); font-size: 12px; font-weight: 600; padding: 6px 11px;
+      border-radius: 4px; border: 1px solid var(--border); background: var(--surface); color: var(--navy); cursor: pointer;
+    }
+    .btn.primary { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .btn.teal { background: var(--teal); color: #FFF; border-color: var(--teal); }
+    .btn.active-toggle { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+    .btn:hover { opacity: 0.9; }
+    .canvas-stage {
+      display: flex; flex-direction: column; align-items: center; gap: 12px;
+    }
+    #latticeCanvas {
+      width: 100%; max-width: 520px; aspect-ratio: 1 / 1; display: block;
+      border: 1px solid var(--border); border-radius: 4px; image-rendering: pixelated;
+      background: #EEF2F6;
+    }
+    .spark-wrap {
+      width: 100%; max-width: 520px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 4px; padding: 8px 10px 6px;
+    }
+    .spark-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 4px; flex-wrap: wrap;
+    }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+    #traceCanvas { width: 100%; height: 96px; display: block; }
+    .telemetry {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 12px;
+      font-family: var(--mono); font-size: 12px;
+    }
+    @media (max-width: 560px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 8px 6px; text-align: center; }
+    .metric .label { display: block; font-size: 10px; color: var(--muted); }
+    .metric .val { font-size: 14px; font-weight: 700; color: var(--navy); }
+    .metric .sub { display: block; font-size: 10px; color: var(--teal); margin-top: 2px; }
+    .control-group { margin-bottom: 14px; }
+    .control-group label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    .control-group input[type="range"] { width: 100%; accent-color: var(--navy); }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .preset-btn {
+      flex: 1; font-size: 11px; font-family: var(--mono); padding: 4px 6px;
+      border: 1px solid var(--border); border-radius: 3px; background: var(--bg); color: var(--navy); cursor: pointer;
+    }
+    .preset-btn.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .preset-btn.crit { border-color: var(--burgundy); color: var(--burgundy); }
+    .preset-btn.crit.active { background: var(--burgundy); color: #FFF; }
+    .swatch-bar {
+      display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--muted);
+      font-family: var(--mono); flex-wrap: wrap; margin-top: 4px;
+    }
+    .swatch { display: inline-flex; align-items: center; gap: 4px; }
+    .swatch i { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    pre.yaml-preview {
+      margin: 10px 0 0; padding: 10px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 4px; font-family: var(--mono); font-size: 11px; max-height: 220px; overflow: auto; white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PhaseBench</h1>
+      <span>2D Swendsen–Wang FK Cluster Probe · statphys.swendsen_wang_2d</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-pill" href="index.html">Quantum · 2D Wavepacket</a>
+      <a class="nav-pill" href="ising.html">StatPhys · 2D Ising</a>
+      <a class="nav-pill active" href="swendsen_wang.html">StatPhys · 2D Swendsen–Wang</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <div class="btn-row">
+          <button id="btnToggle" class="btn primary">Pause</button>
+          <button id="btnStep" class="btn">Step +1</button>
+          <button id="btnRandom" class="btn">Reset Random</button>
+          <button id="btnAligned" class="btn">Reset Ordered</button>
+        </div>
+        <div class="btn-row">
+          <button id="btnViewFK" class="btn active-toggle">FK Clusters</button>
+          <button id="btnViewSpin" class="btn">Spin σ = ±1</button>
+          <span id="fpsBadge" style="font-family:var(--mono);font-size:11px;color:var(--teal);margin-left:4px;">60 fps</span>
+        </div>
+      </div>
+
+      <div class="canvas-stage">
+        <canvas id="latticeCanvas" width="48" height="48"></canvas>
+
+        <div class="swatch-bar" id="fkLegend">
+          <span class="swatch"><i style="background:#162D4C"></i>C₁ (largest)</span>
+          <span class="swatch"><i style="background:#0F766E"></i>C₂</span>
+          <span class="swatch"><i style="background:#9E2A2B"></i>C₃</span>
+          <span class="swatch"><i style="background:#B45309"></i>C₄</span>
+          <span class="swatch"><i style="background:#475569"></i>C₅–C₆</span>
+          <span class="swatch"><i style="background:#D5DCE4"></i>Small clusters</span>
+        </div>
+
+        <div class="spark-wrap">
+          <div class="spark-header">
+            <span>
+              <span class="legend-dot" style="background:#162D4C"></span>|M|(t)
+              &nbsp;
+              <span class="legend-dot" style="background:#0F766E"></span>f_max(t)
+              &nbsp;
+              <span class="legend-dot" style="background:#9E2A2B"></span>Onsager m₀(T)
+            </span>
+            <span id="traceSummary">160-sweep window</span>
+          </div>
+          <canvas id="traceCanvas" width="500" height="96"></canvas>
+        </div>
+      </div>
+
+      <div class="telemetry">
+        <div class="metric">
+          <span class="label">Largest FK f_max</span>
+          <span id="fMaxVal" class="val">0.000</span>
+          <span id="nClustersVal" class="sub">0 clusters</span>
+        </div>
+        <div class="metric">
+          <span class="label">FK χ_FK = Σ|C|²/N</span>
+          <span id="chiFkVal" class="val">0.0</span>
+          <span id="pBondVal" class="sub">p = 0.586</span>
+        </div>
+        <div class="metric">
+          <span class="label">|M| vs Onsager</span>
+          <span id="magVal" class="val">0.000</span>
+          <span id="onsagerVal" class="sub">m₀ = 0.000</span>
+        </div>
+        <div class="metric">
+          <span class="label">Est. τ_int(|M|)</span>
+          <span id="tauVal" class="val">0.50</span>
+          <span id="sweepVal" class="sub">0 sweeps</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="control-group">
+        <label><span>Update Dynamics</span><span id="algoVal" style="font-family:var(--mono);color:var(--teal);">Swendsen–Wang</span></label>
+        <div class="preset-row">
+          <button class="preset-btn algo-btn active" data-algo="sw">Swendsen–Wang (FK)</button>
+          <button class="preset-btn algo-btn" data-algo="metro">Metropolis (1-spin)</button>
+        </div>
+        <div class="hint">Toggle at <code>T_c = 2.2692</code> to contrast FK cluster decorrelation against single-spin critical slowing down.</div>
+      </div>
+
+      <div class="control-group">
+        <label><span>Temperature T / J</span><span id="tempVal" style="font-family:var(--mono);">2.2692</span></label>
+        <input id="tempSlider" type="range" min="1.40" max="3.40" step="0.001" value="2.269" />
+        <div class="preset-row">
+          <button class="preset-btn temp-btn" data-temp="1.800">Ordered 1.80</button>
+          <button class="preset-btn temp-btn crit active" data-temp="2.269185">T_c 2.2692</button>
+          <button class="preset-btn temp-btn" data-temp="2.850">Paramag 2.85</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label><span>Lattice Size L</span><span id="sizeVal" style="font-family:var(--mono);">48 × 48</span></label>
+        <div class="preset-row">
+          <button class="preset-btn size-btn" data-size="24">24</button>
+          <button class="preset-btn size-btn" data-size="32">32</button>
+          <button class="preset-btn size-btn active" data-size="48">48</button>
+          <button class="preset-btn size-btn" data-size="64">64</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label><span>Sweeps / Frame</span><span id="spfVal" style="font-family:var(--mono);">1</span></label>
+        <input id="spfSlider" type="range" min="1" max="8" step="1" value="1" />
+      </div>
+
+      <div class="control-group">
+        <button id="btnExport" class="btn teal" style="width:100%;">Export experiment.yaml</button>
+        <div class="hint">Exports schema-valid v1.0 YAML for <code>phasebench run</code> (<code>statphys.swendsen_wang_2d</code>).</div>
+        <pre id="yamlPreview" class="yaml-preview"></pre>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const T_CRIT = 2.0 / Math.log(1.0 + Math.SQRT2);
+    const MAX_TRACE = 160;
+
+    // PhaseBench academic palette for top ranked FK clusters (RGB)
+    const CLUSTER_PALETTE = [
+      [22, 45, 76],    // C1: Oxford Navy
+      [15, 118, 110],  // C2: Muted Teal
+      [158, 42, 43],   // C3: Burgundy Crimson
+      [180, 83, 9],    // C4: Ochre Amber
+      [71, 85, 105],   // C5: Slate
+      [100, 116, 139], // C6: Cool Slate
+    ];
+
+    const latticeCanvas = document.getElementById("latticeCanvas");
+    const lctx = latticeCanvas.getContext("2d");
+    const traceCanvas = document.getElementById("traceCanvas");
+    const tctx = traceCanvas.getContext("2d");
+
+    let L = 48;
+    let N = L * L;
+    let T = T_CRIT;
+    let pBond = 1.0 - Math.exp(-2.0 / T);
+    let exp4 = Math.exp(-4.0 / T);
+    let exp8 = Math.exp(-8.0 / T);
+    let sweepsPerFrame = 1;
+    let algo = "sw";       // "sw" | "metro"
+    let viewMode = "fk";   // "fk" | "spin"
+    let running = true;
+    let sweeps = 0;
+
+    let spins = new Int8Array(N);
+    let ufParent = new Int32Array(N);
+    let ufSize = new Int32Array(N);
+    let clusterRank = new Int32Array(N);
+    let clusterFlip = new Int8Array(N);
+    let imgData = null;
+
+    let magTrace = [];
+    let fMaxTrace = [];
+    let lastFK = { fMax: 0, chiFK: 0, nClusters: 0 };
+
+    function onsagerMagnetization(temp) {
+      if (temp >= T_CRIT) return 0.0;
+      const s = Math.sinh(2.0 / temp);
+      const val = 1.0 - 1.0 / (s * s * s * s);
+      return val > 0 ? Math.pow(val, 0.125) : 0.0;
+    }
+
+    function ufFind(i) {
+      let root = i;
+      while (ufParent[root] !== root) root = ufParent[root];
+      while (ufParent[i] !== root) {
+        const nxt = ufParent[i];
+        ufParent[i] = root;
+        i = nxt;
+      }
+      return root;
+    }
+
+    function ufUnion(a, b) {
+      let ra = ufFind(a);
+      let rb = ufFind(b);
+      if (ra === rb) return;
+      if (ufSize[ra] < ufSize[rb]) {
+        const tmp = ra; ra = rb; rb = tmp;
+      }
+      ufParent[rb] = ra;
+      ufSize[ra] += ufSize[rb];
+    }
+
+    function buildFKClusters(flipSpins) {
+      for (let i = 0; i < N; i++) {
+        ufParent[i] = i;
+        ufSize[i] = 1;
+      }
+      for (let r = 0; r < L; r++) {
+        const row = r * L;
+        const rowDn = (r === L - 1 ? 0 : r + 1) * L;
+        for (let c = 0; c < L; c++) {
+          const i = row + c;
+          const s = spins[i];
+          const jRight = row + (c === L - 1 ? 0 : c + 1);
+          if (spins[jRight] === s && Math.random() < pBond) {
+            ufUnion(i, jRight);
+          }
+          const jDown = rowDn + c;
+          if (spins[jDown] === s && Math.random() < pBond) {
+            ufUnion(i, jDown);
+          }
+        }
+      }
+
+      // Collect cluster roots & sizes
+      const roots = [];
+      let sumSq = 0;
+      let maxSz = 0;
+      for (let i = 0; i < N; i++) {
+        if (ufParent[i] === i) {
+          const sz = ufSize[i];
+          roots.push([i, sz]);
+          sumSq += sz * sz;
+          if (sz > maxSz) maxSz = sz;
+          if (flipSpins) {
+            clusterFlip[i] = Math.random() < 0.5 ? 1 : -1;
+          }
+        }
+      }
+
+      if (flipSpins) {
+        for (let i = 0; i < N; i++) {
+          spins[i] = clusterFlip[ufFind(i)];
+        }
+      } else {
+        for (let i = 0; i < N; i++) ufFind(i);
+      }
+
+      // Rank top clusters for consistent visual coloring
+      roots.sort((a, b) => b[1] - a[1]);
+      clusterRank.fill(-1);
+      for (let k = 0; k < roots.length; k++) {
+        clusterRank[roots[k][0]] = k;
+      }
+
+      lastFK = {
+        fMax: maxSz / N,
+        chiFK: sumSq / N,
+        nClusters: roots.length,
+      };
+    }
+
+    function metropolisSweep() {
+      for (let parity = 0; parity < 2; parity++) {
+        for (let r = 0; r < L; r++) {
+          const rUp = (r === 0 ? L - 1 : r - 1) * L;
+          const rDn = (r === L - 1 ? 0 : r + 1) * L;
+          const row = r * L;
+          for (let c = (r + parity) & 1; c < L; c += 2) {
+            const idx = row + c;
+            const cLt = c === 0 ? L - 1 : c - 1;
+            const cRt = c === L - 1 ? 0 : c + 1;
+            const s = spins[idx];
+            const nb = spins[rUp + c] + spins[rDn + c] + spins[row + cLt] + spins[row + cRt];
+            const dE = 2 * s * nb;
+            if (dE <= 0 || (dE === 4 && Math.random() < exp4) || (dE === 8 && Math.random() < exp8)) {
+              spins[idx] = -s;
+            }
+          }
+        }
+      }
+      // Decompose instantaneous FK clusters for live telemetry & coloring without flipping
+      buildFKClusters(false);
+    }
+
+    function stepOnce() {
+      if (algo === "sw") {
+        buildFKClusters(true);
+      } else {
+        metropolisSweep();
+      }
+      sweeps++;
+
+      let mSum = 0;
+      for (let i = 0; i < N; i++) mSum += spins[i];
+      const absM = Math.abs(mSum) / N;
+
+      magTrace.push(absM);
+      fMaxTrace.push(lastFK.fMax);
+      if (magTrace.length > MAX_TRACE) {
+        magTrace.shift();
+        fMaxTrace.shift();
+      }
+    }
+
+    function estimateTauInt(series) {
+      const n = series.length;
+      if (n < 16) return 0.5;
+      let mean = 0;
+      for (let i = 0; i < n; i++) mean += series[i];
+      mean /= n;
+      let c0 = 0;
+      for (let i = 0; i < n; i++) {
+        const d = series[i] - mean;
+        c0 += d * d;
+      }
+      c0 /= n;
+      if (c0 < 1e-12) return 0.5;
+      let tau = 0.5;
+      const maxLag = Math.min(40, Math.floor(n / 3));
+      for (let lag = 1; lag <= maxLag; lag++) {
+        let c = 0;
+        for (let i = 0; i < n - lag; i++) {
+          c += (series[i] - mean) * (series[i + lag] - mean);
+        }
+        const rho = (c / (n - lag)) / c0;
+        if (rho <= 0) break;
+        tau += rho;
+      }
+      return tau;
+    }
+
+    function renderLattice() {
+      if (!imgData || imgData.width !== L) {
+        latticeCanvas.width = L;
+        latticeCanvas.height = L;
+        imgData = lctx.createImageData(L, L);
+      }
+      const data = imgData.data;
+      if (viewMode === "fk") {
+        for (let i = 0; i < N; i++) {
+          const p = i * 4;
+          const rank = clusterRank[ufParent[i]];
+          if (rank >= 0 && rank < CLUSTER_PALETTE.length) {
+            const col = CLUSTER_PALETTE[rank];
+            data[p] = col[0]; data[p + 1] = col[1]; data[p + 2] = col[2]; data[p + 3] = 255;
+          } else {
+            const shade = (rank & 1) === 0 ? 213 : 229;
+            data[p] = shade; data[p + 1] = shade + 6; data[p + 2] = shade + 12; data[p + 3] = 255;
+          }
+        }
+      } else {
+        for (let i = 0; i < N; i++) {
+          const p = i * 4;
+          if (spins[i] === 1) {
+            data[p] = 22; data[p + 1] = 45; data[p + 2] = 76; data[p + 3] = 255;
+          } else {
+            data[p] = 238; data[p + 1] = 242; data[p + 2] = 246; data[p + 3] = 255;
+          }
+        }
+      }
+      lctx.putImageData(imgData, 0, 0);
+    }
+
+    function renderTrace() {
+      const w = traceCanvas.width;
+      const h = traceCanvas.height;
+      tctx.clearRect(0, 0, w, h);
+
+      // Subtle grid lines at 0.25, 0.50, 0.75
+      tctx.strokeStyle = "#E2E8F0";
+      tctx.lineWidth = 1;
+      for (const yFrac of [0.25, 0.5, 0.75]) {
+        const y = Math.round(h * (1 - yFrac)) + 0.5;
+        tctx.beginPath();
+        tctx.moveTo(0, y);
+        tctx.lineTo(w, y);
+        tctx.stroke();
+      }
+
+      // Onsager exact reference line
+      const m0 = onsagerMagnetization(T);
+      const yOns = h - 4 - m0 * (h - 8);
+      tctx.save();
+      tctx.strokeStyle = "#9E2A2B";
+      tctx.setLineDash([4, 3]);
+      tctx.lineWidth = 1.25;
+      tctx.beginPath();
+      tctx.moveTo(0, yOns);
+      tctx.lineTo(w, yOns);
+      tctx.stroke();
+      tctx.restore();
+
+      const drawSeries = (arr, color) => {
+        if (arr.length < 2) return;
+        tctx.strokeStyle = color;
+        tctx.lineWidth = 1.6;
+        tctx.beginPath();
+        for (let i = 0; i < arr.length; i++) {
+          const x = (i / (MAX_TRACE - 1)) * w;
+          const y = h - 4 - arr[i] * (h - 8);
+          if (i === 0) tctx.moveTo(x, y);
+          else tctx.lineTo(x, y);
+        }
+        tctx.stroke();
+      };
+
+      drawSeries(fMaxTrace, "#0F766E");
+      drawSeries(magTrace, "#162D4C");
+    }
+
+    function updateTelemetry() {
+      const mInst = magTrace.length ? magTrace[magTrace.length - 1] : 0;
+      const m0 = onsagerMagnetization(T);
+      const tau = estimateTauInt(magTrace);
+
+      document.getElementById("fMaxVal").textContent = lastFK.fMax.toFixed(3);
+      document.getElementById("nClustersVal").textContent = `${lastFK.nClusters} clusters`;
+      document.getElementById("chiFkVal").textContent = lastFK.chiFK.toFixed(1);
+      document.getElementById("pBondVal").textContent = `p = ${pBond.toFixed(3)}`;
+      document.getElementById("magVal").textContent = mInst.toFixed(3);
+      document.getElementById("onsagerVal").textContent = `m₀ = ${m0.toFixed(3)}`;
+      document.getElementById("tauVal").textContent = tau.toFixed(2);
+      document.getElementById("sweepVal").textContent = `${sweeps} sweeps`;
+    }
+
+    function buildSWExperimentYAML() {
+      const tStr = T.toFixed(6);
+      const previewL = Math.min(L, 24);
+      const paperL = Math.max(L, 32);
+      return [
+        'schema_version: "1.0"',
+        'experiment_id: swendsen_wang_2d_web_export',
+        'domain: statphys',
+        'solver: statphys.swendsen_wang_2d',
+        'seed: 42',
+        '',
+        'physics:',
+        '  J: 1.0',
+        `  temperature: ${tStr}`,
+        '  kB: 1.0',
+        '',
+        'compute_profiles:',
+        '  web_preview:',
+        `    L: ${previewL}`,
+        '    n_therm: 120',
+        '    n_sweeps: 500',
+        '    init_mode: random',
+        '  paper_grade:',
+        `    L: ${paperL}`,
+        '    n_therm: 300',
+        '    n_sweeps: 2000',
+        '    init_mode: random',
+        '',
+        'audit_thresholds:',
+        '  max_partition_error: 1.0e-12',
+        '  max_fk_identity_rel_error: 0.20',
+        '  max_autocorr_ratio: 0.10',
+        '',
+        'observables:',
+        '  - name: statphys.sw_autocorr_time',
+        '  - name: statphys.sw_fk_susceptibility',
+        '  - name: statphys.sw_largest_cluster_frac',
+        '',
+        'sweep:',
+        '  physics.temperature: [1.80, 2.05, 2.18, 2.269185, 2.38, 2.55, 2.85]',
+        '',
+        'figures:',
+        '  - recipe: swendsen_wang_2d_cluster_dynamics',
+        '    style: nature_double',
+        '    export_tex_macros: true',
+      ].join('\n') + '\n';
+    }
+
+    function updatePreview() {
+      document.getElementById("yamlPreview").textContent = buildSWExperimentYAML();
+    }
+
+    function initLattice(mode) {
+      N = L * L;
+      spins = new Int8Array(N);
+      ufParent = new Int32Array(N);
+      ufSize = new Int32Array(N);
+      clusterRank = new Int32Array(N);
+      clusterFlip = new Int8Array(N);
+      imgData = null;
+      for (let i = 0; i < N; i++) {
+        spins[i] = mode === "aligned" ? 1 : (Math.random() < 0.5 ? 1 : -1);
+      }
+      sweeps = 0;
+      magTrace = [];
+      fMaxTrace = [];
+      buildFKClusters(false);
+      updatePreview();
+      renderLattice();
+      renderTrace();
+      updateTelemetry();
+    }
+
+    function setTemp(newT) {
+      T = newT;
+      pBond = 1.0 - Math.exp(-2.0 / T);
+      exp4 = Math.exp(-4.0 / T);
+      exp8 = Math.exp(-8.0 / T);
+      magTrace = [];
+      fMaxTrace = [];
+      document.getElementById("tempSlider").value = T.toFixed(3);
+      document.getElementById("tempVal").textContent = T.toFixed(4);
+      document.querySelectorAll(".temp-btn").forEach((b) => {
+        b.classList.toggle("active", Math.abs(parseFloat(b.dataset.temp) - T) < 0.005);
+      });
+      updatePreview();
+      renderTrace();
+      updateTelemetry();
+    }
+
+    document.getElementById("btnToggle").addEventListener("click", (e) => {
+      running = !running;
+      e.target.textContent = running ? "Pause" : "Resume";
+    });
+    document.getElementById("btnStep").addEventListener("click", () => {
+      running = false;
+      document.getElementById("btnToggle").textContent = "Resume";
+      stepOnce();
+      renderLattice();
+      renderTrace();
+      updateTelemetry();
+    });
+    document.getElementById("btnRandom").addEventListener("click", () => initLattice("random"));
+    document.getElementById("btnAligned").addEventListener("click", () => initLattice("aligned"));
+
+    document.getElementById("btnViewFK").addEventListener("click", () => {
+      viewMode = "fk";
+      document.getElementById("btnViewFK").classList.add("active-toggle");
+      document.getElementById("btnViewSpin").classList.remove("active-toggle");
+      document.getElementById("fkLegend").style.display = "flex";
+      renderLattice();
+    });
+    document.getElementById("btnViewSpin").addEventListener("click", () => {
+      viewMode = "spin";
+      document.getElementById("btnViewSpin").classList.add("active-toggle");
+      document.getElementById("btnViewFK").classList.remove("active-toggle");
+      document.getElementById("fkLegend").style.display = "none";
+      renderLattice();
+    });
+
+    document.querySelectorAll(".algo-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        algo = btn.dataset.algo;
+        document.querySelectorAll(".algo-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        document.getElementById("algoVal").textContent = algo === "sw" ? "Swendsen–Wang" : "Metropolis";
+        magTrace = [];
+        fMaxTrace = [];
+      });
+    });
+
+    document.getElementById("tempSlider").addEventListener("input", (e) => setTemp(parseFloat(e.target.value)));
+    document.querySelectorAll(".temp-btn").forEach((btn) => {
+      btn.addEventListener("click", () => setTemp(parseFloat(btn.dataset.temp)));
+    });
+    document.querySelectorAll(".size-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        L = parseInt(btn.dataset.size, 10);
+        document.querySelectorAll(".size-btn").forEach((b) => b.classList.toggle("active", b === btn));
+        document.getElementById("sizeVal").textContent = `${L} × ${L}`;
+        initLattice("random");
+      });
+    });
+    document.getElementById("spfSlider").addEventListener("input", (e) => {
+      sweepsPerFrame = parseInt(e.target.value, 10);
+      document.getElementById("spfVal").textContent = String(sweepsPerFrame);
+    });
+    document.getElementById("btnExport").addEventListener("click", () => {
+      const blob = new Blob([buildSWExperimentYAML()], { type: "text/yaml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "swendsen_wang_2d_experiment.yaml";
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    let lastTime = performance.now();
+    let frameCount = 0;
+    function tick(now) {
+      if (running) {
+        for (let i = 0; i < sweepsPerFrame; i++) stepOnce();
+        renderLattice();
+        renderTrace();
+        updateTelemetry();
+      }
+      frameCount++;
+      if (now - lastTime >= 500) {
+        const fps = Math.round((frameCount * 1000) / (now - lastTime));
+        document.getElementById("fpsBadge").textContent = `${fps} fps`;
+        frameCount = 0;
+        lastTime = now;
+      }
+      requestAnimationFrame(tick);
+    }
+
+    initLattice("random");
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
