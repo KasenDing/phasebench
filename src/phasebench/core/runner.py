@@ -52,6 +52,12 @@ from phasebench.domains.statphys.ising_3d_wolff import (
     Ising3DWolffSolver,
     MagneticSusceptibilityObservable,
 )
+from phasebench.domains.statphys.percolation_2d import (
+    Percolation2DSolver,
+    PercolationMeanClusterSizeObservable,
+    PercolationSpanningProbObservable,
+    PercolationStrengthObservable,
+)
 from phasebench.domains.statphys.potts_2d_wolff import (
     Potts2DWolffSolver,
     PottsOrderParameterObservable,
@@ -103,6 +109,7 @@ def _default_solvers() -> dict[str, Solver]:
         Ising3DWolffSolver(),
         Potts2DWolffSolver(),
         XY2DSolver(),
+        Percolation2DSolver(),
         LangevinJarzynski1DSolver(),
         CrooksBARSolver(),
         LangevinBAOABSolver(),
@@ -130,6 +137,9 @@ def _default_observables() -> dict[str, Observable]:
         PottsOrderParameterObservable(),
         PottsSpecificHeatObservable(),
         HelicityModulusObservable(),
+        PercolationStrengthObservable(),
+        PercolationSpanningProbObservable(),
+        PercolationMeanClusterSizeObservable(),
         FreeEnergyObservable(),
         CrooksFreeEnergyObservable(),
         KineticTemperatureObservable(),

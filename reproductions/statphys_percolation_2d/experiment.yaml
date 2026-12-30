@@ -1,0 +1,29 @@
+schema_version: "1.0"
+experiment_id: statphys_percolation_2d
+domain: statphys
+solver: statphys.percolation_2d
+seed: 42
+
+physics:
+  p: 0.59274605079210
+
+compute_profiles:
+  web_preview:
+    L: 32
+    n_samples: 300
+  paper_grade:
+    L: 96
+    n_samples: 2000
+
+audit_thresholds:
+  max_cluster_mass_residual: 1.0e-12
+  max_occupation_z_score: 5.0
+  max_bounds_violation: 1.0e-12
+
+observables:
+  - name: statphys.percolation_strength
+  - name: statphys.percolation_spanning_prob
+  - name: statphys.percolation_mean_cluster_size
+
+sweep:
+  physics.p: [0.40, 0.50, 0.55, 0.59274605079210, 0.63, 0.70, 0.80]
