@@ -39,3 +39,7 @@ observables:
 
 sweep:
   compute_profiles.web_preview.L: [4, 6, 8]
+
+figures:
+  - recipe: wang_landau_2d_dos
+    style: nature_double

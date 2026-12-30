@@ -1,4 +1,4 @@
-"""Unit tests for all 23 1:1 FigureRecipes and phasebench plot CLI."""
+"""Unit tests for all 24 1:1 FigureRecipes and phasebench plot CLI."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from phasebench.viz.recipes import RECIPES, get_recipe, resolve_style
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_all_twenty_three_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
+def test_all_twenty_four_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
     runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
     cases = [
         ("quantum_tunneling_1d", "tunneling_1d_multipanel", "aps_prl_single"),
@@ -32,6 +32,7 @@ def test_all_twenty_three_domain_recipes_render_and_pass_qc(tmp_path: Path) -> N
         ("xy_2d_bkt_transition", "xy_2d_helicity_modulus", "nature_single"),
         ("statphys_percolation_2d", "percolation_2d_critical", "nature_double"),
         ("statphys_swendsen_wang_2d", "swendsen_wang_2d_cluster_dynamics", "nature_double"),
+        ("statphys_wang_landau_ising_2d", "wang_landau_2d_dos", "nature_double"),
         ("jarzynski_1d_work", "jarzynski_work_distribution", "nature_single"),
         ("crooks_1d_bar", "crooks_work_overlap", "nature_single"),
         ("thermo_baoab_equipartition", "baoab_equipartition_convergence", "nature_single"),
@@ -473,6 +474,7 @@ def test_floquet_1d_localization_recipe_sweep(tmp_path: Path) -> None:
         "baoab_equipartition_convergence",
         "stochastic_resetting_1d_mfpt",
         "non_hermitian_skin_1d_spectrum",
+        "wang_landau_2d_dos",
     ],
 )
 def test_new_recipes_reject_empty_runs(tmp_path: Path, recipe_name: str) -> None:
@@ -492,6 +494,7 @@ def test_new_recipes_reject_empty_runs(tmp_path: Path, recipe_name: str) -> None
         ("thermo_stochastic_resetting_1d", "stochastic_resetting_1d_mfpt.pdf"),
         ("statphys_percolation_2d", "percolation_2d_critical.pdf"),
         ("statphys_swendsen_wang_2d", "swendsen_wang_2d_cluster_dynamics.pdf"),
+        ("statphys_wang_landau_ising_2d", "wang_landau_2d_dos.pdf"),
         ("quantum_tfim_spin_chain", "spin_chain_qpt_scaling.pdf"),
         ("quantum_gpe_soliton", "gpe_1d_soliton_dynamics.pdf"),
         ("quantum_floquet_driven_1d", "floquet_1d_localization.pdf"),
@@ -671,3 +674,39 @@ def test_non_hermitian_skin_1d_spectrum_recipe_double_and_single(tmp_path: Path)
         assert r"\SkinMeanIPR" in macros_tex
         assert r"\SkinGBZBeta" in macros_tex
         assert r"\SkinWinding" in macros_tex
+
+
+def test_wang_landau_2d_dos_recipe_double_and_single(tmp_path: Path) -> None:
+    """WangLandau2DDOSRecipe renders L sweep cleanly at double and single widths."""
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec_path = REPO_ROOT / "reproductions" / "statphys_wang_landau_ising_2d" / "experiment.yaml"
+    base = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
+
+    runs = []
+    for idx, L_val in enumerate([4, 6, 8]):
+        pt = dict(base)
+        pt.pop("sweep", None)
+        pt["experiment_id"] = f"wl2d_viz_s{idx}"
+        profiles = dict(base["compute_profiles"])
+        wp = dict(profiles["web_preview"], L=L_val)
+        if L_val == 4:
+            wp.update({"ln_f_min": 1.0e-6, "flatness_target": 0.90, "check_interval_sweeps": 400})
+        profiles["web_preview"] = wp
+        pt["compute_profiles"] = profiles
+        pt_path = tmp_path / f"wl2d_pt_{idx}.yaml"
+        pt_path.write_text(yaml.safe_dump(pt, sort_keys=False), encoding="utf-8")
+        runs.append(runner.run_single(pt_path, profile="web_preview"))
+
+    recipe = get_recipe("wang_landau_2d_dos")
+    for style_name in ("nature_double", "nature_single"):
+        out_dir = tmp_path / f"figs_{style_name}"
+        fig_art = recipe.render(runs, resolve_style(style_name), out_dir)
+        assert fig_art.qc_passed, f"{style_name} QC failed: {fig_art.qc_issues}"
+        assert fig_art.pdf_path.exists()
+        assert fig_art.svg_path.exists()
+        assert fig_art.preview_png.exists()
+        assert fig_art.tex_macros_path is not None and fig_art.tex_macros_path.exists()
+        macros_tex = fig_art.tex_macros_path.read_text(encoding="utf-8")
+        assert r"\WLCvPeak" in macros_tex
+        assert r"\WLTPeak" in macros_tex
+        assert r"\WLEntropySpan" in macros_tex

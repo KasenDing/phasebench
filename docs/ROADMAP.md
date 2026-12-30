@@ -4,7 +4,7 @@ PhaseBench is organized around **four parallel capability pillars** rather than 
 
 ## Pillar 1: Audited Physics Solvers & Analytical Benchmarks (`domains/`)
 
-Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The v0.4.0 symmetric **7 × 3** matrix (21 solvers) is complete; **v0.5.0** expands PhaseBench toward a symmetric **8 × 3** matrix (24 solvers), with all three v0.5.0 solvers (`thermo.stochastic_resetting_1d`, `quantum.non_hermitian_skin_1d`, and `statphys.wang_landau_ising_2d`) now complete (24 solvers total, 48 observables, 23 recipes, 200 passing tests).
+Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The v0.4.0 symmetric **7 × 3** matrix (21 solvers) is complete; **v0.5.0** expands PhaseBench toward a symmetric **8 × 3** matrix (24 solvers), with all three v0.5.0 solvers (`thermo.stochastic_resetting_1d`, `quantum.non_hermitian_skin_1d`, and `statphys.wang_landau_ising_2d`) now complete (24 solvers total, 48 observables, 24 recipes, 203 passing tests).
 
 - **Quantum Mechanics**
   - [x] 1D Time-Dependent Schrödinger Equation (`quantum.tdse_1d_split_step`)
@@ -45,7 +45,7 @@ Goal: zero post-processing in Illustrator or Inkscape between simulation output 
 - [x] CLI figure pipeline (`phasebench plot <run_dir> --recipe <name> --style aps_prl_single`)
 - [x] **v0.5.0**: 1D Stochastic Resetting `FigureRecipe` (`stochastic_resetting_1d_mfpt`) with Evans–Majumdar U-shaped MFPT, Pal–Reuveni $\mathrm{CV}(r^*) = 1$ crossing, and Laplace cusp NESS vs. matched Gaussian
 - [x] **v0.5.0**: 1D Non-Hermitian Skin Effect `FigureRecipe` (`non_hermitian_skin_1d_spectrum`) with PBC complex loop vs. OBC real collapse, opposite-edge skin pileup, and IPR/GBZ $\beta$ scaling
-- [ ] **v0.5.0**: Final 8×3 `FigureRecipe` (`wang_landau_2d_dos`)
+- [x] **v0.5.0**: 2D Ising Wang–Landau `FigureRecipe` (`wang_landau_2d_dos`) with microcanonical $\ln g(E)/N$ vs. Beale exact DOS, flat-histogram convergence, and Kaufman $C_v(T)$ reweighting (completing all 24 recipes across the 8 × 3 matrix)
 - [ ] Additional presets (`ieee_single`) and complex amplitude-phase dual-encoding primitives
 
 ## Pillar 3: Browser-Native Interactive Probes (`web/`)

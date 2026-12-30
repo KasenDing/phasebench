@@ -31,6 +31,7 @@ from phasebench.viz.stochastic_resetting_1d_recipe import StochasticResetting1DM
 from phasebench.viz.styles import DEFAULT_PALETTE, JOURNAL_STYLES, apply_journal_style, mm_to_inches
 from phasebench.viz.swendsen_wang_2d_recipe import SwendsenWang2DClusterRecipe
 from phasebench.viz.tur_ring_1d_recipe import TURRing1DPrecisionBoundRecipe
+from phasebench.viz.wang_landau_2d_recipe import WangLandau2DDOSRecipe
 
 RECIPES.setdefault(Percolation2DCriticalRecipe.name, Percolation2DCriticalRecipe())
 RECIPES.setdefault(Floquet1DLocalizationRecipe.name, Floquet1DLocalizationRecipe())
@@ -39,6 +40,7 @@ RECIPES.setdefault(SwendsenWang2DClusterRecipe.name, SwendsenWang2DClusterRecipe
 RECIPES.setdefault(GPE2DVortexRecipe.name, GPE2DVortexRecipe())
 RECIPES.setdefault(StochasticResetting1DMFPTRecipe.name, StochasticResetting1DMFPTRecipe())
 RECIPES.setdefault(NonHermitianSkin1DSpectrumRecipe.name, NonHermitianSkin1DSpectrumRecipe())
+RECIPES.setdefault(WangLandau2DDOSRecipe.name, WangLandau2DDOSRecipe())
 
 __all__ = [
     "DEFAULT_PALETTE",
@@ -66,6 +68,7 @@ __all__ = [
     "TDSE2DProbabilityRecipe",
     "TURRing1DPrecisionBoundRecipe",
     "Tunneling1DRecipe",
+    "WangLandau2DDOSRecipe",
     "XY2DHelicityRecipe",
     "apply_journal_style",
     "export_tex_macros",
