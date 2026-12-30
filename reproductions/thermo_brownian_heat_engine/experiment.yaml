@@ -1,0 +1,43 @@
+schema_version: "1.0"
+experiment_id: thermo_brownian_heat_engine
+domain: thermo
+solver: thermo.brownian_heat_engine_1d
+seed: 42
+
+physics:
+  T_hot: 3.0
+  T_cold: 1.0
+  k_max: 6.0
+  k_min: 2.0
+  gamma: 1.0
+  cycle_period: 2.0
+  protocol: carnot
+
+compute_profiles:
+  web_preview:
+    steps_per_stroke: 80
+    warmup_cycles: 4
+    measure_cycles: 16
+    n_trajectories: 400
+  paper_grade:
+    steps_per_stroke: 200
+    warmup_cycles: 8
+    measure_cycles: 40
+    n_trajectories: 2000
+
+audit_thresholds:
+  max_first_law_residual: 1.0e-10
+  max_second_law_violation: 0.001
+  max_carnot_excess: 0.05
+  max_exact_power_mismatch: 0.20
+
+observables:
+  - name: thermo.heat_engine_power
+  - name: thermo.heat_engine_efficiency
+    params:
+      n_bootstrap: 200
+      bootstrap_seed: 7
+  - name: thermo.heat_engine_entropy_production
+
+sweep:
+  physics.cycle_period: [0.35, 0.55, 0.85, 1.3, 2.0, 3.5, 6.0, 12.0]

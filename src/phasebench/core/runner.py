@@ -58,6 +58,12 @@ from phasebench.domains.statphys.potts_2d_wolff import (
     PottsSpecificHeatObservable,
 )
 from phasebench.domains.statphys.xy_2d import HelicityModulusObservable, XY2DSolver
+from phasebench.domains.thermo.brownian_heat_engine import (
+    BrownianHeatEngine1DSolver,
+    HeatEngineEfficiencyObservable,
+    HeatEngineEntropyProductionObservable,
+    HeatEnginePowerObservable,
+)
 from phasebench.domains.thermo.crooks_bar import (
     CrooksBARSolver,
     CrooksFreeEnergyObservable,
@@ -102,6 +108,7 @@ def _default_solvers() -> dict[str, Solver]:
         LangevinBAOABSolver(),
         KramersEscape1DSolver(),
         FlashingRatchet1DSolver(),
+        BrownianHeatEngine1DSolver(),
     ]
     return {solver.name: solver for solver in solvers}
 
@@ -129,6 +136,9 @@ def _default_observables() -> dict[str, Observable]:
         KramersEscapeRateObservable(),
         RatchetDriftVelocityObservable(),
         RatchetStokesEfficiencyObservable(),
+        HeatEnginePowerObservable(),
+        HeatEngineEfficiencyObservable(),
+        HeatEngineEntropyProductionObservable(),
     ]
     return {obs.name: obs for obs in obs_list}
 
