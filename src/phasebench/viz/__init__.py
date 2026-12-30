@@ -1,6 +1,7 @@
 """Publication-grade figure styling, recipes, LaTeX macro export, and visual QC."""
 
 from phasebench.viz.macros import export_tex_macros
+from phasebench.viz.percolation_2d_recipe import Percolation2DCriticalRecipe
 from phasebench.viz.qc import inspect_figure
 from phasebench.viz.recipes import (
     RECIPES,
@@ -25,6 +26,8 @@ from phasebench.viz.recipes import (
 )
 from phasebench.viz.styles import DEFAULT_PALETTE, JOURNAL_STYLES, apply_journal_style, mm_to_inches
 
+RECIPES.setdefault(Percolation2DCriticalRecipe.name, Percolation2DCriticalRecipe())
+
 __all__ = [
     "DEFAULT_PALETTE",
     "JOURNAL_STYLES",
@@ -40,6 +43,7 @@ __all__ = [
     "JarzynskiWorkRecipe",
     "KramersEscapeRecipe",
     "LindbladQubitRecipe",
+    "Percolation2DCriticalRecipe",
     "Potts2DTransitionRecipe",
     "SpinChainQPTRecipe",
     "TDSE2DProbabilityRecipe",

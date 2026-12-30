@@ -1,4 +1,4 @@
-"""Unit tests for all 16 1:1 FigureRecipes and phasebench plot CLI."""
+"""Unit tests for all 17 1:1 FigureRecipes and phasebench plot CLI."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from phasebench.viz.recipes import RECIPES, get_recipe, resolve_style
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_all_sixteen_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
+def test_all_seventeen_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
     runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
     cases = [
         ("quantum_tunneling_1d", "tunneling_1d_multipanel", "aps_prl_single"),
@@ -27,6 +27,7 @@ def test_all_sixteen_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
         ("ising_3d_wolff_critical", "ising_3d_binder_susceptibility", "nature_single"),
         ("statphys_potts_2d_wolff", "potts_2d_phase_transition", "nature_single"),
         ("xy_2d_bkt_transition", "xy_2d_helicity_modulus", "nature_single"),
+        ("statphys_percolation_2d", "percolation_2d_critical", "nature_double"),
         ("jarzynski_1d_work", "jarzynski_work_distribution", "nature_single"),
         ("crooks_1d_bar", "crooks_work_overlap", "nature_single"),
         ("thermo_baoab_equipartition", "baoab_equipartition_convergence", "nature_single"),
@@ -362,12 +363,54 @@ def test_brownian_heat_engine_tradeoff_recipe_multi_period(tmp_path: Path) -> No
     assert fig_art.qc_passed, f"brownian_heat_engine_tradeoff QC issues: {fig_art.qc_issues}"
 
 
+def test_percolation_2d_critical_recipe_sweep(tmp_path: Path) -> None:
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    base_spec_path = REPO_ROOT / "reproductions" / "statphys_percolation_2d" / "experiment.yaml"
+    base_spec = yaml.safe_load(base_spec_path.read_text(encoding="utf-8"))
+
+    runs = []
+    for idx, p_val in enumerate([0.40, 0.50, 0.55, 0.59274605079210, 0.63, 0.70, 0.80]):
+        spec = dict(base_spec)
+        spec["experiment_id"] = f"perc_p_{idx}"
+        spec["physics"] = dict(base_spec["physics"], p=p_val)
+        spec_file = tmp_path / f"perc_{idx}.yaml"
+        spec_file.write_text(yaml.safe_dump(spec, sort_keys=False), encoding="utf-8")
+        run = runner.run_single(spec_file, profile="web_preview")
+        assert run.audit.passed
+        runs.append(run)
+
+    recipe = get_recipe("percolation_2d_critical")
+    fig_double = recipe.render(
+        runs,
+        style=resolve_style("nature_double"),
+        out_dir=tmp_path / "figs" / "perc_double",
+    )
+    assert fig_double.pdf_path.exists()
+    assert fig_double.svg_path.exists()
+    assert fig_double.preview_png.exists()
+    assert fig_double.tex_macros_path is not None and fig_double.tex_macros_path.exists()
+    macros_tex = fig_double.tex_macros_path.read_text(encoding="utf-8")
+    assert r"\PercStrength" in macros_tex
+    assert r"\PercSpanProb" in macros_tex
+    assert r"\PercMeanCluster" in macros_tex
+    assert fig_double.qc_passed, f"percolation_2d_critical double QC issues: {fig_double.qc_issues}"
+
+    fig_single = recipe.render(
+        runs,
+        style=resolve_style("aps_prl_single"),
+        out_dir=tmp_path / "figs" / "perc_single",
+    )
+    assert fig_single.pdf_path.exists()
+    assert fig_single.qc_passed, f"percolation_2d_critical single QC issues: {fig_single.qc_issues}"
+
+
 @pytest.mark.parametrize(
     "recipe_name",
     [
         "gpe_1d_soliton_dynamics",
         "flashing_ratchet_transport",
         "brownian_heat_engine_tradeoff",
+        "percolation_2d_critical",
         "ising_3d_binder_susceptibility",
         "potts_2d_phase_transition",
         "kramers_escape_arrhenius",
@@ -393,6 +436,7 @@ def test_new_recipes_reject_empty_runs(tmp_path: Path, recipe_name: str) -> None
         ("thermo_kramers_escape", "kramers_escape_arrhenius.pdf"),
         ("thermo_flashing_ratchet", "flashing_ratchet_transport.pdf"),
         ("thermo_brownian_heat_engine", "brownian_heat_engine_tradeoff.pdf"),
+        ("statphys_percolation_2d", "percolation_2d_critical.pdf"),
         ("quantum_tfim_spin_chain", "spin_chain_qpt_scaling.pdf"),
         ("quantum_gpe_soliton", "gpe_1d_soliton_dynamics.pdf"),
         ("ising_2d_wolff_critical", "ising_2d_binder_crossing.pdf"),

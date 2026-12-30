@@ -27,3 +27,8 @@ observables:
 
 sweep:
   physics.p: [0.40, 0.50, 0.55, 0.59274605079210, 0.63, 0.70, 0.80]
+
+figures:
+  - recipe: percolation_2d_critical
+    style: nature_double
+    export_tex_macros: true
