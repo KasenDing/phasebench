@@ -1,6 +1,7 @@
 """Publication-grade figure styling, recipes, LaTeX macro export, and visual QC."""
 
 from phasebench.viz.floquet_1d_recipe import Floquet1DLocalizationRecipe
+from phasebench.viz.gpe_2d_vortex_recipe import GPE2DVortexRecipe
 from phasebench.viz.macros import export_tex_macros
 from phasebench.viz.percolation_2d_recipe import Percolation2DCriticalRecipe
 from phasebench.viz.qc import inspect_figure
@@ -33,6 +34,7 @@ RECIPES.setdefault(Percolation2DCriticalRecipe.name, Percolation2DCriticalRecipe
 RECIPES.setdefault(Floquet1DLocalizationRecipe.name, Floquet1DLocalizationRecipe())
 RECIPES.setdefault(TURRing1DPrecisionBoundRecipe.name, TURRing1DPrecisionBoundRecipe())
 RECIPES.setdefault(SwendsenWang2DClusterRecipe.name, SwendsenWang2DClusterRecipe())
+RECIPES.setdefault(GPE2DVortexRecipe.name, GPE2DVortexRecipe())
 
 __all__ = [
     "DEFAULT_PALETTE",
@@ -44,6 +46,7 @@ __all__ = [
     "FlashingRatchetTransportRecipe",
     "Floquet1DLocalizationRecipe",
     "GPE1DSolitonRecipe",
+    "GPE2DVortexRecipe",
     "Ising2DBinderCrossingRecipe",
     "Ising2DOrderParamRecipe",
     "Ising3DCriticalRecipe",

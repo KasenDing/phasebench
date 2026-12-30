@@ -42,3 +42,8 @@ observables:
 
 sweep:
   physics.vortex_sep: [1.6, 2.0, 2.4, 2.8, 3.2]
+
+figures:
+  - recipe: gpe_2d_vortex_dynamics
+    style: nature_double
+    export_tex_macros: true

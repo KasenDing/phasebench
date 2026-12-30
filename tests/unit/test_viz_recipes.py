@@ -1,4 +1,4 @@
-"""Unit tests for all 20 1:1 FigureRecipes and phasebench plot CLI."""
+"""Unit tests for all 21 1:1 FigureRecipes and phasebench plot CLI."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from phasebench.viz.recipes import RECIPES, get_recipe, resolve_style
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_all_twenty_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
+def test_all_twenty_one_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
     runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
     cases = [
         ("quantum_tunneling_1d", "tunneling_1d_multipanel", "aps_prl_single"),
@@ -23,6 +23,7 @@ def test_all_twenty_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
         ("quantum_tfim_spin_chain", "spin_chain_qpt_scaling", "aps_prl_single"),
         ("quantum_gpe_soliton", "gpe_1d_soliton_dynamics", "aps_prl_single"),
         ("quantum_floquet_driven_1d", "floquet_1d_localization", "nature_double"),
+        ("quantum_gpe_2d_vortex", "gpe_2d_vortex_dynamics", "nature_double"),
         ("ising_2d_phase_transition", "ising_2d_order_parameter", "nature_single"),
         ("ising_2d_wolff_critical", "ising_2d_binder_crossing", "nature_single"),
         ("ising_3d_wolff_critical", "ising_3d_binder_susceptibility", "nature_single"),
@@ -457,6 +458,7 @@ def test_floquet_1d_localization_recipe_sweep(tmp_path: Path) -> None:
         "percolation_2d_critical",
         "swendsen_wang_2d_cluster_dynamics",
         "floquet_1d_localization",
+        "gpe_2d_vortex_dynamics",
         "ising_3d_binder_susceptibility",
         "potts_2d_phase_transition",
         "kramers_escape_arrhenius",
@@ -488,6 +490,7 @@ def test_new_recipes_reject_empty_runs(tmp_path: Path, recipe_name: str) -> None
         ("quantum_tfim_spin_chain", "spin_chain_qpt_scaling.pdf"),
         ("quantum_gpe_soliton", "gpe_1d_soliton_dynamics.pdf"),
         ("quantum_floquet_driven_1d", "floquet_1d_localization.pdf"),
+        ("quantum_gpe_2d_vortex", "gpe_2d_vortex_dynamics.pdf"),
         ("ising_2d_wolff_critical", "ising_2d_binder_crossing.pdf"),
         ("ising_3d_wolff_critical", "ising_3d_binder_susceptibility.pdf"),
         ("statphys_potts_2d_wolff", "potts_2d_phase_transition.pdf"),
@@ -569,3 +572,34 @@ def test_swendsen_wang_2d_cluster_recipe_double_and_single(tmp_path: Path) -> No
         assert r"\SWAutocorrTime" in macros_tex
         assert r"\SWFKSusceptibility" in macros_tex
         assert r"\SWLargestCluster" in macros_tex
+
+
+def test_gpe_2d_vortex_recipe_double_and_single(tmp_path: Path) -> None:
+    """GPE2DVortexRecipe renders vortex separation sweep cleanly at double and single widths."""
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec_path = REPO_ROOT / "reproductions" / "quantum_gpe_2d_vortex" / "experiment.yaml"
+    base = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
+
+    runs = []
+    for idx, sep in enumerate([1.6, 2.0, 2.4, 2.8, 3.2]):
+        pt = dict(base)
+        pt.pop("sweep", None)
+        pt["experiment_id"] = f"gpe2d_viz_s{idx}"
+        pt["physics"] = dict(base["physics"], vortex_sep=sep)
+        pt_path = tmp_path / f"gpe2d_pt_{idx}.yaml"
+        pt_path.write_text(yaml.safe_dump(pt, sort_keys=False), encoding="utf-8")
+        runs.append(runner.run_single(pt_path, profile="web_preview"))
+
+    recipe = get_recipe("gpe_2d_vortex_dynamics")
+    for style_name in ("nature_double", "nature_single"):
+        out_dir = tmp_path / f"figs_{style_name}"
+        fig_art = recipe.render(runs, resolve_style(style_name), out_dir)
+        assert fig_art.qc_passed, f"{style_name} QC failed: {fig_art.qc_issues}"
+        assert fig_art.pdf_path.exists()
+        assert fig_art.svg_path.exists()
+        assert fig_art.preview_png.exists()
+        assert fig_art.tex_macros_path is not None and fig_art.tex_macros_path.exists()
+        macros_tex = fig_art.tex_macros_path.read_text(encoding="utf-8")
+        assert r"\GPEAngularMomentum" in macros_tex
+        assert r"\GPEVortexCharge" in macros_tex
+        assert r"\GPEVortexPrecession" in macros_tex
