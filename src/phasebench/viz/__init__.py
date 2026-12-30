@@ -1,5 +1,6 @@
 """Publication-grade figure styling, recipes, LaTeX macro export, and visual QC."""
 
+from phasebench.viz.chern_insulator_2d_recipe import ChernInsulator2DTopologyRecipe
 from phasebench.viz.floquet_1d_recipe import Floquet1DLocalizationRecipe
 from phasebench.viz.gpe_2d_vortex_recipe import GPE2DVortexRecipe
 from phasebench.viz.macros import export_tex_macros
@@ -41,6 +42,7 @@ RECIPES.setdefault(GPE2DVortexRecipe.name, GPE2DVortexRecipe())
 RECIPES.setdefault(StochasticResetting1DMFPTRecipe.name, StochasticResetting1DMFPTRecipe())
 RECIPES.setdefault(NonHermitianSkin1DSpectrumRecipe.name, NonHermitianSkin1DSpectrumRecipe())
 RECIPES.setdefault(WangLandau2DDOSRecipe.name, WangLandau2DDOSRecipe())
+RECIPES.setdefault(ChernInsulator2DTopologyRecipe.name, ChernInsulator2DTopologyRecipe())
 
 __all__ = [
     "DEFAULT_PALETTE",
@@ -48,6 +50,7 @@ __all__ = [
     "RECIPES",
     "BAOABEquipartitionRecipe",
     "BrownianHeatEngineTradeoffRecipe",
+    "ChernInsulator2DTopologyRecipe",
     "CrooksBARRecipe",
     "FlashingRatchetTransportRecipe",
     "Floquet1DLocalizationRecipe",

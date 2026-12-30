@@ -1,4 +1,4 @@
-"""Unit tests for all 24 1:1 FigureRecipes and phasebench plot CLI."""
+"""Unit tests for all 25 1:1 FigureRecipes and phasebench plot CLI."""
 
 from __future__ import annotations
 
@@ -25,6 +25,7 @@ def test_all_twenty_four_domain_recipes_render_and_pass_qc(tmp_path: Path) -> No
         ("quantum_floquet_driven_1d", "floquet_1d_localization", "nature_double"),
         ("quantum_gpe_2d_vortex", "gpe_2d_vortex_dynamics", "nature_double"),
         ("quantum_non_hermitian_skin_1d", "non_hermitian_skin_1d_spectrum", "nature_double"),
+        ("quantum_chern_insulator_2d", "chern_insulator_2d_topology", "nature_double"),
         ("ising_2d_phase_transition", "ising_2d_order_parameter", "nature_single"),
         ("ising_2d_wolff_critical", "ising_2d_binder_crossing", "nature_single"),
         ("ising_3d_wolff_critical", "ising_3d_binder_susceptibility", "nature_single"),
@@ -474,6 +475,7 @@ def test_floquet_1d_localization_recipe_sweep(tmp_path: Path) -> None:
         "baoab_equipartition_convergence",
         "stochastic_resetting_1d_mfpt",
         "non_hermitian_skin_1d_spectrum",
+        "chern_insulator_2d_topology",
         "wang_landau_2d_dos",
     ],
 )
@@ -500,6 +502,7 @@ def test_new_recipes_reject_empty_runs(tmp_path: Path, recipe_name: str) -> None
         ("quantum_floquet_driven_1d", "floquet_1d_localization.pdf"),
         ("quantum_gpe_2d_vortex", "gpe_2d_vortex_dynamics.pdf"),
         ("quantum_non_hermitian_skin_1d", "non_hermitian_skin_1d_spectrum.pdf"),
+        ("quantum_chern_insulator_2d", "chern_insulator_2d_topology.pdf"),
         ("ising_2d_wolff_critical", "ising_2d_binder_crossing.pdf"),
         ("ising_3d_wolff_critical", "ising_3d_binder_susceptibility.pdf"),
         ("statphys_potts_2d_wolff", "potts_2d_phase_transition.pdf"),
@@ -710,3 +713,34 @@ def test_wang_landau_2d_dos_recipe_double_and_single(tmp_path: Path) -> None:
         assert r"\WLCvPeak" in macros_tex
         assert r"\WLTPeak" in macros_tex
         assert r"\WLEntropySpan" in macros_tex
+
+
+def test_chern_insulator_2d_topology_recipe_double_and_single(tmp_path: Path) -> None:
+    """ChernInsulator2DTopologyRecipe renders m sweep cleanly at double and single widths."""
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec_path = REPO_ROOT / "reproductions" / "quantum_chern_insulator_2d" / "experiment.yaml"
+    base = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
+
+    runs = []
+    for idx, m_val in enumerate([-2.6, -1.5, -1.0, -0.5, 0.5, 1.0, 1.5, 2.6]):
+        pt = dict(base)
+        pt.pop("sweep", None)
+        pt["experiment_id"] = f"chern2d_viz_s{idx}"
+        pt["physics"] = dict(base["physics"], m=m_val)
+        pt_path = tmp_path / f"chern2d_pt_{idx}.yaml"
+        pt_path.write_text(yaml.safe_dump(pt, sort_keys=False), encoding="utf-8")
+        runs.append(runner.run_single(pt_path, profile="web_preview"))
+
+    recipe = get_recipe("chern_insulator_2d_topology")
+    for style_name in ("nature_double", "nature_single"):
+        out_dir = tmp_path / f"figs_{style_name}"
+        fig_art = recipe.render(runs, resolve_style(style_name), out_dir)
+        assert fig_art.qc_passed, f"{style_name} QC failed: {fig_art.qc_issues}"
+        assert fig_art.pdf_path.exists()
+        assert fig_art.svg_path.exists()
+        assert fig_art.preview_png.exists()
+        assert fig_art.tex_macros_path is not None and fig_art.tex_macros_path.exists()
+        macros_tex = fig_art.tex_macros_path.read_text(encoding="utf-8")
+        assert r"\ChernNumber" in macros_tex
+        assert r"\ChernBulkGap" in macros_tex
+        assert r"\ChernEdgeWeight" in macros_tex
