@@ -48,6 +48,12 @@ from phasebench.domains.quantum.non_hermitian_skin_1d import (
     SkinMeanIPRObservable,
     SkinSpectralWindingObservable,
 )
+from phasebench.domains.quantum.chern_insulator_2d import (
+    BulkGapObservable,
+    ChernInsulator2DSolver,
+    ChernNumberObservable,
+    EdgeLocalizationWeightObservable,
+)
 from phasebench.domains.quantum.lindblad_rk4 import (
     FinalExcitedPopObservable,
     FinalPurityObservable,
@@ -149,6 +155,7 @@ def _default_solvers() -> dict[str, Solver]:
         Floquet1DSolver(),
         GPE2DVortexSolver(),
         NonHermitianSkin1DSolver(),
+        ChernInsulator2DSolver(),
         Ising2DSolver(),
         Ising2DWolffSolver(),
         Ising3DWolffSolver(),
@@ -189,6 +196,9 @@ def _default_observables() -> dict[str, Observable]:
         SkinMeanIPRObservable(),
         SkinGBZBetaObservable(),
         SkinSpectralWindingObservable(),
+        ChernNumberObservable(),
+        BulkGapObservable(),
+        EdgeLocalizationWeightObservable(),
         MagnetizationObservable(),
         BinderCumulantObservable(),
         MagneticSusceptibilityObservable(),

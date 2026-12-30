@@ -1,0 +1,40 @@
+schema_version: "1.0"
+experiment_id: quantum_chern_insulator_2d
+domain: quantum
+solver: quantum.chern_insulator_2d
+seed: 42
+
+physics:
+  t: 1.0
+  m: -1.0
+  edge_layers: 2
+
+compute_profiles:
+  web_preview:
+    n_k: 24
+    L_y: 18
+    n_kx_ribbon: 49
+  paper_grade:
+    n_k: 48
+    L_y: 28
+    n_kx_ribbon: 97
+
+audit_thresholds:
+  max_chern_quant_err: 1.0e-10
+  max_chern_exact_err: 1.0e-6
+  max_bulk_gap_err: 1.0e-2
+  max_berry_rel_err: 0.08
+  max_hermiticity_err: 1.0e-12
+
+observables:
+  - name: quantum.chern_number
+  - name: quantum.bulk_gap
+  - name: quantum.edge_localization_weight
+
+sweep:
+  physics.m: [-2.6, -1.5, -1.0, -0.5, 0.5, 1.0, 1.5, 2.6]
+
+figures:
+  - recipe: chern_insulator_2d_topology
+    style: nature_double
+    export_tex_macros: true
