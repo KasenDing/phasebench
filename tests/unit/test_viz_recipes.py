@@ -1,4 +1,4 @@
-"""Unit tests for all 15 1:1 FigureRecipes and phasebench plot CLI."""
+"""Unit tests for all 16 1:1 FigureRecipes and phasebench plot CLI."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from phasebench.viz.recipes import RECIPES, get_recipe, resolve_style
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_all_fifteen_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
+def test_all_sixteen_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
     runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
     cases = [
         ("quantum_tunneling_1d", "tunneling_1d_multipanel", "aps_prl_single"),
@@ -32,6 +32,7 @@ def test_all_fifteen_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
         ("thermo_baoab_equipartition", "baoab_equipartition_convergence", "nature_single"),
         ("thermo_kramers_escape", "kramers_escape_arrhenius", "nature_single"),
         ("thermo_flashing_ratchet", "flashing_ratchet_transport", "nature_single"),
+        ("thermo_brownian_heat_engine", "brownian_heat_engine_tradeoff", "nature_single"),
     ]
     assert set(RECIPES.keys()) == {c[1] for c in cases}
 
@@ -51,6 +52,8 @@ def test_all_fifteen_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
         assert fig_art.preview_png.exists()
         assert fig_art.tex_macros_path is not None and fig_art.tex_macros_path.exists()
         assert fig_art.qc_passed, f"{recipe_name} QC issues: {fig_art.qc_issues}"
+
+
 
 
 def test_ising_3d_critical_recipe_multi_lattice_sweep(tmp_path: Path) -> None:
@@ -252,6 +255,8 @@ def test_xy_2d_helicity_recipe_multi_temperature_runs(tmp_path: Path) -> None:
     assert fig_art.qc_passed, f"xy_2d_helicity_modulus multi-run QC issues: {fig_art.qc_issues}"
 
 
+
+
 def test_flashing_ratchet_transport_recipe_multi_period(tmp_path: Path) -> None:
     runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
     base_spec_path = REPO_ROOT / "reproductions" / "thermo_flashing_ratchet" / "experiment.yaml"
@@ -269,7 +274,7 @@ def test_flashing_ratchet_transport_recipe_multi_period(tmp_path: Path) -> None:
                 "measure_time": 6.0,
                 "n_trajectories": 250,
                 "record_every": 100,
-            },
+            }
         }
         t_spec = tmp_path / f"ratchet_p{idx}.yaml"
         t_spec.write_text(yaml.safe_dump(spec_copy, sort_keys=False), encoding="utf-8")
@@ -288,6 +293,8 @@ def test_flashing_ratchet_transport_recipe_multi_period(tmp_path: Path) -> None:
     macros_tex = fig_art.tex_macros_path.read_text(encoding="utf-8")
     assert r"\RatchetVelocity" in macros_tex
     assert r"\RatchetStokesEff" in macros_tex
+
+
 
 
 def test_gpe_1d_soliton_recipe_dark_soliton_pair_and_macros(tmp_path: Path) -> None:
@@ -326,11 +333,41 @@ def test_gpe_1d_soliton_recipe_dark_soliton_pair_and_macros(tmp_path: Path) -> N
     assert r"\GPEEnergy" in macros_tex
 
 
+def test_brownian_heat_engine_tradeoff_recipe_multi_period(tmp_path: Path) -> None:
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    base_spec_path = REPO_ROOT / "reproductions" / "thermo_brownian_heat_engine" / "experiment.yaml"
+    base_spec = yaml.safe_load(base_spec_path.read_text(encoding="utf-8"))
+
+    runs = []
+    for idx, tau in enumerate([1.8, 2.5, 3.2, 5.5, 11.0]):
+        spec = dict(base_spec)
+        spec["experiment_id"] = f"bhe_tau_{idx}"
+        spec["physics"] = dict(base_spec["physics"], cycle_period=tau)
+        spec_file = tmp_path / f"bhe_{idx}.yaml"
+        spec_file.write_text(yaml.safe_dump(spec, sort_keys=False), encoding="utf-8")
+        run = runner.run_single(spec_file, profile="web_preview")
+        assert run.audit.passed
+        runs.append(run)
+
+    recipe = get_recipe("brownian_heat_engine_tradeoff")
+    fig_art = recipe.render(
+        runs,
+        style=resolve_style("nature_single"),
+        out_dir=tmp_path / "figs" / "bhe_sweep",
+    )
+    assert fig_art.pdf_path.exists()
+    assert fig_art.svg_path.exists()
+    assert fig_art.preview_png.exists()
+    assert fig_art.tex_macros_path is not None and fig_art.tex_macros_path.exists()
+    assert fig_art.qc_passed, f"brownian_heat_engine_tradeoff QC issues: {fig_art.qc_issues}"
+
+
 @pytest.mark.parametrize(
     "recipe_name",
     [
         "gpe_1d_soliton_dynamics",
         "flashing_ratchet_transport",
+        "brownian_heat_engine_tradeoff",
         "ising_3d_binder_susceptibility",
         "potts_2d_phase_transition",
         "kramers_escape_arrhenius",
@@ -355,6 +392,7 @@ def test_new_recipes_reject_empty_runs(tmp_path: Path, recipe_name: str) -> None
         ("jarzynski_1d_work", "jarzynski_work_distribution.pdf"),
         ("thermo_kramers_escape", "kramers_escape_arrhenius.pdf"),
         ("thermo_flashing_ratchet", "flashing_ratchet_transport.pdf"),
+        ("thermo_brownian_heat_engine", "brownian_heat_engine_tradeoff.pdf"),
         ("quantum_tfim_spin_chain", "spin_chain_qpt_scaling.pdf"),
         ("quantum_gpe_soliton", "gpe_1d_soliton_dynamics.pdf"),
         ("ising_2d_wolff_critical", "ising_2d_binder_crossing.pdf"),

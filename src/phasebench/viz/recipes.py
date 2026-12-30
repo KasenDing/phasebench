@@ -20,6 +20,11 @@ from phasebench.domains.statphys.ising_3d_wolff import (
     exact_ising_3d_tc,
 )
 from phasebench.domains.statphys.potts_2d_wolff import exact_potts_2d_tc
+from phasebench.domains.thermo.brownian_heat_engine import (
+    carnot_efficiency,
+    curzon_ahlborn_efficiency,
+    solve_exact_periodic_moments,
+)
 from phasebench.domains.thermo.kramers_escape import (
     exact_kramers_asymptotic_rate,
     exact_pontryagin_mfpt,
@@ -1770,6 +1775,305 @@ class GPE1DSolitonRecipe:
         )
 
 
+
+
+class BrownianHeatEngineTradeoffRecipe:
+    """Renders 1D Brownian heat engine power-efficiency trade-off, CA/Carnot bounds, and entropy production."""
+
+    name = "brownian_heat_engine_tradeoff"
+    supported_domains = ("thermo",)
+
+    def render(
+        self,
+        runs: Sequence[RunArtifact],
+        style: JournalStyle,
+        out_dir: Path,
+        options: dict[str, Any] | None = None,
+    ) -> FigureArtifact:
+        if not runs:
+            raise ValueError("BrownianHeatEngineTradeoffRecipe requires at least one RunArtifact")
+        opts = options or {}
+        resolved = apply_journal_style(style)
+
+        first_data = np.load(runs[0].data_h5_path)
+        t_hot = float(first_data["T_hot"])
+        t_cold = float(first_data["T_cold"])
+        kappa_cycle = np.asarray(first_data["kappa_cycle"], dtype=np.float64)
+        k_max = float(kappa_cycle[0])
+        k_min = float(kappa_cycle[kappa_cycle.size // 2])
+        k_end = float(kappa_cycle[-1])
+        protocol = (
+            "carnot"
+            if abs(k_end - k_max * (t_cold / t_hot)) < 1e-3 * max(k_max, 1.0)
+            else "stirling"
+        )
+        gamma = float(opts.get("gamma", 1.0))
+
+        eta_c = (
+            float(first_data["carnot_efficiency"])
+            if "carnot_efficiency" in first_data
+            else carnot_efficiency(t_hot, t_cold)
+        )
+        eta_ca = (
+            float(first_data["curzon_ahlborn_efficiency"])
+            if "curzon_ahlborn_efficiency" in first_data
+            else curzon_ahlborn_efficiency(t_hot, t_cold)
+        )
+
+        records: list[tuple[float, float, float, float, float, float, float]] = []
+        for run in runs:
+            data = np.load(run.data_h5_path)
+            tau = float(data["cycle_period"])
+
+            obs_p = run.observables.get("thermo.heat_engine_power")
+            if obs_p is not None and isinstance(obs_p.value, (int, float)):
+                p_val = float(obs_p.value)
+                p_err = float(obs_p.stderr or 0.0)
+            else:
+                p_samples = np.asarray(data["power_samples"], dtype=np.float64)
+                p_val = float(np.mean(p_samples))
+                p_err = (
+                    float(np.std(p_samples, ddof=1) / np.sqrt(p_samples.size))
+                    if p_samples.size > 1
+                    else 0.0
+                )
+
+            obs_eta = run.observables.get("thermo.heat_engine_efficiency")
+            if obs_eta is not None and isinstance(obs_eta.value, (int, float)):
+                eta_val = float(obs_eta.value)
+                eta_err = float(obs_eta.stderr or 0.0)
+            else:
+                w_s = np.asarray(data["work_cycle_samples"], dtype=np.float64)
+                qh_s = np.asarray(data["q_hot_cycle_samples"], dtype=np.float64)
+                qh_mean = float(np.mean(qh_s))
+                eta_val = float(np.mean(w_s) / qh_mean) if qh_mean > 0.0 else 0.0
+                eta_err = 0.0
+
+            obs_s = run.observables.get("thermo.heat_engine_entropy_production")
+            if obs_s is not None and isinstance(obs_s.value, (int, float)):
+                s_val = float(obs_s.value)
+                s_err = float(obs_s.stderr or 0.0)
+            else:
+                s_samples = np.asarray(data["entropy_rate_samples"], dtype=np.float64)
+                s_val = float(np.mean(s_samples))
+                s_err = (
+                    float(np.std(s_samples, ddof=1) / np.sqrt(s_samples.size))
+                    if s_samples.size > 1
+                    else 0.0
+                )
+
+            records.append((tau, p_val, p_err, eta_val, eta_err, s_val, s_err))
+
+        records.sort(key=lambda item: item[0])
+        taus = np.asarray([r[0] for r in records], dtype=np.float64)
+        p_vals = np.asarray([r[1] for r in records], dtype=np.float64)
+        p_errs = np.asarray([r[2] for r in records], dtype=np.float64)
+        eta_vals = np.asarray([r[3] for r in records], dtype=np.float64)
+        eta_errs = np.asarray([r[4] for r in records], dtype=np.float64)
+        s_vals = np.asarray([r[5] for r in records], dtype=np.float64)
+        s_errs = np.asarray([r[6] for r in records], dtype=np.float64)
+
+        # Continuous exact moment curve for both P(eta) loop and Sdot(tau)
+        tau_min_curve = min(0.6, float(np.min(taus)) * 0.72)
+        tau_max_curve = max(45.0, float(np.max(taus)) * 1.65)
+        tau_grid = np.geomspace(tau_min_curve, tau_max_curve, 90)
+        p_exact_curve = np.empty_like(tau_grid)
+        eta_exact_curve = np.empty_like(tau_grid)
+        s_exact_curve = np.empty_like(tau_grid)
+        for idx, tau_pt in enumerate(tau_grid):
+            exact_pt = solve_exact_periodic_moments(
+                t_hot=t_hot,
+                t_cold=t_cold,
+                k_max=k_max,
+                k_min=k_min,
+                gamma=gamma,
+                cycle_period=float(tau_pt),
+                steps_per_stroke=120,
+                protocol=protocol,
+            )
+            p_exact_curve[idx] = exact_pt["power_exact"]
+            eta_exact_curve[idx] = exact_pt["efficiency_exact"]
+            s_exact_curve[idx] = exact_pt["entropy_prod_rate_exact"]
+
+        idx_emp = int(np.argmax(p_exact_curve))
+        tau_emp = float(tau_grid[idx_emp])
+        p_emp = float(p_exact_curve[idx_emp])
+        eta_emp = float(eta_exact_curve[idx_emp])
+
+        engine_mask = (p_exact_curve >= 0.0) & (eta_exact_curve >= 0.0)
+
+        w_in = mm_to_inches(resolved.width_mm)
+        h_in = w_in * 1.06
+        fig, (ax_pe, ax_s) = plt.subplots(
+            2,
+            1,
+            figsize=(w_in, h_in),
+            dpi=300,
+        )
+
+        # Panel (a): Power-Efficiency Trade-off Curve
+        if np.any(engine_mask):
+            eta_loop = eta_exact_curve[engine_mask]
+            p_loop = p_exact_curve[engine_mask]
+            ax_pe.fill_between(
+                eta_loop,
+                0.0,
+                p_loop,
+                color=resolved.palette[1],
+                alpha=0.10,
+                zorder=1,
+            )
+            ax_pe.plot(
+                eta_loop,
+                p_loop,
+                color=resolved.palette[0],
+                lw=1.25,
+                label="Exact moments",
+                zorder=2,
+            )
+
+        ax_pe.axvline(
+            eta_ca,
+            color=resolved.palette[1],
+            lw=0.95,
+            ls=":",
+            label=rf"CA $\eta_{{\mathrm{{CA}}}}={eta_ca:.2f}$",
+            zorder=1,
+        )
+        ax_pe.axvline(
+            eta_c,
+            color=resolved.palette[2],
+            lw=0.9,
+            ls="--",
+            label=rf"Carnot $\eta_C={eta_c:.2f}$",
+            zorder=1,
+        )
+
+        if p_emp > 0.0:
+            ax_pe.plot(
+                [eta_emp],
+                [p_emp],
+                marker="D",
+                markersize=3.8,
+                color=resolved.palette[2],
+                markeredgecolor="white",
+                markeredgewidth=0.45,
+                linestyle="none",
+                label=rf"$P_{{\max}}$ ($\eta^*={eta_emp:.2f}$)",
+                zorder=4,
+            )
+
+        pos_mc = (p_vals >= -0.02 * max(p_emp, 0.05)) & (eta_vals >= 0.0)
+        mc_eta = eta_vals[pos_mc] if np.any(pos_mc) else eta_vals
+        mc_eta_err = eta_errs[pos_mc] if np.any(pos_mc) else eta_errs
+        mc_p = p_vals[pos_mc] if np.any(pos_mc) else p_vals
+        mc_p_err = p_errs[pos_mc] if np.any(pos_mc) else p_errs
+
+        ax_pe.errorbar(
+            mc_eta,
+            mc_p,
+            xerr=mc_eta_err,
+            yerr=mc_p_err,
+            fmt="o",
+            color=resolved.palette[0],
+            markerfacecolor=resolved.palette[1],
+            markeredgecolor=resolved.palette[0],
+            markeredgewidth=0.6,
+            markersize=3.5,
+            capsize=1.5,
+            lw=0.8,
+            label="Langevin",
+            zorder=3,
+        )
+
+        p_hi = max(p_emp, float(np.max(mc_p + mc_p_err)), 0.05)
+        eta_hi = max(eta_c, float(np.max(mc_eta + mc_eta_err))) * 1.09
+        ax_pe.set_xlim(-0.02, eta_hi)
+        ax_pe.set_ylim(-0.06 * p_hi, p_hi * 1.28)
+        ax_pe.set_xlabel(r"Efficiency $\eta$")
+        ax_pe.set_ylabel(r"Power $P$")
+        ax_pe.xaxis.set_major_locator(MaxNLocator(nbins=5))
+        ax_pe.yaxis.set_major_locator(MaxNLocator(nbins=4))
+        ax_pe.legend(loc="upper left", labelspacing=0.20, handlelength=1.35)
+        ax_pe.text(0.97, 0.92, "(a)", transform=ax_pe.transAxes, ha="right", va="top", fontweight="bold")
+
+        # Panel (b): Entropy Production Rate vs Cycle Period
+        ax_s.axhline(
+            0.0,
+            color=resolved.palette[3],
+            lw=0.75,
+            ls="--",
+            alpha=0.8,
+            label=r"Reversible ($\dot{S}=0$)",
+            zorder=1,
+        )
+        ax_s.axvline(
+            tau_emp,
+            color=resolved.palette[1],
+            lw=0.9,
+            ls=":",
+            label=rf"$\tau^*(P_{{\max}})={tau_emp:.2f}$",
+            zorder=1,
+        )
+
+        tau_lo = min(float(np.min(taus)) * 0.68, max(0.7, tau_emp * 0.30))
+        tau_hi = max(float(np.max(taus)) * 1.50, tau_emp * 5.5)
+        vis_mask = (tau_grid >= tau_lo * 0.95) & (tau_grid <= tau_hi * 1.05)
+        ax_s.fill_between(
+            tau_grid[vis_mask],
+            0.0,
+            np.maximum(s_exact_curve[vis_mask], 0.0),
+            color=resolved.palette[2],
+            alpha=0.09,
+            zorder=1,
+        )
+        ax_s.plot(
+            tau_grid[vis_mask],
+            s_exact_curve[vis_mask],
+            color=resolved.palette[2],
+            lw=1.2,
+            label=r"Exact $\dot{S}_{\mathrm{tot}}$",
+            zorder=2,
+        )
+        ax_s.errorbar(
+            taus,
+            s_vals,
+            yerr=s_errs,
+            fmt="s",
+            color=resolved.palette[2],
+            markerfacecolor="white",
+            markeredgecolor=resolved.palette[2],
+            markeredgewidth=0.85,
+            markersize=3.5,
+            capsize=1.5,
+            lw=0.85,
+            label="Langevin",
+            zorder=3,
+        )
+
+        ax_s.set_xscale("log")
+        ax_s.set_xlim(tau_lo, tau_hi)
+        s_hi = max(
+            float(np.max(s_exact_curve[vis_mask])) if np.any(vis_mask) else 0.1,
+            float(np.max(s_vals + s_errs)),
+            0.05,
+        )
+        ax_s.set_ylim(-0.08 * s_hi, s_hi * 1.22)
+        ax_s.set_xlabel(r"Cycle period $\tau$")
+        ax_s.set_ylabel(r"Entropy prod. $\dot{S}_{\mathrm{tot}}$")
+        ax_s.yaxis.set_major_locator(MaxNLocator(nbins=4))
+        ax_s.legend(loc="upper right", labelspacing=0.20, handlelength=1.35)
+        ax_s.text(0.03, 0.14, "(b)", transform=ax_s.transAxes, ha="left", va="bottom", fontweight="bold")
+
+        return _save_and_qc(
+            fig,
+            out_dir,
+            stem=str(opts.get("stem", self.name)),
+            runs=runs,
+            export_macros=bool(opts.get("export_tex_macros", True)),
+        )
+
+
 RECIPES: dict[str, FigureRecipe] = {
     Tunneling1DRecipe.name: Tunneling1DRecipe(),
     TDSE2DProbabilityRecipe.name: TDSE2DProbabilityRecipe(),
@@ -1786,6 +2090,7 @@ RECIPES: dict[str, FigureRecipe] = {
     BAOABEquipartitionRecipe.name: BAOABEquipartitionRecipe(),
     KramersEscapeRecipe.name: KramersEscapeRecipe(),
     FlashingRatchetTransportRecipe.name: FlashingRatchetTransportRecipe(),
+    BrownianHeatEngineTradeoffRecipe.name: BrownianHeatEngineTradeoffRecipe(),
 }
 
 

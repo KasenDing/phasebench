@@ -17,8 +17,8 @@ compute_profiles:
   web_preview:
     steps_per_stroke: 80
     warmup_cycles: 4
-    measure_cycles: 16
-    n_trajectories: 400
+    measure_cycles: 24
+    n_trajectories: 600
   paper_grade:
     steps_per_stroke: 200
     warmup_cycles: 8
@@ -40,4 +40,9 @@ observables:
   - name: thermo.heat_engine_entropy_production
 
 sweep:
-  physics.cycle_period: [0.35, 0.55, 0.85, 1.3, 2.0, 3.5, 6.0, 12.0]
+  physics.cycle_period: [1.8, 2.3, 3.1, 4.5, 7.0, 12.0, 22.0]
+
+figures:
+  - recipe: brownian_heat_engine_tradeoff
+    style: nature_single
+    export_tex_macros: true
