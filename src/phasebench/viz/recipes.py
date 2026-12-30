@@ -1149,6 +1149,7 @@ class KramersEscapeRecipe:
         )
 
 
+
 class Potts2DTransitionRecipe:
     """Renders 2D q-state Potts order parameter <m> and specific heat c_V/k_B vs T/T_c(q)."""
 
@@ -1294,6 +1295,7 @@ class Potts2DTransitionRecipe:
             runs=runs,
             export_macros=bool(opts.get("export_tex_macros", True)),
         )
+
 
 
 class Ising3DCriticalRecipe:
@@ -1456,6 +1458,171 @@ class Ising3DCriticalRecipe:
         )
 
 
+class FlashingRatchetTransportRecipe:
+    """Renders 1D flashing Brownian ratchet drift velocity v and Stokes efficiency vs flash period."""
+
+    name = "flashing_ratchet_transport"
+    supported_domains = ("thermo",)
+
+    def render(
+        self,
+        runs: Sequence[RunArtifact],
+        style: JournalStyle,
+        out_dir: Path,
+        options: dict[str, Any] | None = None,
+    ) -> FigureArtifact:
+        if not runs:
+            raise ValueError("FlashingRatchetTransportRecipe requires at least one RunArtifact")
+        opts = options or {}
+        resolved = apply_journal_style(style)
+
+        records: list[tuple[float, float, float, float, float]] = []
+        for run in runs:
+            data = np.load(run.data_h5_path)
+            t_flash = float(data["flash_period"])
+
+            obs_v = run.observables.get("thermo.ratchet_drift_velocity")
+            if obs_v is not None and isinstance(obs_v.value, (int, float)):
+                v_val = float(obs_v.value)
+                v_err = float(obs_v.stderr or 0.0)
+            else:
+                v_val = float(data["drift_velocity"])
+                v_err = float(data["drift_velocity_stderr"]) if "drift_velocity_stderr" in data else 0.0
+
+            obs_eta = run.observables.get("thermo.ratchet_stokes_efficiency")
+            if obs_eta is not None and isinstance(obs_eta.value, (int, float)):
+                eta_val = float(obs_eta.value)
+                eta_err = float(obs_eta.stderr or 0.0)
+            else:
+                eta_val = float(data["stokes_efficiency"])
+                eta_err = 0.0
+
+            records.append((t_flash, v_val, v_err, eta_val * 100.0, eta_err * 100.0))
+
+        records.sort(key=lambda item: item[0])
+        t_vals = np.asarray([r[0] for r in records], dtype=np.float64)
+        v_vals = np.asarray([r[1] for r in records], dtype=np.float64)
+        v_errs = np.asarray([r[2] for r in records], dtype=np.float64)
+        eta_pct = np.asarray([r[3] for r in records], dtype=np.float64)
+        eta_errs = np.asarray([r[4] for r in records], dtype=np.float64)
+
+        w_in = mm_to_inches(resolved.width_mm)
+        h_in = w_in * 0.96
+        fig, (ax_v, ax_eta) = plt.subplots(
+            2,
+            1,
+            sharex=True,
+            figsize=(w_in, h_in),
+            dpi=300,
+        )
+
+        ax_v.axhline(
+            0.0,
+            color=resolved.palette[3],
+            lw=0.75,
+            ls="--",
+            alpha=0.8,
+            label=r"Detailed balance ($v=0$)",
+            zorder=1,
+        )
+
+        peak_idx = int(np.argmax(v_vals))
+        if t_vals.size >= 3:
+            t_peak = float(t_vals[peak_idx])
+            ax_v.axvline(
+                t_peak,
+                color=resolved.palette[2],
+                lw=0.8,
+                ls=":",
+                alpha=0.75,
+                label=rf"Peak $T_{{\mathrm{{flash}}}}^* = {t_peak:g}$",
+                zorder=1,
+            )
+            ax_eta.axvline(
+                t_peak,
+                color=resolved.palette[2],
+                lw=0.8,
+                ls=":",
+                alpha=0.75,
+                zorder=1,
+            )
+
+        ax_v.errorbar(
+            t_vals,
+            v_vals,
+            yerr=v_errs,
+            fmt="-o" if t_vals.size > 1 else "o",
+            color=resolved.palette[0],
+            markerfacecolor=resolved.palette[1],
+            markeredgecolor=resolved.palette[0],
+            markeredgewidth=0.6,
+            markersize=3.8,
+            capsize=1.8,
+            lw=1.1,
+            label=r"Langevin $\langle v \rangle$",
+            zorder=3,
+        )
+
+        if t_vals.size > 1:
+            ax_eta.fill_between(
+                t_vals,
+                0.0,
+                np.maximum(eta_pct, 0.0),
+                color=resolved.palette[2],
+                alpha=0.10,
+                zorder=1,
+            )
+
+        ax_eta.errorbar(
+            t_vals,
+            eta_pct,
+            yerr=eta_errs,
+            fmt="-s" if t_vals.size > 1 else "s",
+            color=resolved.palette[2],
+            markerfacecolor="white",
+            markeredgecolor=resolved.palette[2],
+            markeredgewidth=0.85,
+            markersize=3.6,
+            capsize=1.8,
+            lw=1.1,
+            label=r"Stokes $\eta_{\mathrm{S}}$",
+            zorder=3,
+        )
+
+        ax_eta.set_xscale("log")
+        if t_vals.size > 1:
+            t_lo = float(np.min(t_vals)) * 0.68
+            t_hi = float(np.max(t_vals)) * 1.48
+        else:
+            t_lo = float(t_vals[0]) * 0.5
+            t_hi = float(t_vals[0]) * 2.0
+        ax_eta.set_xlim(t_lo, t_hi)
+
+        v_max = max(float(np.max(v_vals + v_errs)), 0.05)
+        v_min = min(float(np.min(v_vals - v_errs)), 0.0)
+        v_span = max(v_max - v_min, 0.05)
+        ax_v.set_ylim(v_min - 0.14 * v_span, v_max + 0.22 * v_span)
+        ax_v.set_ylabel(r"Drift velocity $v$")
+        ax_v.yaxis.set_major_locator(MaxNLocator(nbins=4))
+        ax_v.legend(loc="upper right", labelspacing=0.22)
+        ax_v.text(0.03, 0.92, "(a)", transform=ax_v.transAxes, ha="left", va="top", fontweight="bold")
+
+        eta_max = max(float(np.max(eta_pct + eta_errs)), 0.2)
+        ax_eta.set_ylim(-0.08 * eta_max, eta_max * 1.24)
+        ax_eta.set_xlabel(r"Flash period $T_{\mathrm{flash}}$")
+        ax_eta.set_ylabel(r"Stokes eff. $\eta_{\mathrm{S}}$ (%)")
+        ax_eta.yaxis.set_major_locator(MaxNLocator(nbins=4))
+        ax_eta.legend(loc="upper right", labelspacing=0.22)
+        ax_eta.text(0.03, 0.92, "(b)", transform=ax_eta.transAxes, ha="left", va="top", fontweight="bold")
+
+        return _save_and_qc(
+            fig,
+            out_dir,
+            stem=str(opts.get("stem", self.name)),
+            runs=runs,
+            export_macros=bool(opts.get("export_tex_macros", True)),
+        )
+
 RECIPES: dict[str, FigureRecipe] = {
     Tunneling1DRecipe.name: Tunneling1DRecipe(),
     TDSE2DProbabilityRecipe.name: TDSE2DProbabilityRecipe(),
@@ -1470,6 +1637,7 @@ RECIPES: dict[str, FigureRecipe] = {
     CrooksBARRecipe.name: CrooksBARRecipe(),
     BAOABEquipartitionRecipe.name: BAOABEquipartitionRecipe(),
     KramersEscapeRecipe.name: KramersEscapeRecipe(),
+    FlashingRatchetTransportRecipe.name: FlashingRatchetTransportRecipe(),
 }
 
 

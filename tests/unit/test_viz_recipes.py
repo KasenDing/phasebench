@@ -1,4 +1,4 @@
-"""Unit tests for all 13 1:1 FigureRecipes and phasebench plot CLI."""
+"""Unit tests for all 14 1:1 FigureRecipes and phasebench plot CLI."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from phasebench.viz.recipes import RECIPES, get_recipe, resolve_style
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_all_thirteen_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
+def test_all_fourteen_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
     runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
     cases = [
         ("quantum_tunneling_1d", "tunneling_1d_multipanel", "aps_prl_single"),
@@ -30,6 +30,7 @@ def test_all_thirteen_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
         ("crooks_1d_bar", "crooks_work_overlap", "nature_single"),
         ("thermo_baoab_equipartition", "baoab_equipartition_convergence", "nature_single"),
         ("thermo_kramers_escape", "kramers_escape_arrhenius", "nature_single"),
+        ("thermo_flashing_ratchet", "flashing_ratchet_transport", "nature_single"),
     ]
     assert set(RECIPES.keys()) == {c[1] for c in cases}
 
@@ -250,9 +251,48 @@ def test_xy_2d_helicity_recipe_multi_temperature_runs(tmp_path: Path) -> None:
     assert fig_art.qc_passed, f"xy_2d_helicity_modulus multi-run QC issues: {fig_art.qc_issues}"
 
 
+def test_flashing_ratchet_transport_recipe_multi_period(tmp_path: Path) -> None:
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    base_spec_path = REPO_ROOT / "reproductions" / "thermo_flashing_ratchet" / "experiment.yaml"
+    base_spec = yaml.safe_load(base_spec_path.read_text(encoding="utf-8"))
+
+    runs = []
+    for idx, t_flash in enumerate([0.05, 0.2, 0.4, 1.5, 6.0]):
+        spec_copy = dict(base_spec)
+        spec_copy["physics"] = {**base_spec["physics"], "flash_period": t_flash}
+        spec_copy["compute_profiles"] = {
+            **base_spec["compute_profiles"],
+            "web_preview": {
+                "dt": 0.0015,
+                "warmup_time": 1.0,
+                "measure_time": 6.0,
+                "n_trajectories": 250,
+                "record_every": 100,
+            },
+        }
+        t_spec = tmp_path / f"ratchet_p{idx}.yaml"
+        t_spec.write_text(yaml.safe_dump(spec_copy, sort_keys=False), encoding="utf-8")
+        runs.append(runner.run_single(t_spec, profile="web_preview"))
+
+    recipe = get_recipe("flashing_ratchet_transport")
+    fig_art = recipe.render(
+        runs,
+        style=resolve_style("nature_single"),
+        out_dir=tmp_path / "figs" / "ratchet_multi",
+    )
+    assert fig_art.pdf_path.exists()
+    assert fig_art.preview_png.exists()
+    assert fig_art.qc_passed, f"flashing_ratchet_transport QC issues: {fig_art.qc_issues}"
+    assert fig_art.tex_macros_path is not None and fig_art.tex_macros_path.exists()
+    macros_tex = fig_art.tex_macros_path.read_text(encoding="utf-8")
+    assert r"\RatchetVelocity" in macros_tex
+    assert r"\RatchetStokesEff" in macros_tex
+
+
 @pytest.mark.parametrize(
     "recipe_name",
     [
+        "flashing_ratchet_transport",
         "ising_3d_binder_susceptibility",
         "potts_2d_phase_transition",
         "kramers_escape_arrhenius",
@@ -276,6 +316,7 @@ def test_new_recipes_reject_empty_runs(tmp_path: Path, recipe_name: str) -> None
     [
         ("jarzynski_1d_work", "jarzynski_work_distribution.pdf"),
         ("thermo_kramers_escape", "kramers_escape_arrhenius.pdf"),
+        ("thermo_flashing_ratchet", "flashing_ratchet_transport.pdf"),
         ("quantum_tfim_spin_chain", "spin_chain_qpt_scaling.pdf"),
         ("ising_2d_wolff_critical", "ising_2d_binder_crossing.pdf"),
         ("ising_3d_wolff_critical", "ising_3d_binder_susceptibility.pdf"),

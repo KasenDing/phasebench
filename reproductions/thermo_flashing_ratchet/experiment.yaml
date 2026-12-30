@@ -43,3 +43,8 @@ observables:
 
 sweep:
   physics.flash_period: [0.05, 0.1, 0.2, 0.4, 0.8, 1.5, 3.0, 6.0]
+
+figures:
+  - recipe: flashing_ratchet_transport
+    style: nature_single
+    export_tex_macros: true
