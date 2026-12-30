@@ -115,6 +115,12 @@ from phasebench.domains.thermo.tur_ring_1d import (
     TURProductObservable,
     TURRing1DSolver,
 )
+from phasebench.domains.thermo.stochastic_resetting_1d import (
+    ResettingCVObservable,
+    ResettingMFPTObservable,
+    ResettingNESSVarianceObservable,
+    StochasticResetting1DSolver,
+)
 
 
 def _repo_root() -> Path:
@@ -144,6 +150,7 @@ def _default_solvers() -> dict[str, Solver]:
         FlashingRatchet1DSolver(),
         BrownianHeatEngine1DSolver(),
         TURRing1DSolver(),
+        StochasticResetting1DSolver(),
     ]
     return {solver.name: solver for solver in solvers}
 
@@ -189,6 +196,9 @@ def _default_observables() -> dict[str, Observable]:
         TURProductObservable(),
         TUREffectiveDiffusivityObservable(),
         TUREntropyProductionObservable(),
+        ResettingMFPTObservable(),
+        ResettingCVObservable(),
+        ResettingNESSVarianceObservable(),
     ]
     return {obs.name: obs for obs in obs_list}
 

@@ -1,0 +1,41 @@
+schema_version: "1.0"
+experiment_id: thermo_stochastic_resetting_1d
+domain: thermo
+solver: thermo.stochastic_resetting_1d
+seed: 42
+
+physics:
+  D: 1.0
+  x0: 1.0
+  r: 2.539638
+
+compute_profiles:
+  web_preview:
+    dt: 0.004
+    n_fpt_trajectories: 1500
+    n_ness_trajectories: 1500
+    ness_steps: 1200
+    max_fpt_time: 40.0
+  paper_grade:
+    dt: 0.002
+    n_fpt_trajectories: 6000
+    n_ness_trajectories: 6000
+    ness_steps: 2500
+    max_fpt_time: 80.0
+
+audit_thresholds:
+  max_mfpt_rel_error: 0.10
+  max_ness_var_rel_error: 0.12
+  max_ness_mean_error: 0.10
+  max_unabsorbed_frac: 0.02
+
+observables:
+  - name: thermo.resetting_mfpt
+  - name: thermo.resetting_cv
+    params:
+      n_bootstrap: 200
+      bootstrap_seed: 7
+  - name: thermo.resetting_ness_variance
+
+sweep:
+  physics.r: [0.35, 0.80, 1.50, 2.539638, 4.50, 8.00, 12.00]
