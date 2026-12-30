@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhaseBench — 2D GPE Quantized Vortex Probe</title>
+  <style>
+    :root {
+      --navy: #162D4C;
+      --teal: #0F766E;
+      --teal-soft: #E6F4F2;
+      --burgundy: #9E2A2B;
+      --amber: #B45309;
+      --slate: #475569;
+      --bg: #FAFBFC;
+      --surface: #FFFFFF;
+      --border: #DCE2E8;
+      --text: #1A2433;
+      --muted: #5A6778;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.45; }
+    header {
+      border-bottom: 1px solid var(--border); background: var(--surface);
+      padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 18px; color: var(--navy); }
+    .brand span { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .nav-links { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .nav-pill {
+      font-size: 12px; font-family: var(--mono); padding: 5px 10px; border-radius: 4px;
+      border: 1px solid var(--border); text-decoration: none; color: var(--navy); background: var(--bg);
+    }
+    .nav-pill.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    main {
+      max-width: 1180px; margin: 20px auto; padding: 0 20px 32px;
+      display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      font-family: var(--sans); font-size: 12px; font-weight: 600; padding: 6px 11px;
+      border-radius: 4px; border: 1px solid var(--border); background: var(--surface); color: var(--navy); cursor: pointer;
+    }
+    .btn.primary { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .btn.teal { background: var(--teal); color: #FFF; border-color: var(--teal); }
+    .btn:hover { opacity: 0.9; }
+    .regime-badge {
+      font-family: var(--mono); font-size: 11px; font-weight: 600; padding: 3px 8px;
+      border-radius: 3px; background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal);
+    }
+    .regime-badge.dipole { background: #FDF2F2; color: var(--burgundy); border-color: var(--burgundy); }
+    .dual-stage {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;
+    }
+    @media (max-width: 640px) { .dual-stage { grid-template-columns: 1fr; } }
+    .stage-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+      padding: 8px 10px; margin-bottom: 10px;
+    }
+    .dual-stage .stage-box { margin-bottom: 0; }
+    .stage-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 6px;
+      font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap;
+    }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+    canvas { width: 100%; display: block; border-radius: 3px; }
+    #densityCanvas, #phaseCanvas {
+      aspect-ratio: 1 / 1; background: #FFFFFF; border: 1px solid #E5EAF0; cursor: crosshair;
+    }
+    #historyCanvas { height: 120px; background: #FFFFFF; border: 1px solid #E5EAF0; }
+    .telemetry {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px;
+      font-family: var(--mono); font-size: 12px;
+    }
+    @media (max-width: 560px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 8px 6px; text-align: center; }
+    .metric .label { display: block; font-size: 10px; color: var(--muted); }
+    .metric .val { font-size: 14px; font-weight: 700; color: var(--navy); }
+    .metric .sub { display: block; font-size: 10px; color: var(--teal); margin-top: 2px; }
+    .control-group { margin-bottom: 14px; }
+    .control-group label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    .control-group input[type="range"] { width: 100%; accent-color: var(--navy); }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .preset-btn {
+      flex: 1; font-size: 11px; font-family: var(--mono); padding: 4px 6px;
+      border: 1px solid var(--border); border-radius: 3px; background: var(--bg); color: var(--navy); cursor: pointer;
+    }
+    .preset-btn.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .preset-btn.dipole { border-color: var(--burgundy); color: var(--burgundy); }
+    .preset-btn.dipole.active { background: var(--burgundy); color: #FFF; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    pre.yaml-preview {
+      margin: 10px 0 0; padding: 10px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 4px; font-family: var(--mono); font-size: 11px; max-height: 215px; overflow: auto; white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PhaseBench</h1>
+      <span>2D GPE Quantized Vortex Probe · quantum.gpe_2d_vortex</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-pill" href="index.html">Quantum · 2D Wavepacket</a>
+      <a class="nav-pill active" href="gpe_vortex.html">Quantum · 2D GPE Vortex</a>
+      <a class="nav-pill" href="ising.html">StatPhys · 2D Ising</a>
+      <a class="nav-pill" href="swendsen_wang.html">StatPhys · 2D Swendsen–Wang</a>
+      <a class="nav-pill" href="tur_ring.html">Thermo · 1D TUR Ring</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <div class="btn-row">
+          <button id="btnToggle" class="btn primary">Pause</button>
+          <button id="btnReset" class="btn">Reset Condensate</button>
+          <span id="regimeBadge" class="regime-badge">Co-Rotating Pair (+1, +1)</span>
+        </div>
+        <span id="fpsBadge" style="font-family:var(--mono);font-size:11px;color:var(--teal);">60 fps</span>
+      </div>
+
+      <div class="dual-stage">
+        <div class="stage-box">
+          <div class="stage-header">
+            <span>Density |ψ(x,y,t)|² &amp; Orbits</span>
+            <span id="tfSummary">R_TF = 3.52 · ξ₀ = 0.28</span>
+          </div>
+          <canvas id="densityCanvas" width="360" height="360"></canvas>
+        </div>
+        <div class="stage-box">
+          <div class="stage-header">
+            <span>Quantum Phase arg ψ ∈ (−π, π]</span>
+            <span>
+              <span class="legend-dot" style="background:#0F766E"></span>+1
+              &nbsp;
+              <span class="legend-dot" style="background:#9E2A2B"></span>−1
+            </span>
+          </div>
+          <canvas id="phaseCanvas" width="360" height="360"></canvas>
+        </div>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>
+            <span class="legend-dot" style="background:#162D4C"></span>Angular Momentum ⟨L_z⟩/(ℏN) (left)
+            &nbsp;
+            <span class="legend-dot" style="background:#0F766E"></span>Tracked Vortex Angle φ(t) (right)
+          </span>
+          <span id="clickHint">Click density/phase to imprint +1 (Shift+click: −1)</span>
+        </div>
+        <canvas id="historyCanvas" width="760" height="120"></canvas>
+      </div>
+
+      <div class="telemetry">
+        <div class="metric">
+          <span class="label">Winding Charge Q</span>
+          <span id="qVal" class="val">+2</span>
+          <span id="nvVal" class="sub">vortices: 2</span>
+        </div>
+        <div class="metric">
+          <span class="label">⟨L_z⟩ / (ℏN)</span>
+          <span id="lzVal" class="val">0.000</span>
+          <span id="lzDriftVal" class="sub">ΔL_z: 0.0e+0</span>
+        </div>
+        <div class="metric">
+          <span class="label">Precession Ω</span>
+          <span id="omegaVal" class="val">0.000</span>
+          <span id="phiVal" class="sub">φ = 0.00 rad</span>
+        </div>
+        <div class="metric">
+          <span class="label">Norm Error |ΔN|</span>
+          <span id="normErrVal" class="val">0.0e+0</span>
+          <span id="timeVal" class="sub">t = 0.00</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="control-group">
+        <label><span>Vortex Configuration</span><span id="cfgVal" style="font-family:var(--mono);">vortex_pair</span></label>
+        <div class="preset-row">
+          <button class="preset-btn cfg-btn active" data-cfg="vortex_pair">Pair (+1,+1)</button>
+          <button class="preset-btn cfg-btn dipole" data-cfg="vortex_dipole">Dipole (+1,−1)</button>
+          <button class="preset-btn cfg-btn" data-cfg="single_vortex">Single (+1)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label><span>Interaction Strength g</span><span id="gVal" style="font-family:var(--mono);">120</span></label>
+        <input id="gSlider" type="range" min="40" max="240" step="5" value="120" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Initial Separation d</span><span id="sepVal" style="font-family:var(--mono);">2.20</span></label>
+        <input id="sepSlider" type="range" min="1.2" max="3.6" step="0.1" value="2.2" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Harmonic Trap ω</span><span id="trapVal" style="font-family:var(--mono);">1.00</span></label>
+        <input id="trapSlider" type="range" min="0.60" max="1.40" step="0.05" value="1.00" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Spectral Grid N × N</span><span id="gridVal" style="font-family:var(--mono);">64 × 64</span></label>
+        <div class="preset-row">
+          <button class="preset-btn grid-btn active" data-n="64">64 × 64 (fast)</button>
+          <button class="preset-btn grid-btn" data-n="128">128 × 128 (fine)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <button id="btnExport" class="btn teal" style="width:100%;">Export experiment.yaml</button>
+        <div class="hint">Exports schema-valid v1.0 YAML for <code>phasebench run</code> (<code>quantum.gpe_2d_vortex</code>).</div>
+        <pre id="yamlPreview" class="yaml-preview"></pre>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const TWO_PI = 2.0 * Math.PI;
+    const BOX_HALF = 7.0;
+    const DT = 0.008;
+    const HBAR = 1.0;
+    const MASS = 1.0;
+    const NORM_TARGET = 1.0;
+
+    const densCanvas = document.getElementById("densityCanvas");
+    const dctx = densCanvas.getContext("2d");
+    const phaseCanvas = document.getElementById("phaseCanvas");
+    const pctx = phaseCanvas.getContext("2d");
+    const histCanvas = document.getElementById("historyCanvas");
+    const hctx = histCanvas.getContext("2d");
+
+    let N = 64;
+    let vortexConfig = "vortex_pair";
+    let gCoeff = 120.0;
+    let vortexSep = 2.2;
+    let trapOmega = 1.0;
+    let running = true;
+
+    // Grid & spectral buffers
+    let dx = 0, da = 0;
+    let xCoords = null, yCoords = null;
+    let k1d = null;
+    let potential = null;
+    let kineticK = null;
+    let kPhaseRe = null, kPhaseIm = null;
+    let psiRe = null, psiIm = null;
+    let tmpRowRe = null, tmpRowIm = null;
+    let offscreenDens = null, offDctx = null, imgDens = null;
+    let offscreenPhase = null, offPctx = null, imgPhase = null;
+
+    // Physics state & telemetry
+    let muTF = 0, rTF = 0, xi0 = 0, maskRadius = 0;
+    let simTime = 0.0;
+    let stepCount = 0;
+    let lz0 = 0.0;
+    let maxLzDrift = 0.0;
+    let maxNormErr = 0.0;
+    let vortices = [];
+    let orbitTrails = [];
+    let trackedX = NaN, trackedY = NaN, trackedPhiUnwrapped = NaN;
+    let histTime = [], histLz = [], histPhi = [];
+
+    // Radix-2 in-place Cooley-Tukey 1D FFT
+    function fft1d(re, im, n, inverse) {
+      let j = 0;
+      for (let i = 1; i < n; i++) {
+        let bit = n >> 1;
+        while (j & bit) {
+          j ^= bit;
+          bit >>= 1;
+        }
+        j ^= bit;
+        if (i < j) {
+          let tr = re[i]; re[i] = re[j]; re[j] = tr;
+          let ti = im[i]; im[i] = im[j]; im[j] = ti;
+        }
+      }
+      const sign = inverse ? 1.0 : -1.0;
+      for (let len = 2; len <= n; len <<= 1) {
+        const half = len >> 1;
+        const ang = sign * TWO_PI / len;
+        const wStepRe = Math.cos(ang);
+        const wStepIm = Math.sin(ang);
+        for (let i = 0; i < n; i += len) {
+          let wRe = 1.0, wIm = 0.0;
+          for (let k = 0; k < half; k++) {
+            const uRe = re[i + k];
+            const uIm = im[i + k];
+            const vRe = re[i + k + half] * wRe - im[i + k + half] * wIm;
+            const vIm = re[i + k + half] * wIm + im[i + k + half] * wRe;
+            re[i + k] = uRe + vRe;
+            im[i + k] = uIm + vIm;
+            re[i + k + half] = uRe - vRe;
+            im[i + k + half] = uIm - vIm;
+            const nextWRe = wRe * wStepRe - wIm * wStepIm;
+            wIm = wRe * wStepIm + wIm * wStepRe;
+            wRe = nextWRe;
+          }
+        }
+      }
+      if (inverse) {
+        const invN = 1.0 / n;
+        for (let i = 0; i < n; i++) {
+          re[i] *= invN;
+          im[i] *= invN;
+        }
+      }
+    }
+
+    function fft2d(re, im, n, inverse) {
+      // Rows
+      for (let y = 0; y < n; y++) {
+        const offset = y * n;
+        for (let x = 0; x < n; x++) {
+          tmpRowRe[x] = re[offset + x];
+          tmpRowIm[x] = im[offset + x];
+        }
+        fft1d(tmpRowRe, tmpRowIm, n, inverse);
+        for (let x = 0; x < n; x++) {
+          re[offset + x] = tmpRowRe[x];
+          im[offset + x] = tmpRowIm[x];
+        }
+      }
+      // Columns
+      for (let x = 0; x < n; x++) {
+        for (let y = 0; y < n; y++) {
+          tmpRowRe[y] = re[y * n + x];
+          tmpRowIm[y] = im[y * n + x];
+        }
+        fft1d(tmpRowRe, tmpRowIm, n, inverse);
+        for (let y = 0; y < n; y++) {
+          re[y * n + x] = tmpRowRe[y];
+          im[y * n + x] = tmpRowIm[y];
+        }
+      }
+    }
+
+    function wrapPhase(d) {
+      let r = (d + Math.PI) % TWO_PI;
+      if (r < 0) r += TWO_PI;
+      return r - Math.PI;
+    }
+
+    function allocateGrid() {
+      dx = (2.0 * BOX_HALF) / N;
+      da = dx * dx;
+      const total = N * N;
+
+      xCoords = new Float64Array(N);
+      yCoords = new Float64Array(N);
+      k1d = new Float64Array(N);
+      for (let i = 0; i < N; i++) {
+        const coord = -BOX_HALF + (i + 0.5) * dx;
+        xCoords[i] = coord;
+        yCoords[i] = coord;
+        const m = i < N / 2 ? i : i - N;
+        k1d[i] = (TWO_PI * m) / (N * dx);
+      }
+
+      potential = new Float64Array(total);
+      kineticK = new Float64Array(total);
+      kPhaseRe = new Float64Array(total);
+      kPhaseIm = new Float64Array(total);
+      psiRe = new Float64Array(total);
+      psiIm = new Float64Array(total);
+      tmpRowRe = new Float64Array(N);
+      tmpRowIm = new Float64Array(N);
+
+      for (let iy = 0; iy < N; iy++) {
+        const y = yCoords[iy];
+        const ky = k1d[iy];
+        const row = iy * N;
+        for (let ix = 0; ix < N; ix++) {
+          const x = xCoords[ix];
+          const kx = k1d[ix];
+          const idx = row + ix;
+          potential[idx] = 0.5 * MASS * trapOmega * trapOmega * (x * x + y * y);
+          const kk = (HBAR * HBAR) * (kx * kx + ky * ky) / (2.0 * MASS);
+          kineticK[idx] = kk;
+          const phase = -kk * DT / HBAR;
+          kPhaseRe[idx] = Math.cos(phase);
+          kPhaseIm[idx] = Math.sin(phase);
+        }
+      }
+
+      offscreenDens = document.createElement("canvas");
+      offscreenDens.width = N;
+      offscreenDens.height = N;
+      offDctx = offscreenDens.getContext("2d");
+      imgDens = offDctx.createImageData(N, N);
+
+      offscreenPhase = document.createElement("canvas");
+      offscreenPhase.width = N;
+      offscreenPhase.height = N;
+      offPctx = offscreenPhase.getContext("2d");
+      imgPhase = offPctx.createImageData(N, N);
+    }
+
+    function computeNorm() {
+      let s = 0.0;
+      for (let i = 0; i < psiRe.length; i++) {
+        s += psiRe[i] * psiRe[i] + psiIm[i] * psiIm[i];
+      }
+      return s * da;
+    }
+
+    function normalizePsi() {
+      const nVal = computeNorm();
+      const scale = Math.sqrt(NORM_TARGET / Math.max(nVal, 1e-15));
+      for (let i = 0; i < psiRe.length; i++) {
+        psiRe[i] *= scale;
+        psiIm[i] *= scale;
+      }
+    }
+
+    function computeLz() {
+      // Spectral derivative: <L_z> = <psi | -i hbar (x d_y - y d_x) | psi>
+      const total = N * N;
+      const pkRe = new Float64Array(psiRe);
+      const pkIm = new Float64Array(psiIm);
+      fft2d(pkRe, pkIm, N, false);
+
+      const dxRe = new Float64Array(total);
+      const dxIm = new Float64Array(total);
+      const dyRe = new Float64Array(total);
+      const dyIm = new Float64Array(total);
+
+      for (let iy = 0; iy < N; iy++) {
+        const ky = k1d[iy];
+        const row = iy * N;
+        for (let ix = 0; ix < N; ix++) {
+          const kx = k1d[ix];
+          const idx = row + ix;
+          // i * k * (a + i b) = -k*b + i*(k*a)
+          dxRe[idx] = -kx * pkIm[idx];
+          dxIm[idx] = kx * pkRe[idx];
+          dyRe[idx] = -ky * pkIm[idx];
+          dyIm[idx] = ky * pkRe[idx];
+        }
+      }
+      fft2d(dxRe, dxIm, N, true);
+      fft2d(dyRe, dyIm, N, true);
+
+      let lz = 0.0;
+      for (let iy = 0; iy < N; iy++) {
+        const y = yCoords[iy];
+        const row = iy * N;
+        for (let ix = 0; ix < N; ix++) {
+          const x = xCoords[ix];
+          const idx = row + ix;
+          // d = x * dpsi_dy - y * dpsi_dx
+          const dRe = x * dyRe[idx] - y * dxRe[idx];
+          const dIm = x * dyIm[idx] - y * dxIm[idx];
+          // Re(conj(psi) * (-i hbar * d)) = hbar * (psiRe * dIm - psiIm * dRe)
+          lz += HBAR * (psiRe[idx] * dIm - psiIm[idx] * dRe);
+        }
+      }
+      const nVal = computeNorm();
+      return (lz * da) / (HBAR * Math.max(nVal, 1e-15));
+    }
+
+    function detectVortices() {
+      const found = [];
+      for (let iy = 0; iy < N - 1; iy++) {
+        const yc = 0.5 * (yCoords[iy] + yCoords[iy + 1]);
+        const r0 = iy * N;
+        const r1 = (iy + 1) * N;
+        for (let ix = 0; ix < N - 1; ix++) {
+          const xc = 0.5 * (xCoords[ix] + xCoords[ix + 1]);
+          if (xc * xc + yc * yc > maskRadius * maskRadius) continue;
+          const t00 = Math.atan2(psiIm[r0 + ix], psiRe[r0 + ix]);
+          const t01 = Math.atan2(psiIm[r0 + ix + 1], psiRe[r0 + ix + 1]);
+          const t11 = Math.atan2(psiIm[r1 + ix + 1], psiRe[r1 + ix + 1]);
+          const t10 = Math.atan2(psiIm[r1 + ix], psiRe[r1 + ix]);
+          const w = Math.round(
+            (wrapPhase(t01 - t00) + wrapPhase(t11 - t01) + wrapPhase(t10 - t11) + wrapPhase(t00 - t10)) / TWO_PI
+          );
+          if (w !== 0) {
+            found.push({ x: xc, y: yc, q: w });
+          }
+        }
+      }
+      return found;
+    }
+
+    function imprintVortex(vx0, vy0, charge) {
+      const twoXi2 = 2.0 * xi0 * xi0;
+      for (let iy = 0; iy < N; iy++) {
+        const ry = yCoords[iy] - vy0;
+        const row = iy * N;
+        for (let ix = 0; ix < N; ix++) {
+          const rx = xCoords[ix] - vx0;
+          const r2 = rx * rx + ry * ry;
+          const core = Math.sqrt(r2 / (r2 + twoXi2));
+          const ang = charge * Math.atan2(ry, rx);
+          const c = core * Math.cos(ang);
+          const s = core * Math.sin(ang);
+          const idx = row + ix;
+          const a = psiRe[idx], b = psiIm[idx];
+          psiRe[idx] = a * c - b * s;
+          psiIm[idx] = a * s + b * c;
+        }
+      }
+      normalizePsi();
+    }
+
+    function resetCondensate() {
+      allocateGrid();
+      muTF = trapOmega * Math.sqrt((MASS * gCoeff * NORM_TARGET) / Math.PI);
+      rTF = Math.sqrt((2.0 * muTF) / (MASS * trapOmega * trapOmega));
+      xi0 = HBAR / Math.sqrt(2.0 * MASS * muTF);
+      maskRadius = 0.85 * rTF;
+
+      // 1. Thomas-Fermi seed + imaginary-time Strang relaxation
+      const r2Denom = Math.max(rTF * rTF, 1.0);
+      for (let iy = 0; iy < N; iy++) {
+        const y = yCoords[iy];
+        const row = iy * N;
+        for (let ix = 0; ix < N; ix++) {
+          const x = xCoords[ix];
+          const idx = row + ix;
+          const tfDens = Math.max(0.0, (muTF - potential[idx]) / gCoeff);
+          psiRe[idx] = Math.sqrt(tfDens + 1e-6 * Math.exp(-(x * x + y * y) / r2Denom));
+          psiIm[idx] = 0.0;
+        }
+      }
+      normalizePsi();
+
+      const dtImag = Math.min(0.02, 0.25 * dx * dx * MASS / HBAR);
+      const kImag = new Float64Array(N * N);
+      for (let i = 0; i < kImag.length; i++) {
+        kImag[i] = Math.exp(-kineticK[i] * dtImag / HBAR);
+      }
+      const nImagSteps = N <= 64 ? 42 : 30;
+      for (let step = 0; step < nImagSteps; step++) {
+        for (let i = 0; i < psiRe.length; i++) {
+          const dens = psiRe[i] * psiRe[i] + psiIm[i] * psiIm[i];
+          const damp = Math.exp(-0.5 * dtImag * (potential[i] + gCoeff * dens) / HBAR);
+          psiRe[i] *= damp;
+          psiIm[i] *= damp;
+        }
+        fft2d(psiRe, psiIm, N, false);
+        for (let i = 0; i < psiRe.length; i++) {
+          psiRe[i] *= kImag[i];
+          psiIm[i] *= kImag[i];
+        }
+        fft2d(psiRe, psiIm, N, true);
+        for (let i = 0; i < psiRe.length; i++) {
+          const dens = psiRe[i] * psiRe[i] + psiIm[i] * psiIm[i];
+          const damp = Math.exp(-0.5 * dtImag * (potential[i] + gCoeff * dens) / HBAR);
+          psiRe[i] *= damp;
+          psiIm[i] *= damp;
+        }
+        normalizePsi();
+      }
+
+      // 2. Imprint initial vortex configuration
+      if (vortexConfig === "vortex_pair") {
+        imprintVortex(-0.5 * vortexSep, 0.0, 1);
+        imprintVortex(0.5 * vortexSep, 0.0, 1);
+      } else if (vortexConfig === "vortex_dipole") {
+        imprintVortex(0.0, 0.5 * vortexSep, 1);
+        imprintVortex(0.0, -0.5 * vortexSep, -1);
+      } else {
+        imprintVortex(0.5 * vortexSep, 0.0, 1);
+      }
+
+      simTime = 0.0;
+      stepCount = 0;
+      maxNormErr = 0.0;
+      maxLzDrift = 0.0;
+      lz0 = computeLz();
+      vortices = detectVortices();
+      orbitTrails = [];
+
+      if (vortices.length > 0) {
+        let best = vortices[0];
+        for (const v of vortices) {
+          if (v.x + 0.1 * v.y > best.x + 0.1 * best.y) best = v;
+        }
+        trackedX = best.x;
+        trackedY = best.y;
+        trackedPhiUnwrapped = Math.atan2(best.y, best.x);
+      } else {
+        trackedX = NaN;
+        trackedY = NaN;
+        trackedPhiUnwrapped = NaN;
+      }
+
+      histTime = [0.0];
+      histLz = [lz0];
+      histPhi = [Number.isFinite(trackedPhiUnwrapped) ? trackedPhiUnwrapped : 0.0];
+
+      document.getElementById("tfSummary").textContent =
+        `R_TF = ${rTF.toFixed(2)} · ξ₀ = ${xi0.toFixed(2)}`;
+      updateRegimeBadge();
+      updateTelemetry();
+      drawAll();
+      updateYAMLPreview();
+    }
+
+    function stepRealTime(nSubsteps) {
+      const halfDt = -0.5 * DT / HBAR;
+      for (let s = 0; s < nSubsteps; s++) {
+        // Half potential + nonlinear step
+        for (let i = 0; i < psiRe.length; i++) {
+          const a = psiRe[i], b = psiIm[i];
+          const dens = a * a + b * b;
+          const ph = halfDt * (potential[i] + gCoeff * dens);
+          const c = Math.cos(ph), sn = Math.sin(ph);
+          psiRe[i] = a * c - b * sn;
+          psiIm[i] = a * sn + b * c;
+        }
+        // Full kinetic step in k-space
+        fft2d(psiRe, psiIm, N, false);
+        for (let i = 0; i < psiRe.length; i++) {
+          const a = psiRe[i], b = psiIm[i];
+          const kr = kPhaseRe[i], ki = kPhaseIm[i];
+          psiRe[i] = a * kr - b * ki;
+          psiIm[i] = a * ki + b * kr;
+        }
+        fft2d(psiRe, psiIm, N, true);
+        // Second half potential + nonlinear step
+        for (let i = 0; i < psiRe.length; i++) {
+          const a = psiRe[i], b = psiIm[i];
+          const dens = a * a + b * b;
+          const ph = halfDt * (potential[i] + gCoeff * dens);
+          const c = Math.cos(ph), sn = Math.sin(ph);
+          psiRe[i] = a * c - b * sn;
+          psiIm[i] = a * sn + b * c;
+        }
+        simTime += DT;
+        stepCount += 1;
+      }
+
+      // Update vortex positions & trails
+      vortices = detectVortices();
+      for (const v of vortices) {
+        orbitTrails.push({ x: v.x, y: v.y, q: v.q });
+      }
+      if (orbitTrails.length > 360) {
+        orbitTrails.splice(0, orbitTrails.length - 360);
+      }
+
+      if (vortices.length > 0 && Number.isFinite(trackedX)) {
+        let nearest = vortices[0];
+        let bestD2 = Infinity;
+        for (const v of vortices) {
+          const d2 = (v.x - trackedX) ** 2 + (v.y - trackedY) ** 2;
+          if (d2 < bestD2) {
+            bestD2 = d2;
+            nearest = v;
+          }
+        }
+        trackedX = nearest.x;
+        trackedY = nearest.y;
+        const newPhi = Math.atan2(nearest.y, nearest.x);
+        const prevWrapped = Math.atan2(Math.sin(trackedPhiUnwrapped), Math.cos(trackedPhiUnwrapped));
+        trackedPhiUnwrapped += wrapPhase(newPhi - prevWrapped);
+      }
+
+      // Record telemetry every 4 steps
+      if (stepCount % 4 === 0) {
+        const nErr = Math.abs(computeNorm() - NORM_TARGET);
+        if (nErr > maxNormErr) maxNormErr = nErr;
+        const lz = computeLz();
+        const lzDrift = Math.abs(lz - lz0);
+        if (lzDrift > maxLzDrift) maxLzDrift = lzDrift;
+        histTime.push(simTime);
+        histLz.push(lz);
+        histPhi.push(Number.isFinite(trackedPhiUnwrapped) ? trackedPhiUnwrapped : 0.0);
+        if (histTime.length > 260) {
+          histTime.shift();
+          histLz.shift();
+          histPhi.shift();
+        }
+      }
+    }
+
+    function densityColor(t) {
+      // Academic white -> soft blue -> Oxford navy -> Muted teal
+      const c = Math.max(0.0, Math.min(1.0, t));
+      const stops = [
+        [0.00, 255, 255, 255],
+        [0.24, 219, 232, 243],
+        [0.55, 92, 138, 174],
+        [0.82, 22, 45, 76],
+        [1.00, 15, 118, 110],
+      ];
+      for (let i = 0; i < stops.length - 1; i++) {
+        const s0 = stops[i], s1 = stops[i + 1];
+        if (c >= s0[0] && c <= s1[0]) {
+          const u = (c - s0[0]) / (s1[0] - s0[0]);
+          return [
+            Math.round(s0[1] + u * (s1[1] - s0[1])),
+            Math.round(s0[2] + u * (s1[2] - s0[2])),
+            Math.round(s0[3] + u * (s1[3] - s0[3])),
+          ];
+        }
+      }
+      return [15, 118, 110];
+    }
+
+    function phaseColor(angle, alphaWeight) {
+      // Cyclic academic phase palette (Navy -> Teal -> Sand -> Burgundy -> Navy)
+      const u = ((angle + Math.PI) / TWO_PI) % 1.0;
+      const stops = [
+        [0.00, 22, 45, 76],
+        [0.25, 15, 118, 110],
+        [0.50, 234, 224, 200],
+        [0.75, 158, 42, 43],
+        [1.00, 22, 45, 76],
+      ];
+      let r = 22, g = 45, b = 76;
+      for (let i = 0; i < stops.length - 1; i++) {
+        const s0 = stops[i], s1 = stops[i + 1];
+        if (u >= s0[0] && u <= s1[0]) {
+          const f = (u - s0[0]) / (s1[0] - s0[0]);
+          r = s0[1] + f * (s1[1] - s0[1]);
+          g = s0[2] + f * (s1[2] - s0[2]);
+          b = s0[3] + f * (s1[3] - s0[3]);
+          break;
+        }
+      }
+      // Blend toward clean white outside the condensate
+      const w = Math.max(0.08, Math.min(1.0, alphaWeight));
+      return [
+        Math.round(255 * (1 - w) + r * w),
+        Math.round(255 * (1 - w) + g * w),
+        Math.round(255 * (1 - w) + b * w),
+      ];
+    }
+
+    function worldToPx(val, size, flipY) {
+      const frac = (val + BOX_HALF) / (2.0 * BOX_HALF);
+      return flipY ? (1.0 - frac) * size : frac * size;
+    }
+
+    function drawFields() {
+      let maxD = 1e-12;
+      for (let i = 0; i < psiRe.length; i++) {
+        const d = psiRe[i] * psiRe[i] + psiIm[i] * psiIm[i];
+        if (d > maxD) maxD = d;
+      }
+
+      const dData = imgDens.data;
+      const pData = imgPhase.data;
+      for (let iy = 0; iy < N; iy++) {
+        const srcRow = (N - 1 - iy) * N; // Flip y so +y is upward
+        const dstRow = iy * N;
+        for (let ix = 0; ix < N; ix++) {
+          const sIdx = srcRow + ix;
+          const pIdx = (dstRow + ix) * 4;
+          const re = psiRe[sIdx], im = psiIm[sIdx];
+          const dens = re * re + im * im;
+          const normD = Math.sqrt(dens / maxD);
+          const [dr, dg, db] = densityColor(normD);
+          dData[pIdx] = dr; dData[pIdx + 1] = dg; dData[pIdx + 2] = db; dData[pIdx + 3] = 255;
+
+          const ang = Math.atan2(im, re);
+          const [pr, pg, pb] = phaseColor(ang, Math.min(1.0, normD * 2.2));
+          pData[pIdx] = pr; pData[pIdx + 1] = pg; pData[pIdx + 2] = pb; pData[pIdx + 3] = 255;
+        }
+      }
+
+      offDctx.putImageData(imgDens, 0, 0);
+      offPctx.putImageData(imgPhase, 0, 0);
+
+      const W = densCanvas.width;
+      const H = densCanvas.height;
+      dctx.imageSmoothingEnabled = true;
+      pctx.imageSmoothingEnabled = true;
+      dctx.clearRect(0, 0, W, H);
+      pctx.clearRect(0, 0, W, H);
+      dctx.drawImage(offscreenDens, 0, 0, W, H);
+      pctx.drawImage(offscreenPhase, 0, 0, W, H);
+
+      // Draw Thomas-Fermi boundary circle on both panels
+      const rPx = (rTF / (2.0 * BOX_HALF)) * W;
+      for (const ctx of [dctx, pctx]) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(71, 85, 105, 0.55)";
+        ctx.setLineDash([4, 4]);
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.arc(W / 2, H / 2, rPx, 0, TWO_PI);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Draw orbital trails on density canvas
+      for (let i = 0; i < orbitTrails.length; i++) {
+        const pt = orbitTrails[i];
+        const px = worldToPx(pt.x, W, false);
+        const py = worldToPx(pt.y, H, true);
+        const alpha = 0.15 + 0.65 * (i / Math.max(1, orbitTrails.length));
+        dctx.fillStyle = pt.q > 0 ? `rgba(15, 118, 110, ${alpha.toFixed(2)})` : `rgba(158, 42, 43, ${alpha.toFixed(2)})`;
+        dctx.beginPath();
+        dctx.arc(px, py, 1.8, 0, TWO_PI);
+        dctx.fill();
+      }
+
+      // Draw live detected quantized vortex markers on both canvases
+      for (const v of vortices) {
+        const px = worldToPx(v.x, W, false);
+        const py = worldToPx(v.y, H, true);
+        const col = v.q > 0 ? "#0F766E" : "#9E2A2B";
+        for (const ctx of [dctx, pctx]) {
+          ctx.save();
+          ctx.strokeStyle = "#FFFFFF";
+          ctx.lineWidth = 3.2;
+          ctx.beginPath();
+          ctx.arc(px, py, 6.2, 0, TWO_PI);
+          ctx.stroke();
+          ctx.strokeStyle = col;
+          ctx.lineWidth = 2.0;
+          ctx.beginPath();
+          ctx.arc(px, py, 6.2, 0, TWO_PI);
+          ctx.stroke();
+          ctx.restore();
+        }
+      }
+    }
+
+    function drawHistory() {
+      const W = histCanvas.width;
+      const H = histCanvas.height;
+      hctx.clearRect(0, 0, W, H);
+      if (histTime.length < 2) return;
+
+      const padL = 46, padR = 46, padT = 14, padB = 22;
+      const pw = W - padL - padR;
+      const ph = H - padT - padB;
+
+      const tMin = histTime[0];
+      const tMax = Math.max(histTime[histTime.length - 1], tMin + 0.5);
+
+      let lzMin = Math.min(...histLz), lzMax = Math.max(...histLz);
+      const lzSpan = Math.max(0.25, (lzMax - lzMin) * 1.4);
+      const lzMid = 0.5 * (lzMin + lzMax);
+      lzMin = lzMid - 0.5 * lzSpan;
+      lzMax = lzMid + 0.5 * lzSpan;
+
+      let phiMin = Math.min(...histPhi), phiMax = Math.max(...histPhi);
+      if (phiMax - phiMin < 0.5) {
+        phiMin -= 0.25;
+        phiMax += 0.25;
+      }
+
+      // Grid lines
+      hctx.strokeStyle = "#E5EAF0";
+      hctx.lineWidth = 1;
+      for (let i = 0; i <= 2; i++) {
+        const y = padT + (i / 2) * ph;
+        hctx.beginPath();
+        hctx.moveTo(padL, y);
+        hctx.lineTo(padL + pw, y);
+        hctx.stroke();
+      }
+
+      const mapX = (t) => padL + ((t - tMin) / (tMax - tMin)) * pw;
+      const mapLz = (v) => padT + ((lzMax - v) / (lzMax - lzMin)) * ph;
+      const mapPhi = (v) => padT + ((phiMax - v) / (phiMax - phiMin)) * ph;
+
+      // L_z trace (Navy)
+      hctx.strokeStyle = "#162D4C";
+      hctx.lineWidth = 2.0;
+      hctx.beginPath();
+      for (let i = 0; i < histTime.length; i++) {
+        const x = mapX(histTime[i]), y = mapLz(histLz[i]);
+        if (i === 0) hctx.moveTo(x, y); else hctx.lineTo(x, y);
+      }
+      hctx.stroke();
+
+      // Tracked vortex angle trace (Teal)
+      hctx.strokeStyle = "#0F766E";
+      hctx.lineWidth = 1.8;
+      hctx.beginPath();
+      for (let i = 0; i < histTime.length; i++) {
+        const x = mapX(histTime[i]), y = mapPhi(histPhi[i]);
+        if (i === 0) hctx.moveTo(x, y); else hctx.lineTo(x, y);
+      }
+      hctx.stroke();
+
+      // Axis labels
+      hctx.fillStyle = "#162D4C";
+      hctx.font = "10px ui-monospace, monospace";
+      hctx.textAlign = "right";
+      hctx.fillText(lzMax.toFixed(2), padL - 5, padT + 4);
+      hctx.fillText(lzMin.toFixed(2), padL - 5, padT + ph + 3);
+
+      hctx.fillStyle = "#0F766E";
+      hctx.textAlign = "left";
+      hctx.fillText(phiMax.toFixed(1), padL + pw + 5, padT + 4);
+      hctx.fillText(phiMin.toFixed(1), padL + pw + 5, padT + ph + 3);
+
+      hctx.fillStyle = "#5A6778";
+      hctx.textAlign = "center";
+      hctx.fillText(`t ∈ [${tMin.toFixed(1)}, ${tMax.toFixed(1)}]`, padL + pw / 2, H - 5);
+    }
+
+    function drawAll() {
+      drawFields();
+      drawHistory();
+    }
+
+    function estimatePrecessionRate() {
+      if (histTime.length < 4) return 0.0;
+      const n = histTime.length;
+      let mt = 0, mp = 0;
+      for (let i = 0; i < n; i++) { mt += histTime[i]; mp += histPhi[i]; }
+      mt /= n; mp /= n;
+      let num = 0, den = 0;
+      for (let i = 0; i < n; i++) {
+        const dt = histTime[i] - mt;
+        num += dt * (histPhi[i] - mp);
+        den += dt * dt;
+      }
+      return den > 1e-9 ? num / den : 0.0;
+    }
+
+    function updateRegimeBadge() {
+      const badge = document.getElementById("regimeBadge");
+      if (vortexConfig === "vortex_pair") {
+        badge.textContent = "Co-Rotating Pair (+1, +1)";
+        badge.className = "regime-badge";
+      } else if (vortexConfig === "vortex_dipole") {
+        badge.textContent = "Vortex Dipole (+1, −1)";
+        badge.className = "regime-badge dipole";
+      } else {
+        badge.textContent = "Single Off-Center Vortex (+1)";
+        badge.className = "regime-badge";
+      }
+    }
+
+    function updateTelemetry() {
+      let qSum = 0;
+      for (const v of vortices) qSum += v.q;
+      const qStr = qSum > 0 ? `+${qSum}` : `${qSum}`;
+      const curLz = histLz.length > 0 ? histLz[histLz.length - 1] : lz0;
+      const omegaEst = estimatePrecessionRate();
+
+      document.getElementById("qVal").textContent = qStr;
+      document.getElementById("nvVal").textContent = `vortices: ${vortices.length}`;
+      document.getElementById("lzVal").textContent = curLz.toFixed(3);
+      document.getElementById("lzDriftVal").textContent = `ΔL_z: ${maxLzDrift.toExponential(1)}`;
+      document.getElementById("omegaVal").textContent = omegaEst.toFixed(3);
+      document.getElementById("phiVal").textContent =
+        `φ = ${(Number.isFinite(trackedPhiUnwrapped) ? trackedPhiUnwrapped : 0).toFixed(2)} rad`;
+      document.getElementById("normErrVal").textContent = maxNormErr.toExponential(1);
+      document.getElementById("timeVal").textContent = `t = ${simTime.toFixed(2)}`;
+    }
+
+    function buildGPEVortexExperimentYAML() {
+      const gStr = gCoeff.toFixed(1);
+      const sepStr = vortexSep.toFixed(2);
+      const omegaStr = trapOmega.toFixed(2);
+      const previewN = String(N);
+      const paperN = String(Math.max(N, 128));
+      return [
+        'schema_version: "1.0"',
+        'experiment_id: gpe_2d_vortex_web_export',
+        'domain: quantum',
+        'solver: quantum.gpe_2d_vortex',
+        'seed: 42',
+        '',
+        'physics:',
+        '  hbar: 1.0',
+        '  mass: 1.0',
+        `  g: ${gStr}`,
+        `  omega: ${omegaStr}`,
+        '  norm: 1.0',
+        `  vortex_config: ${vortexConfig}`,
+        `  vortex_sep: ${sepStr}`,
+        '',
+        'compute_profiles:',
+        '  web_preview:',
+        `    n_grid: ${previewN}`,
+        '    box_half: 7.0',
+        '    dt: 0.008',
+        '    n_steps: 250',
+        '    n_imag_steps: 60',
+        '    record_every: 10',
+        '  paper_grade:',
+        `    n_grid: ${paperN}`,
+        '    box_half: 8.0',
+        '    dt: 0.004',
+        '    n_steps: 800',
+        '    n_imag_steps: 120',
+        '    record_every: 10',
+        '',
+        'audit_thresholds:',
+        '  max_norm_error: 1.0e-10',
+        '  max_energy_drift: 5.0e-3',
+        '  max_lz_drift: 2.0e-2',
+        '  max_charge_error: 0.0',
+        '',
+        'observables:',
+        '  - name: quantum.gpe_2d_angular_momentum',
+        '  - name: quantum.gpe_2d_vortex_charge',
+        '  - name: quantum.gpe_2d_vortex_precession',
+        '',
+        'sweep:',
+        '  physics.vortex_sep: [1.6, 2.0, 2.4, 2.8, 3.2]',
+        '',
+        'figures:',
+        '  - recipe: gpe_2d_vortex_dynamics',
+        '    style: nature_double',
+        '    export_tex_macros: true',
+      ].join('\n') + '\n';
+    }
+
+    function updateYAMLPreview() {
+      document.getElementById("yamlPreview").textContent = buildGPEVortexExperimentYAML();
+    }
+
+    function handleCanvasClick(canvas, evt) {
+      const rect = canvas.getBoundingClientRect();
+      const fx = (evt.clientX - rect.left) / rect.width;
+      const fy = (evt.clientY - rect.top) / rect.height;
+      const wx = -BOX_HALF + fx * 2.0 * BOX_HALF;
+      const wy = BOX_HALF - fy * 2.0 * BOX_HALF;
+      const charge = evt.shiftKey ? -1 : 1;
+      imprintVortex(wx, wy, charge);
+      lz0 = computeLz();
+      maxLzDrift = 0.0;
+      vortices = detectVortices();
+      updateTelemetry();
+      drawAll();
+    }
+
+    densCanvas.addEventListener("click", (e) => handleCanvasClick(densCanvas, e));
+    phaseCanvas.addEventListener("click", (e) => handleCanvasClick(phaseCanvas, e));
+
+    // UI Controls
+    document.getElementById("btnToggle").addEventListener("click", () => {
+      running = !running;
+      document.getElementById("btnToggle").textContent = running ? "Pause" : "Resume";
+    });
+
+    document.getElementById("btnReset").addEventListener("click", resetCondensate);
+
+    document.querySelectorAll(".cfg-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".cfg-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        vortexConfig = btn.dataset.cfg;
+        document.getElementById("cfgVal").textContent = vortexConfig;
+        resetCondensate();
+      });
+    });
+
+    document.getElementById("gSlider").addEventListener("input", (e) => {
+      gCoeff = parseFloat(e.target.value);
+      document.getElementById("gVal").textContent = gCoeff.toFixed(0);
+      resetCondensate();
+    });
+
+    document.getElementById("sepSlider").addEventListener("input", (e) => {
+      vortexSep = parseFloat(e.target.value);
+      document.getElementById("sepVal").textContent = vortexSep.toFixed(2);
+      resetCondensate();
+    });
+
+    document.getElementById("trapSlider").addEventListener("input", (e) => {
+      trapOmega = parseFloat(e.target.value);
+      document.getElementById("trapVal").textContent = trapOmega.toFixed(2);
+      resetCondensate();
+    });
+
+    document.querySelectorAll(".grid-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".grid-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        N = parseInt(btn.dataset.n, 10);
+        document.getElementById("gridVal").textContent = `${N} × ${N}`;
+        resetCondensate();
+      });
+    });
+
+    document.getElementById("btnExport").addEventListener("click", () => {
+      const yamlText = buildGPEVortexExperimentYAML();
+      const blob = new Blob([yamlText], { type: "text/yaml;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "gpe_2d_vortex_experiment.yaml";
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    // Animation loop
+    let lastFrameTime = performance.now();
+    let fpsSmooth = 60.0;
+    function tick(now) {
+      const dtMs = Math.max(1, now - lastFrameTime);
+      lastFrameTime = now;
+      fpsSmooth = 0.9 * fpsSmooth + 0.1 * (1000.0 / dtMs);
+      document.getElementById("fpsBadge").textContent = `${Math.round(fpsSmooth)} fps`;
+
+      if (running) {
+        const substeps = N <= 64 ? 4 : 1;
+        stepRealTime(substeps);
+        updateTelemetry();
+        drawAll();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    resetCondensate();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
