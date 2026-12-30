@@ -1,0 +1,44 @@
+schema_version: "1.0"
+experiment_id: quantum_gpe_2d_vortex
+domain: quantum
+solver: quantum.gpe_2d_vortex
+seed: 42
+
+physics:
+  hbar: 1.0
+  mass: 1.0
+  g: 120.0
+  omega: 1.0
+  norm: 1.0
+  vortex_config: vortex_pair
+  vortex_sep: 2.2
+
+compute_profiles:
+  web_preview:
+    n_grid: 64
+    box_half: 7.0
+    dt: 0.008
+    n_steps: 250
+    n_imag_steps: 60
+    record_every: 10
+  paper_grade:
+    n_grid: 128
+    box_half: 8.0
+    dt: 0.004
+    n_steps: 800
+    n_imag_steps: 120
+    record_every: 10
+
+audit_thresholds:
+  max_norm_error: 1.0e-10
+  max_energy_drift: 5.0e-3
+  max_lz_drift: 2.0e-2
+  max_charge_error: 0.0
+
+observables:
+  - name: quantum.gpe_2d_angular_momentum
+  - name: quantum.gpe_2d_vortex_charge
+  - name: quantum.gpe_2d_vortex_precession
+
+sweep:
+  physics.vortex_sep: [1.6, 2.0, 2.4, 2.8, 3.2]

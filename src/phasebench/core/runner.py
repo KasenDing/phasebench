@@ -36,6 +36,12 @@ from phasebench.domains.quantum.gpe_1d import (
     GPEEnergyObservable,
     GPESolitonFidelityObservable,
 )
+from phasebench.domains.quantum.gpe_2d_vortex import (
+    GPE2DAngularMomentumObservable,
+    GPE2DVortexChargeObservable,
+    GPE2DVortexPrecessionObservable,
+    GPE2DVortexSolver,
+)
 from phasebench.domains.quantum.lindblad_rk4 import (
     FinalExcitedPopObservable,
     FinalPurityObservable,
@@ -123,6 +129,7 @@ def _default_solvers() -> dict[str, Solver]:
         SpinChainEDSolver(),
         GPE1DSolver(),
         Floquet1DSolver(),
+        GPE2DVortexSolver(),
         Ising2DSolver(),
         Ising2DWolffSolver(),
         Ising3DWolffSolver(),
@@ -155,6 +162,9 @@ def _default_observables() -> dict[str, Observable]:
         FloquetBandwidthObservable(),
         FloquetReturnProbObservable(),
         FloquetMeanIPRObservable(),
+        GPE2DAngularMomentumObservable(),
+        GPE2DVortexChargeObservable(),
+        GPE2DVortexPrecessionObservable(),
         MagnetizationObservable(),
         BinderCumulantObservable(),
         MagneticSusceptibilityObservable(),
