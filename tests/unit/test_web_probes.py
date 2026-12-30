@@ -40,7 +40,13 @@ def _extract_js_yaml_template(
 
 
 def test_all_browser_probes_present_and_cross_linked() -> None:
-    expected = ["index.html", "ising.html", "swendsen_wang.html", "tur_ring.html"]
+    expected = [
+        "index.html",
+        "gpe_vortex.html",
+        "ising.html",
+        "swendsen_wang.html",
+        "tur_ring.html",
+    ]
     for name in expected:
         path = WEB_DIR / name
         assert path.exists(), f"Missing browser probe: {path}"
@@ -49,16 +55,20 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         assert "</html>" in text
         assert 'schema_version: "1.0"' in text
 
+    gpe_html = (WEB_DIR / "gpe_vortex.html").read_text(encoding="utf-8")
     ising_html = (WEB_DIR / "ising.html").read_text(encoding="utf-8")
     sw_html = (WEB_DIR / "swendsen_wang.html").read_text(encoding="utf-8")
     tur_html = (WEB_DIR / "tur_ring.html").read_text(encoding="utf-8")
 
-    for html in (ising_html, sw_html, tur_html):
+    for html in (gpe_html, ising_html, sw_html, tur_html):
         assert 'href="index.html"' in html
+        assert 'href="gpe_vortex.html"' in html
         assert 'href="ising.html"' in html
         assert 'href="swendsen_wang.html"' in html
         assert 'href="tur_ring.html"' in html
 
+    assert "quantum.gpe_2d_vortex" in gpe_html
+    assert "gpe_2d_vortex_dynamics" in gpe_html
     assert "statphys.swendsen_wang_2d" in sw_html
     assert "swendsen_wang_2d_cluster_dynamics" in sw_html
     assert "thermo.tur_ring_1d" in tur_html
@@ -142,3 +152,51 @@ def test_tur_ring_probe_exported_yaml_is_schema_valid_and_runnable(
     assert "thermo.tur_product" in artifact.observables
     assert "thermo.tur_effective_diffusivity" in artifact.observables
     assert "thermo.tur_entropy_production" in artifact.observables
+
+
+def test_gpe_vortex_probe_exported_yaml_is_schema_valid_and_runnable(
+    tmp_path: Path,
+) -> None:
+    gpe_html = (WEB_DIR / "gpe_vortex.html").read_text(encoding="utf-8")
+    yaml_text = _extract_js_yaml_template(
+        gpe_html,
+        "buildGPEVortexExperimentYAML",
+        {
+            "gStr": "120.0",
+            "omegaStr": "1.00",
+            "vortexConfig": "vortex_pair",
+            "sepStr": "2.20",
+            "previewN": "64",
+            "paperN": "128",
+        },
+    )
+    spec_path = tmp_path / "gpe_2d_vortex_experiment.yaml"
+    spec_path.write_text(yaml_text, encoding="utf-8")
+
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec = runner._load_and_validate(spec_path)
+    assert spec["solver"] == "quantum.gpe_2d_vortex"
+    assert spec["domain"] == "quantum"
+    assert spec["figures"][0]["recipe"] == "gpe_2d_vortex_dynamics"
+    recipe = get_recipe(spec["figures"][0]["recipe"])
+    assert recipe.name == "gpe_2d_vortex_dynamics"
+
+    fast_spec = dict(spec)
+    fast_spec["compute_profiles"] = {
+        "web_preview": {
+            "n_grid": 48,
+            "box_half": 7.0,
+            "dt": 0.008,
+            "n_steps": 40,
+            "n_imag_steps": 25,
+            "record_every": 10,
+        },
+        "paper_grade": spec["compute_profiles"]["paper_grade"],
+    }
+    fast_path = tmp_path / "fast_gpe.yaml"
+    fast_path.write_text(yaml.safe_dump(fast_spec, sort_keys=False), encoding="utf-8")
+    artifact = runner.run_single(fast_path, profile="web_preview")
+    assert artifact.audit.passed
+    assert "quantum.gpe_2d_angular_momentum" in artifact.observables
+    assert "quantum.gpe_2d_vortex_charge" in artifact.observables
+    assert "quantum.gpe_2d_vortex_precession" in artifact.observables
