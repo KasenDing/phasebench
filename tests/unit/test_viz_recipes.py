@@ -1,4 +1,4 @@
-"""Unit tests for all 18 1:1 FigureRecipes and phasebench plot CLI."""
+"""Unit tests for all 19 1:1 FigureRecipes and phasebench plot CLI."""
 
 from __future__ import annotations
 
@@ -14,7 +14,7 @@ from phasebench.viz.recipes import RECIPES, get_recipe, resolve_style
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
-def test_all_eighteen_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
+def test_all_nineteen_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
     runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
     cases = [
         ("quantum_tunneling_1d", "tunneling_1d_multipanel", "aps_prl_single"),
@@ -35,6 +35,7 @@ def test_all_eighteen_domain_recipes_render_and_pass_qc(tmp_path: Path) -> None:
         ("thermo_kramers_escape", "kramers_escape_arrhenius", "nature_single"),
         ("thermo_flashing_ratchet", "flashing_ratchet_transport", "nature_single"),
         ("thermo_brownian_heat_engine", "brownian_heat_engine_tradeoff", "nature_single"),
+        ("thermo_tur_ring_1d", "tur_ring_1d_precision_bound", "nature_double"),
     ]
     assert set(RECIPES.keys()) == {c[1] for c in cases}
 
@@ -479,6 +480,7 @@ def test_new_recipes_reject_empty_runs(tmp_path: Path, recipe_name: str) -> None
         ("thermo_kramers_escape", "kramers_escape_arrhenius.pdf"),
         ("thermo_flashing_ratchet", "flashing_ratchet_transport.pdf"),
         ("thermo_brownian_heat_engine", "brownian_heat_engine_tradeoff.pdf"),
+        ("thermo_tur_ring_1d", "tur_ring_1d_precision_bound.pdf"),
         ("statphys_percolation_2d", "percolation_2d_critical.pdf"),
         ("quantum_tfim_spin_chain", "spin_chain_qpt_scaling.pdf"),
         ("quantum_gpe_soliton", "gpe_1d_soliton_dynamics.pdf"),
@@ -507,3 +509,29 @@ def test_cli_plot_subcommand(
     assert rc == 0, out
     assert "[QC PASS]" in out
     assert (out_dir / expected_pdf).exists()
+
+
+def test_tur_ring_1d_precision_bound_recipe_double_and_single(tmp_path: Path) -> None:
+    """TURRing1DPrecisionBoundRecipe renders sweep cleanly at both double and single widths."""
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec_path = REPO_ROOT / "reproductions" / "thermo_tur_ring_1d" / "experiment.yaml"
+    import yaml
+
+    base = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
+    runs = []
+    for idx, f_val in enumerate([5.0, 10.0, 12.56637, 16.5, 28.0]):
+        pt = dict(base)
+        pt.pop("sweep", None)
+        pt["experiment_id"] = f"tur_viz_s{idx}"
+        pt["physics"] = dict(base["physics"], force=f_val)
+        pt_path = tmp_path / f"pt_{idx}.yaml"
+        pt_path.write_text(yaml.safe_dump(pt, sort_keys=False), encoding="utf-8")
+        runs.append(runner.run_single(pt_path, profile="web_preview"))
+
+    recipe = get_recipe("tur_ring_1d_precision_bound")
+    for style_name in ("nature_double", "nature_single"):
+        out_dir = tmp_path / f"figs_{style_name}"
+        fig_art = recipe.render(runs, resolve_style(style_name), out_dir)
+        assert fig_art.qc_passed, f"{style_name} QC failed: {fig_art.qc_issues}"
+        assert fig_art.pdf_path.exists()
+        assert fig_art.preview_png.exists()

@@ -39,3 +39,8 @@ observables:
 
 sweep:
   physics.force: [4.0, 7.5, 10.0, 11.5, 12.56637, 14.0, 16.5, 22.0, 32.0]
+
+figures:
+  - recipe: tur_ring_1d_precision_bound
+    style: nature_double
+    export_tex_macros: true
