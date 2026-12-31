@@ -255,7 +255,12 @@ class TASEP1DPhaseDiagramRecipe:
                 ax_right.set_box_aspect(1.0)
             ax_right.set_title(r"(c) Steady-state current", loc="left", fontsize=style.font_size_pt)
 
-        fig.tight_layout(pad=0.6)
+        # Use explicit margins instead of tight_layout because panel (a) (and
+        # all panels in wide mode) fix square box aspects via set_box_aspect.
+        if is_wide:
+            fig.subplots_adjust(left=0.07, right=0.955, top=0.88, bottom=0.20, wspace=0.36)
+        else:
+            fig.subplots_adjust(left=0.20, right=0.96, top=0.95, bottom=0.08, hspace=0.48)
 
         stem = out_dir / self.name
         pdf_path = stem.with_suffix(".pdf")

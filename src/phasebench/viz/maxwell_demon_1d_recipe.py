@@ -285,8 +285,10 @@ class MaxwellDemon1DInfoEngineRecipe:
             ax_gje.set_box_aspect(1.0)
         ax_gje.set_title("(c) Sagawa-Ueda GJE", loc="left", fontsize=style.font_size_pt)
 
+        # Use explicit margins instead of tight_layout because wide panels fix
+        # square box aspects (set_box_aspect(1.0)), which tight_layout warns on.
         if is_wide:
-            fig.tight_layout(pad=0.6)
+            fig.subplots_adjust(left=0.08, right=0.985, top=0.88, bottom=0.20, wspace=0.40)
         else:
             fig.subplots_adjust(left=0.22, right=0.96, top=0.95, bottom=0.08, hspace=0.52)
 

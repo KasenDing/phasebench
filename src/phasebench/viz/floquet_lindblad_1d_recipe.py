@@ -18,7 +18,8 @@ from phasebench.core.contracts import FigureArtifact, JournalStyle, RunArtifact
 from phasebench.core.storage import load_run_data
 from phasebench.domains.quantum.floquet_lindblad_1d import FIRST_BESSEL_J0_ZERO
 from phasebench.viz.complex_field import plot_complex_field
-from phasebench.viz.recipes import _save_and_qc
+from phasebench.viz.macros import export_tex_macros
+from phasebench.viz.qc import inspect_figure
 from phasebench.viz.styles import apply_journal_style, mm_to_inches
 
 
@@ -247,6 +248,37 @@ class FloquetLindblad1DNESSRecipe:
         )
         ax_rel.legend(loc="lower left", frameon=False, handletextpad=0.3, borderpad=0.15, fontsize=max(resolved.font_size_pt - 1.0, 6.0))
 
+        # Use explicit margins instead of tight_layout because panel (a) embeds
+        # an inset complex phase wheel and panel (c) fixes a square box aspect.
+        if is_wide:
+            fig.subplots_adjust(left=0.075, right=0.985, bottom=0.20, top=0.88, wspace=0.38)
+        else:
+            fig.subplots_adjust(left=0.19, right=0.96, bottom=0.07, top=0.95, hspace=0.44)
+
+        out_dir = Path(out_dir)
+        out_dir.mkdir(parents=True, exist_ok=True)
         stem = str(opts.get("stem", self.name))
         export_macros = bool(opts.get("export_tex_macros", True))
-        return _save_and_qc(fig, out_dir, stem, [snap_run], export_macros=export_macros)
+
+        qc_passed, qc_issues = inspect_figure(fig)
+
+        pdf_path = out_dir / f"{stem}.pdf"
+        svg_path = out_dir / f"{stem}.svg"
+        png_path = out_dir / f"{stem}.png"
+        fig.savefig(pdf_path, dpi=300)
+        fig.savefig(svg_path, dpi=300)
+        fig.savefig(png_path, dpi=300)
+        plt.close(fig)
+
+        tex_path: Path | None = None
+        if export_macros and snap_run.observables:
+            tex_path = export_tex_macros(snap_run.observables, out_dir / f"{stem}_macros.tex")
+
+        return FigureArtifact(
+            pdf_path=pdf_path.resolve(),
+            svg_path=svg_path.resolve(),
+            preview_png=png_path.resolve(),
+            tex_macros_path=tex_path.resolve() if tex_path is not None else None,
+            qc_passed=qc_passed,
+            qc_issues=qc_issues,
+        )
