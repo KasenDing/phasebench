@@ -4,9 +4,9 @@ PhaseBench is organized around **four parallel capability pillars** rather than 
 
 ## Pillar 1: Audited Physics Solvers & Analytical Benchmarks (`domains/`)
 
-Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.7.0** symmetric **10 × 3** matrix is complete (**30 solvers**, **66 typed observables**, **30 recipes**, **30 reference reproductions**, **15 zero-backend browser probes** (5 × 3 symmetric hub), and **326 tests**).
+Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.7.0** symmetric **10 × 3** matrix is complete (**30 solvers**, **66 typed observables**, **30 recipes**, **30 reference reproductions** with 30/30 verified `arxiv_doi` provenance badges, **15 zero-backend browser probes** in a 5 × 3 symmetric hub, optional native **HDF5 (`.h5`)** storage, and **329 passing tests**).
 
-- **Quantum Mechanics (10 complete)**
+- **Quantum Mechanics (10 complete · #11 planned for v0.8.0)**
   - [x] 1D Time-Dependent Schrödinger Equation (`quantum.tdse_1d_split_step`)
   - [x] 2D Split-Step FFT TDSE (`quantum.tdse_2d_split_step`) with double-slit potential and absorbing CAP boundaries
   - [x] Open quantum systems: Lindblad master equation (`quantum.lindblad_rk4`) with trace, Hermiticity, and positivity audits
@@ -17,7 +17,8 @@ Every solver ships with physical invariant audits (`AuditReport`) and analytical
   - [x] 1D Non-Hermitian Hatano–Nelson / SSH skin-effect chain (`quantum.non_hermitian_skin_1d`) with OBC vs. PBC spectral winding, generalized Brillouin zone $\beta = \sqrt{t_R/t_L}$ similarity audit, and boundary localization IPR
   - [x] 2D QWZ Chern insulator (`quantum.chern_insulator_2d`) with Fukui–Hatsugai–Suzuki discrete Berry curvature, quantized Chern number $C \in \{-1, 0, +1\}$ audit, and ribbon chiral edge dispersion (`quantum.chern_number`, `quantum.bulk_gap`, `quantum.edge_localization_weight`)
   - [x] **(v0.7.0)** Driven-dissipative Floquet–Lindblad steady-state solver (`quantum.floquet_lindblad_1d`) with exact CPTP Strang-split superoperator, Bessel CDT current suppression, Floquet Liouvillian gap, and NESS purity (`quantum.floquet_ness_current`, `quantum.floquet_liouvillian_gap`, `quantum.floquet_ness_purity`)
-- **Statistical Physics (10 complete)**
+  - [ ] **(v0.8.0)** 1D Disordered Spin-Chain Many-Body / Anderson Localization (`quantum.anderson_mbl_1d`) auditing Poisson-to-GOE adjacent level-spacing ratio $\langle r \rangle \in [0.386, 0.531]$, inverse participation ratio, and logarithmic entanglement growth $S(t) \sim \ln t$
+- **Statistical Physics (10 complete · #11 planned for v0.8.0)**
   - [x] 2D Ising Metropolis Monte Carlo (`statphys.ising_2d_mc`)
   - [x] 2D Ising single-cluster Wolff Monte Carlo (`statphys.ising_2d_wolff`) with fourth-order Binder cumulant (`statphys.binder_cumulant`)
   - [x] 2D XY model (`statphys.xy_2d_mc`) with helicity modulus and BKT transition benchmark
@@ -28,7 +29,8 @@ Every solver ships with physical invariant audits (`AuditReport`) and analytical
   - [x] 2D Ising Wang–Landau density-of-states sampler (`statphys.wang_landau_ising_2d`) with histogram flatness audit, exact Beale microcanonical $\ln g(E)$ benchmark, and all-temperature canonical reweighting $C_v(T)$
   - [x] 2D $\pm J$ Edwards–Anderson spin glass with parallel tempering (`statphys.spin_glass_2d_pt`) benchmarked against the zero-frustration Mattis gauge exact Onsager limit, replica overlap distribution $P(q)$, and replica-exchange acceptance audit (`statphys.ea_order_parameter`, `statphys.sg_susceptibility`, `statphys.pt_swap_acceptance`)
   - [x] **(v0.7.0)** 1D open-boundary Totally Asymmetric Simple Exclusion Process (`statphys.tasep_1d`) audited against exact finite-$L$ DEHP Matrix Product Ansatz currents and density profiles (`statphys.tasep_current`, `statphys.tasep_bulk_density`, `statphys.tasep_density_gradient`)
-- **Thermodynamics & Stochastic Dynamics (10 complete)**
+  - [ ] **(v0.8.0)** 1D Kardar–Parisi–Zhang (KPZ) Interface Growth (`statphys.kpz_1d_growth`) via RSOS / ballistic deposition auditing Family–Vicsek dynamic scaling ($\beta = 1/3$, $\alpha = 1/2$, $z = 3/2$) and Tracy–Widom GOE/GUE height-fluctuation skewness & kurtosis
+- **Thermodynamics & Stochastic Dynamics (10 complete · #11 planned for v0.8.0)**
   - [x] 1D Overdamped Langevin + Jarzynski equality (`thermo.langevin_jarzynski_1d`)
   - [x] Crooks fluctuation theorem bidirectional BAR estimator (`thermo.crooks_bar`)
   - [x] Underdamped Langevin BAOAB integrator (`thermo.langevin_baoab_1d`) with kinetic/potential equipartition audit (`thermo.kinetic_temperature`)
@@ -39,6 +41,7 @@ Every solver ships with physical invariant audits (`AuditReport`) and analytical
   - [x] 1D Brownian diffusion with Poisson stochastic resetting (`thermo.stochastic_resetting_1d`) benchmarking Evans–Majumdar optimal MFPT $\langle T(r^*) \rangle$, Pal–Reuveni universal $\mathrm{CV}(r^*) = 1$, and Laplace cusp NESS variance $2D/r$
   - [x] 2D Active Brownian Particles & Motility-Induced Phase Separation (`thermo.abp_mips_2d`) with WCA steric repulsion, dilute-limit exact ABP mean-squared displacement & passive-fluid equilibrium audits, local density bimodality, swim pressure, and giant number fluctuations (`thermo.mips_density_bimodality`, `thermo.swim_pressure`, `thermo.giant_number_fluct_exp`)
   - [x] **(v0.7.0)** 1D feedback-controlled Brownian Maxwell's demon (`thermo.maxwell_demon_1d`) benchmarking Sagawa–Ueda generalized second law, generalized Jarzynski equality $\langle e^{-\beta W - I} \rangle = 1$, feedback efficacy $\gamma$, and $\varepsilon = 0$ absolute irreversibility (`thermo.demon_extracted_work`, `thermo.demon_mutual_info`, `thermo.demon_info_efficiency`)
+  - [ ] **(v0.8.0)** Stochastic Kuramoto Oscillator Synchronization (`thermo.kuramoto_noise_1d`) auditing exact Sakaguchi–Kuramoto critical coupling $K_c = 2(\gamma + D)$, synchronization order parameter $R(K)$, and nonequilibrium phase-slip entropy production
 
 ## Pillar 2: 1:1 Publication Figure Gallery (`viz/`)
 
@@ -51,6 +54,10 @@ Goal: zero post-processing in Illustrator or Inkscape between simulation output 
 - [x] Unified finite-size scaling (FSS) data-collapse & bootstrap confidence-band helper (`viz/fss.py`)
 - [x] CLI figure pipeline (`phasebench plot <run_dir> --recipe <name> --style aps_prl_single`)
 - [x] Shared complex amplitude-phase dual-encoding primitive (`viz/complex_field.py`: `plot_complex_field`, `complex_to_rgb`, `add_complex_colorwheel` with cyclic phase hue, magnitude luminance, and color-wheel inset)
+- [x] **(v0.7.0)** Unified `load_run_data` loading across all 30 `FigureRecipe` classes so every recipe renders directly from both `.npz` and native `.h5` run artifacts
+- [ ] **(v0.8.0)** 3 paired 1:1 `FigureRecipe` classes for the 11 × 3 matrix (`anderson_mbl_1d_statistics`, `kpz_1d_family_vicsek`, `kuramoto_noise_synchronization`)
+- [ ] **(v0.8.0)** Eliminate remaining Matplotlib `tight_layout` warnings on colorbar/inset figures (migrate affected recipes to `constrained_layout` or explicit `GridSpec` margins)
+- [ ] **(v0.8.0)** Multi-run comparison and diff plotter (`phasebench compare <run_a> <run_b>`) generating side-by-side observable delta tables and overlay plates
 
 ## Pillar 3: Browser-Native Interactive Probes (`web/`)
 
@@ -72,8 +79,9 @@ Goal: instant physical intuition with zero install, exporting schema-valid `expe
 - [x] **(v0.7.0)** Interactive 1D open-boundary TASEP probe (`web/tasep.html`) with live exclusion hopping track, space-time kymograph, clickable `(α, β)` LD/HD/MC phase diagram, exact finite-`L` DEHP shock density profiles, and schema-valid YAML export
 - [x] **(v0.7.0)** Interactive 1D Brownian stochastic heat engine probe (`web/brownian_heat_engine.html`) with live breathing harmonic trap, `(κ, ⟨x²⟩)` work indicator loop, interactive Carnot/Stirling `P(τ)`–`η(τ)` trade-off vs. Carnot & Curzon–Ahlborn bounds, completing the 5 × 3 = 15 symmetric probe hub
 - [x] Unified three-domain probe hub (`web/hub.html`) with live domain filtering, instant search, and CLI copy
-- [ ] **(v0.6.x)** Enable automated GitHub Pages deployment (`.github/workflows/pages.yml`, requires `workflow` scope)
-- [ ] **(v0.7.0+)** Optional WebGL2 / WebGPU solver path for high-resolution 2D lattices (`512x512`) and large active-matter swarms
+- [ ] **(v0.8.0)** 3 new zero-backend probes (`web/anderson_mbl.html`, `web/kpz_growth.html`, `web/kuramoto_sync.html`) expanding `web/hub.html` to a symmetric **6 × 3 = 18** matrix
+- [ ] **(v0.8.0)** Automated GitHub Pages deployment (`.github/workflows/pages.yml`, requires `workflow` scope) to host `web/hub.html` live
+- [ ] **(v0.8.0+)** Optional WebGL2 / WebGPU compute path for high-resolution 2D lattices (`512x512`) and large active-matter swarms
 
 ## Pillar 4: Core Engine, Closed-Loop Agent Protocol & Paper Reproductions (`core/`, `agent/`, `reproductions/`)
 
@@ -84,14 +92,24 @@ Goal: resilient high-throughput sweeps, reproducible audit-gated autonomous para
 - [x] Lightweight zero-dependency MCP server (`phasebench-mcp`) exposing 7 tools (`phasebench_list`, `phasebench_validate`, `phasebench_run_single`, `phasebench_run_sweep`, `phasebench_iterate_step`, `phasebench_plot`, and `phasebench_inspect_ledger`)
 - [x] Zero-friction GitHub Codespaces onboarding (`.devcontainer/devcontainer.json`)
 - [x] Content-addressed `run_sweep` resume & caching in `DefaultExperimentRunner` backed by `ledger.jsonl` (`compute_spec_hash`, `--no-resume` CLI flag, MCP `cache_stats`)
-- [x] **(v0.6.x / v0.7.0)** Optional native HDF5 storage backend (`data.h5` via `h5py`, `storage_backend="hdf5"`, CLI `--storage`, and isolated `ledger.jsonl` resume cache) alongside default `.npz`
+- [x] **(v0.7.0)** Optional native HDF5 storage backend (`data.h5` via `h5py`, `storage_backend="hdf5"`, CLI `--storage`, and isolated `ledger.jsonl` resume cache) alongside default `.npz`
 - [x] Optional `arxiv_doi` provenance metadata in `schemas/experiment.schema.json`, `metadata.json`/`ledger.jsonl` (excluded from `compute_spec_hash`), CLI `validate`, and MCP `phasebench_inspect_ledger` filtering
-- [x] **(v0.7.0)** Community Reproduction Gallery (`docs/GALLERY.md`) with automated `arxiv_doi` provenance & SVG/Markdown audit badge generator (`phasebench gallery` / `core/gallery.py`)
+- [x] **(v0.7.0)** Community Reproduction Gallery (`docs/GALLERY.md`) with **30/30** verified `arxiv_doi` provenance links and automated SVG/Markdown audit badge generator (`phasebench gallery` / `core/gallery.py`)
+- [x] **(v0.7.0)** Beginner-friendly user & maintainer guide (`docs/GUIDE.md`) and core readability/docstring refactor across `core/` and `cli.py`
+- [ ] **(v0.8.0)** Backward-compatible Schema v1.1 multi-seed ensemble aggregation (`seeds: [...]`) in `DefaultExperimentRunner` with automatic bootstrap/jackknife uncertainty reporting in `metadata.json` and `ledger.jsonl`
+- [ ] **(v0.8.0)** Opt-in JIT acceleration hooks (`numba` / `jax` extras) for Monte Carlo and Langevin inner loops while preserving pure NumPy/SciPy as the default zero-compilation path
+- [ ] **(v0.8.0)** Expand `phasebench-mcp` from 7 to 9 tools by adding `phasebench_gallery` and `phasebench_compare_runs`
+- [ ] **(v0.8.0)** CI benchmark & gallery freshness workflow running `pytest`, `ruff`, and `phasebench gallery --check` on every pull request
 
-## v0.6.0 Delivery Summary & Next Engineering Wave
+## v0.7.0 Delivery Summary
 
-- [x] **9 × 3 Physics Core**: Landed `quantum.chern_insulator_2d`, `statphys.spin_glass_2d_pt`, and `thermo.abp_mips_2d` with analytical tests, reference reproductions, and 1:1 `FigureRecipe`s.
-- [x] **Interactive Probes, IEEE Presets, FSS Helper & 7-Tool MCP**: Landed `web/chern_insulator.html`, `web/spin_glass_pt.html`, `web/abp_mips.html`, unified `web/hub.html`, `ieee_single`/`ieee_double` presets, `viz/fss.py`, and `phasebench_plot` / `phasebench_inspect_ledger` MCP tools, plus `docs/assets/hero_plate.svg` 9 × 3 matrix upgrade.
-- [x] **v0.7.0 10 × 3 Symmetric Physics Matrix**: Completed with `quantum.floquet_lindblad_1d`, `statphys.tasep_1d`, and `thermo.maxwell_demon_1d`, each paired with analytical benchmarks, `arxiv_doi` provenance, and 1:1 `FigureRecipe`s.
-- [x] **v0.7.0 Community Reproduction Gallery & 5 × 3 Probe Hub**: Landed `docs/GALLERY.md`, `phasebench gallery` (`core/gallery.py`), and `web/brownian_heat_engine.html`.
-- [ ] **Next Wave (v0.7.0 Release)**: Refresh `docs/assets/hero_plate.svg` (10 × 3 matrix), finalize `CHANGELOG.md` / `pyproject.toml` v0.7.0 release notes, and enable GitHub Pages.
+- [x] **10 × 3 Symmetric Physics Matrix**: Landed `quantum.floquet_lindblad_1d`, `statphys.tasep_1d`, and `thermo.maxwell_demon_1d`, each paired with analytical benchmarks, `arxiv_doi` provenance, and 1:1 `FigureRecipe`s (30 solvers, 66 observables, 30 recipes).
+- [x] **Native HDF5 Backend & Unified Viz Loading**: Added `core/storage.py` (`data.h5` alongside `.npz`) and migrated all 30 `FigureRecipe` classes to `load_run_data`.
+- [x] **5 × 3 Browser Probe Hub & 30/30 Community Gallery**: Completed `web/floquet_lindblad.html`, `web/tasep.html`, `web/maxwell_demon.html`, and `web/brownian_heat_engine.html` (15 probes in `web/hub.html`) plus `docs/GALLERY.md` with 30/30 verified `arxiv_doi` badges.
+- [x] **Readability, Guide & Release Polish**: Refactored `core/` and `cli.py` for clarity, added `docs/GUIDE.md`, upgraded `docs/assets/hero_plate.svg` to the 10 × 3 matrix, and verified **329/329 passing tests**.
+
+## v0.8.0 Next-Phase Priorities
+
+1. **11 × 3 Audited Physics Expansion**: Ship `quantum.anderson_mbl_1d` (localization & level-spacing statistics), `statphys.kpz_1d_growth` (Family–Vicsek & Tracy–Widom interface growth), and `thermo.kuramoto_noise_1d` (stochastic synchronization & entropy production), each with paired 1:1 recipes, `arxiv_doi` reproductions, and browser probes (`6 × 3 = 18` hub).
+2. **Multi-Seed Ensembles & Run Comparison**: Add Schema v1.1 `seeds` aggregation in `DefaultExperimentRunner`, `phasebench compare`, and matching MCP tools (`phasebench_compare_runs`, `phasebench_gallery`).
+3. **Warning-Free Figures & Optional Acceleration**: Resolve remaining Matplotlib `tight_layout` warnings in `viz/`, add opt-in `numba`/`jax` inner-loop acceleration, and automate live GitHub Pages + PR CI checks.
