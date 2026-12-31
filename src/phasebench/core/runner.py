@@ -158,6 +158,12 @@ from phasebench.domains.thermo.stochastic_resetting_1d import (
     ResettingNESSVarianceObservable,
     StochasticResetting1DSolver,
 )
+from phasebench.domains.thermo.maxwell_demon_1d import (
+    DemonExtractedWorkObservable,
+    DemonInfoEfficiencyObservable,
+    DemonMutualInfoObservable,
+    MaxwellDemon1DSolver,
+)
 from phasebench.domains.thermo.abp_mips_2d import (
     ABPMIPS2DSolver,
     GiantNumberFluctExpObservable,
@@ -201,6 +207,7 @@ def _default_solvers() -> dict[str, Solver]:
         TURRing1DSolver(),
         StochasticResetting1DSolver(),
         ABPMIPS2DSolver(),
+        MaxwellDemon1DSolver(),
     ]
     return {solver.name: solver for solver in solvers}
 
@@ -270,6 +277,9 @@ def _default_observables() -> dict[str, Observable]:
         MIPSDensityBimodalityObservable(),
         SwimPressureObservable(),
         GiantNumberFluctExpObservable(),
+        DemonExtractedWorkObservable(),
+        DemonMutualInfoObservable(),
+        DemonInfoEfficiencyObservable(),
     ]
     return {obs.name: obs for obs in obs_list}
 

@@ -1,0 +1,36 @@
+schema_version: "1.0"
+experiment_id: thermo_maxwell_demon_1d
+arxiv_doi: "10.1103/PhysRevLett.104.090602"
+domain: thermo
+solver: thermo.maxwell_demon_1d
+seed: 42
+physics:
+  stiffness: 1.0
+  temperature: 1.0
+  trap_shift: 0.72
+  error_rate: 0.08
+  gamma: 1.0
+compute_profiles:
+  web_preview:
+    n_trajectories: 12000
+    n_relax_steps: 40
+    dt: 0.05
+  paper_grade:
+    n_trajectories: 60000
+    n_relax_steps: 80
+    dt: 0.04
+audit_thresholds:
+  sagawa_ueda_gje_error: 0.04
+  second_law_info_violation: 0.0
+  mutual_info_error: 0.02
+  relaxation_equipartition_error: 0.06
+observables:
+  - name: thermo.demon_extracted_work
+  - name: thermo.demon_mutual_info
+  - name: thermo.demon_info_efficiency
+figures:
+  - recipe: maxwell_demon_1d_info_engine
+    style: nature_double
+    export_tex_macros: true
+sweep:
+  physics.error_rate: [0.0, 0.08, 0.20, 0.35, 0.50]

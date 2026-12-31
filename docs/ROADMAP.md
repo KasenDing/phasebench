@@ -4,7 +4,7 @@ PhaseBench is organized around **four parallel capability pillars** rather than 
 
 ## Pillar 1: Audited Physics Solvers & Analytical Benchmarks (`domains/`)
 
-Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.6.0** symmetric **9 × 3** matrix is complete and **v0.7.0** is underway (**29 solvers**, **63 typed observables**, **29 recipes**, **29 reference reproductions**, **11 zero-backend browser probes**, and **298 tests**).
+Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.7.0** symmetric **10 × 3** matrix is complete (**30 solvers**, **66 typed observables**, **30 recipes**, **30 reference reproductions**, **11 zero-backend browser probes**, and **305 tests**).
 
 - **Quantum Mechanics (10 complete)**
   - [x] 1D Time-Dependent Schrödinger Equation (`quantum.tdse_1d_split_step`)
@@ -28,7 +28,7 @@ Every solver ships with physical invariant audits (`AuditReport`) and analytical
   - [x] 2D Ising Wang–Landau density-of-states sampler (`statphys.wang_landau_ising_2d`) with histogram flatness audit, exact Beale microcanonical $\ln g(E)$ benchmark, and all-temperature canonical reweighting $C_v(T)$
   - [x] 2D $\pm J$ Edwards–Anderson spin glass with parallel tempering (`statphys.spin_glass_2d_pt`) benchmarked against the zero-frustration Mattis gauge exact Onsager limit, replica overlap distribution $P(q)$, and replica-exchange acceptance audit (`statphys.ea_order_parameter`, `statphys.sg_susceptibility`, `statphys.pt_swap_acceptance`)
   - [x] **(v0.7.0)** 1D open-boundary Totally Asymmetric Simple Exclusion Process (`statphys.tasep_1d`) audited against exact finite-$L$ DEHP Matrix Product Ansatz currents and density profiles (`statphys.tasep_current`, `statphys.tasep_bulk_density`, `statphys.tasep_density_gradient`)
-- **Thermodynamics & Stochastic Dynamics (9 complete)**
+- **Thermodynamics & Stochastic Dynamics (10 complete)**
   - [x] 1D Overdamped Langevin + Jarzynski equality (`thermo.langevin_jarzynski_1d`)
   - [x] Crooks fluctuation theorem bidirectional BAR estimator (`thermo.crooks_bar`)
   - [x] Underdamped Langevin BAOAB integrator (`thermo.langevin_baoab_1d`) with kinetic/potential equipartition audit (`thermo.kinetic_temperature`)
@@ -38,6 +38,7 @@ Every solver ships with physical invariant audits (`AuditReport`) and analytical
   - [x] 1D Tilted periodic ring Thermodynamic Uncertainty Relation (`thermo.tur_ring_1d`) benchmarking Barato–Seifert $\mathcal{Q} \ge 2$ and Reimann giant diffusion enhancement
   - [x] 1D Brownian diffusion with Poisson stochastic resetting (`thermo.stochastic_resetting_1d`) benchmarking Evans–Majumdar optimal MFPT $\langle T(r^*) \rangle$, Pal–Reuveni universal $\mathrm{CV}(r^*) = 1$, and Laplace cusp NESS variance $2D/r$
   - [x] 2D Active Brownian Particles & Motility-Induced Phase Separation (`thermo.abp_mips_2d`) with WCA steric repulsion, dilute-limit exact ABP mean-squared displacement & passive-fluid equilibrium audits, local density bimodality, swim pressure, and giant number fluctuations (`thermo.mips_density_bimodality`, `thermo.swim_pressure`, `thermo.giant_number_fluct_exp`)
+  - [x] **(v0.7.0)** 1D feedback-controlled Brownian Maxwell's demon (`thermo.maxwell_demon_1d`) benchmarking Sagawa–Ueda generalized second law, generalized Jarzynski equality $\langle e^{-\beta W - I} \rangle = 1$, feedback efficacy $\gamma$, and $\varepsilon = 0$ absolute irreversibility (`thermo.demon_extracted_work`, `thermo.demon_mutual_info`, `thermo.demon_info_efficiency`)
 
 ## Pillar 2: 1:1 Publication Figure Gallery (`viz/`)
 
@@ -45,7 +46,7 @@ Goal: zero post-processing in Illustrator or Inkscape between simulation output 
 
 - [x] Journal-exact physical sizing (`aps_prl_single`, `aps_prl_double`, `nature_single`, `nature_double`, `ieee_single` at 3.5 in, `ieee_double` at 7.16 in)
 - [x] Automated post-render layout QC (`qc.py`) and LaTeX numerical macro export (`macros.py`)
-- [x] Built-in 1:1 `FigureRecipe` library covering all 29 solvers (`floquet_lindblad_1d_ness`, `tasep_1d_phase_diagram`, `tunneling_1d_multipanel`, `tdse_2d_probability_map`, `lindblad_qubit_decoherence`, `spin_chain_qpt_scaling`, `gpe_1d_soliton_dynamics`, `floquet_1d_localization`, `gpe_2d_vortex_dynamics`, `non_hermitian_skin_1d_spectrum`, `chern_insulator_2d_topology`, `ising_2d_order_parameter`, `ising_2d_binder_crossing`, `xy_2d_helicity_modulus`, `potts_2d_phase_transition`, `ising_3d_binder_susceptibility`, `percolation_2d_critical`, `swendsen_wang_2d_cluster_dynamics`, `wang_landau_2d_dos`, `spin_glass_2d_pt_overlap`, `jarzynski_work_distribution`, `crooks_work_overlap`, `baoab_equipartition_convergence`, `kramers_escape_arrhenius`, `flashing_ratchet_transport`, `brownian_heat_engine_tradeoff`, `tur_ring_1d_precision_bound`, `stochastic_resetting_1d_mfpt`, `abp_mips_2d_phase`)
+- [x] Built-in 1:1 `FigureRecipe` library covering all 30 solvers (`floquet_lindblad_1d_ness`, `tasep_1d_phase_diagram`, `maxwell_demon_1d_info_engine`, `tunneling_1d_multipanel`, `tdse_2d_probability_map`, `lindblad_qubit_decoherence`, `spin_chain_qpt_scaling`, `gpe_1d_soliton_dynamics`, `floquet_1d_localization`, `gpe_2d_vortex_dynamics`, `non_hermitian_skin_1d_spectrum`, `chern_insulator_2d_topology`, `ising_2d_order_parameter`, `ising_2d_binder_crossing`, `xy_2d_helicity_modulus`, `potts_2d_phase_transition`, `ising_3d_binder_susceptibility`, `percolation_2d_critical`, `swendsen_wang_2d_cluster_dynamics`, `wang_landau_2d_dos`, `spin_glass_2d_pt_overlap`, `jarzynski_work_distribution`, `crooks_work_overlap`, `baoab_equipartition_convergence`, `kramers_escape_arrhenius`, `flashing_ratchet_transport`, `brownian_heat_engine_tradeoff`, `tur_ring_1d_precision_bound`, `stochastic_resetting_1d_mfpt`, `abp_mips_2d_phase`)
 - [x] Multi-lattice $L$ finite-size scaling Binder crossing plots (`ising_2d_binder_crossing`, `ising_3d_binder_susceptibility`)
 - [x] Unified finite-size scaling (FSS) data-collapse & bootstrap confidence-band helper (`viz/fss.py`)
 - [x] CLI figure pipeline (`phasebench plot <run_dir> --recipe <name> --style aps_prl_single`)
@@ -75,7 +76,7 @@ Goal: instant physical intuition with zero install, exporting schema-valid `expe
 Goal: resilient high-throughput sweeps, reproducible audit-gated autonomous parameter exploration, and community-contributed paper reproductions.
 
 - [x] `SKILL.md` and `program.md` closed-loop execution contracts
-- [x] Reference reproductions across all 29 solvers (`quantum_floquet_lindblad_1d`, `statphys_tasep_1d`, `quantum_tunneling_1d`, `quantum_tdse_2d_double_slit`, `quantum_lindblad_qubit`, `quantum_tfim_spin_chain`, `quantum_gpe_soliton`, `quantum_floquet_driven_1d`, `quantum_gpe_2d_vortex`, `quantum_non_hermitian_skin_1d`, `quantum_chern_insulator_2d`, `ising_2d_phase_transition`, `ising_2d_wolff_critical`, `xy_2d_bkt_transition`, `statphys_potts_2d_wolff`, `ising_3d_wolff_critical`, `statphys_percolation_2d`, `statphys_swendsen_wang_2d`, `statphys_wang_landau_ising_2d`, `statphys_spin_glass_2d_pt`, `jarzynski_1d_work`, `crooks_1d_bar`, `thermo_baoab_equipartition`, `thermo_kramers_escape`, `thermo_flashing_ratchet`, `thermo_brownian_heat_engine`, `thermo_tur_ring_1d`, `thermo_stochastic_resetting_1d`, `thermo_abp_mips_2d`)
+- [x] Reference reproductions across all 30 solvers (`quantum_floquet_lindblad_1d`, `statphys_tasep_1d`, `thermo_maxwell_demon_1d`, `quantum_tunneling_1d`, `quantum_tdse_2d_double_slit`, `quantum_lindblad_qubit`, `quantum_tfim_spin_chain`, `quantum_gpe_soliton`, `quantum_floquet_driven_1d`, `quantum_gpe_2d_vortex`, `quantum_non_hermitian_skin_1d`, `quantum_chern_insulator_2d`, `ising_2d_phase_transition`, `ising_2d_wolff_critical`, `xy_2d_bkt_transition`, `statphys_potts_2d_wolff`, `ising_3d_wolff_critical`, `statphys_percolation_2d`, `statphys_swendsen_wang_2d`, `statphys_wang_landau_ising_2d`, `statphys_spin_glass_2d_pt`, `jarzynski_1d_work`, `crooks_1d_bar`, `thermo_baoab_equipartition`, `thermo_kramers_escape`, `thermo_flashing_ratchet`, `thermo_brownian_heat_engine`, `thermo_tur_ring_1d`, `thermo_stochastic_resetting_1d`, `thermo_abp_mips_2d`)
 - [x] Lightweight zero-dependency MCP server (`phasebench-mcp`) exposing 7 tools (`phasebench_list`, `phasebench_validate`, `phasebench_run_single`, `phasebench_run_sweep`, `phasebench_iterate_step`, `phasebench_plot`, and `phasebench_inspect_ledger`)
 - [x] Zero-friction GitHub Codespaces onboarding (`.devcontainer/devcontainer.json`)
 - [x] Content-addressed `run_sweep` resume & caching in `DefaultExperimentRunner` backed by `ledger.jsonl` (`compute_spec_hash`, `--no-resume` CLI flag, MCP `cache_stats`)
@@ -87,4 +88,5 @@ Goal: resilient high-throughput sweeps, reproducible audit-gated autonomous para
 
 - [x] **9 × 3 Physics Core**: Landed `quantum.chern_insulator_2d`, `statphys.spin_glass_2d_pt`, and `thermo.abp_mips_2d` with analytical tests, reference reproductions, and 1:1 `FigureRecipe`s.
 - [x] **Interactive Probes, IEEE Presets, FSS Helper & 7-Tool MCP**: Landed `web/chern_insulator.html`, `web/spin_glass_pt.html`, `web/abp_mips.html`, unified `web/hub.html`, `ieee_single`/`ieee_double` presets, `viz/fss.py`, and `phasebench_plot` / `phasebench_inspect_ledger` MCP tools, plus `docs/assets/hero_plate.svg` 9 × 3 matrix upgrade.
+- [x] **v0.7.0 10 × 3 Symmetric Physics Matrix**: Completed with `quantum.floquet_lindblad_1d`, `statphys.tasep_1d`, and `thermo.maxwell_demon_1d`, each paired with analytical benchmarks, `arxiv_doi` provenance, and 1:1 `FigureRecipe`s.
 - [ ] **Next Wave (v0.7.0 Infrastructure)**: Commit `.github/workflows/pages.yml` for GitHub Pages, add optional native HDF5 storage backend, and build the 1D Floquet–Lindblad browser probe (`web/floquet_lindblad.html`).

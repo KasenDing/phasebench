@@ -21,6 +21,7 @@ from phasebench.viz.fss import (
 )
 from phasebench.viz.gpe_2d_vortex_recipe import GPE2DVortexRecipe
 from phasebench.viz.macros import export_tex_macros
+from phasebench.viz.maxwell_demon_1d_recipe import MaxwellDemon1DInfoEngineRecipe
 from phasebench.viz.non_hermitian_skin_1d_recipe import NonHermitianSkin1DSpectrumRecipe
 from phasebench.viz.percolation_2d_recipe import Percolation2DCriticalRecipe
 from phasebench.viz.qc import inspect_figure
@@ -66,6 +67,7 @@ RECIPES.setdefault(ChernInsulator2DTopologyRecipe.name, ChernInsulator2DTopology
 RECIPES.setdefault(ABPMIPS2DPhaseRecipe.name, ABPMIPS2DPhaseRecipe())
 RECIPES.setdefault(SpinGlass2DPTOverlapRecipe.name, SpinGlass2DPTOverlapRecipe())
 RECIPES.setdefault(TASEP1DPhaseDiagramRecipe.name, TASEP1DPhaseDiagramRecipe())
+RECIPES.setdefault(MaxwellDemon1DInfoEngineRecipe.name, MaxwellDemon1DInfoEngineRecipe())
 
 __all__ = [
     "DEFAULT_PALETTE",
@@ -90,6 +92,7 @@ __all__ = [
     "JarzynskiWorkRecipe",
     "KramersEscapeRecipe",
     "LindbladQubitRecipe",
+    "MaxwellDemon1DInfoEngineRecipe",
     "NonHermitianSkin1DSpectrumRecipe",
     "Percolation2DCriticalRecipe",
     "Potts2DTransitionRecipe",

@@ -20,9 +20,9 @@ Any contributor or maintainer can pick up work on an open track without blocking
 - [ ] **(v0.6.x / v0.7.0)** Optional native HDF5 storage backend alongside default compressed NumPy `.npz` archives
 - [x] Optional `arxiv_doi` provenance metadata support in `experiment.schema.json`, `DefaultExperimentRunner` (`metadata.json` + `ledger.jsonl`, excluded from `compute_spec_hash`), CLI `validate`, and MCP `phasebench_inspect_ledger`
 
-## Track B — Physics Domain Plugins (`domains/`) — Active (v0.7.0, 29 Solvers)
+## Track B — Physics Domain Plugins (`domains/`) — Complete (v0.7.0, 30 Solvers, 10 × 3 Matrix)
 
-**Goal**: Deliver audited, benchmarked numerical solvers across three parallel sub-tracks (**29 solvers** and **63 observables**).
+**Goal**: Deliver audited, benchmarked numerical solvers across three parallel sub-tracks (**30 solvers** and **66 observables**).
 
 - **Sub-track B1: Quantum (`domains/quantum/`)**
   - [x] 1D Split-Step FFT time-dependent Schrödinger solver (`quantum.tdse_1d_split_step`) with CAP absorbing boundaries & `quantum.transmission_coeff`
@@ -56,13 +56,14 @@ Any contributor or maintainer can pick up work on an open track without blocking
   - [x] 1D tilted periodic ring TUR & Reimann giant diffusion solver (`thermo.tur_ring_1d`) with `thermo.tur_product`, `thermo.tur_effective_diffusivity`, and `thermo.tur_entropy_production`
   - [x] 1D Brownian diffusion with Poisson stochastic resetting (`thermo.stochastic_resetting_1d`) with `thermo.resetting_mfpt`, `thermo.resetting_cv`, and `thermo.resetting_ness_variance`
   - [x] 2D Active Brownian Particles & Motility-Induced Phase Separation (`thermo.abp_mips_2d`) with WCA steric repulsion and dilute-limit ABP MSD audit (`thermo.mips_density_bimodality`, `thermo.swim_pressure`, `thermo.giant_number_fluct_exp`)
+  - [x] **(v0.7.0)** 1D feedback-controlled Brownian Maxwell's demon (`thermo.maxwell_demon_1d`) with Sagawa–Ueda GJE & generalized second law benchmarks (`thermo.demon_extracted_work`, `thermo.demon_mutual_info`, `thermo.demon_info_efficiency`)
 
 ## Track C — Publication Figures & Visual QC (`viz/`) — Complete (v0.6.0) · v0.6.x Open
 
 **Goal**: Turn audited `RunArtifact` outputs directly into journal-ready vector plates with zero manual touch-ups.
 
 - [x] 1:1 physical print presets (`aps_prl_single`, `aps_prl_double`, `nature_single`, `nature_double`, `ieee_single`, `ieee_double`)
-- [x] 29 built-in `FigureRecipe` classes covering every solver (`floquet_lindblad_1d_ness`, `tasep_1d_phase_diagram`, `tunneling_1d_multipanel`, `tdse_2d_probability_map`, `lindblad_qubit_decoherence`, `spin_chain_qpt_scaling`, `gpe_1d_soliton_dynamics`, `floquet_1d_localization`, `gpe_2d_vortex_dynamics`, `non_hermitian_skin_1d_spectrum`, `chern_insulator_2d_topology`, `ising_2d_order_parameter`, `ising_2d_binder_crossing`, `xy_2d_helicity_modulus`, `potts_2d_phase_transition`, `ising_3d_binder_susceptibility`, `percolation_2d_critical`, `swendsen_wang_2d_cluster_dynamics`, `wang_landau_2d_dos`, `spin_glass_2d_pt_overlap`, `jarzynski_work_distribution`, `crooks_work_overlap`, `baoab_equipartition_convergence`, `kramers_escape_arrhenius`, `flashing_ratchet_transport`, `brownian_heat_engine_tradeoff`, `tur_ring_1d_precision_bound`, `stochastic_resetting_1d_mfpt`, `abp_mips_2d_phase`)
+- [x] 30 built-in `FigureRecipe` classes covering every solver (`floquet_lindblad_1d_ness`, `tasep_1d_phase_diagram`, `maxwell_demon_1d_info_engine`, `tunneling_1d_multipanel`, `tdse_2d_probability_map`, `lindblad_qubit_decoherence`, `spin_chain_qpt_scaling`, `gpe_1d_soliton_dynamics`, `floquet_1d_localization`, `gpe_2d_vortex_dynamics`, `non_hermitian_skin_1d_spectrum`, `chern_insulator_2d_topology`, `ising_2d_order_parameter`, `ising_2d_binder_crossing`, `xy_2d_helicity_modulus`, `potts_2d_phase_transition`, `ising_3d_binder_susceptibility`, `percolation_2d_critical`, `swendsen_wang_2d_cluster_dynamics`, `wang_landau_2d_dos`, `spin_glass_2d_pt_overlap`, `jarzynski_work_distribution`, `crooks_work_overlap`, `baoab_equipartition_convergence`, `kramers_escape_arrhenius`, `flashing_ratchet_transport`, `brownian_heat_engine_tradeoff`, `tur_ring_1d_precision_bound`, `stochastic_resetting_1d_mfpt`, `abp_mips_2d_phase`)
 - [x] Unified finite-size scaling (FSS) data-collapse & bootstrap band helper (`viz/fss.py`)
 - [x] Automated LaTeX numerical macro export (`macros.py`)
 - [x] Post-render visual QC inspection (`qc.py`)
@@ -94,6 +95,6 @@ Any contributor or maintainer can pick up work on an open track without blocking
 
 - [x] Zero-dependency JSON-RPC 2.0 MCP server (`phasebench-mcp`) exposing 7 tools (`phasebench_list`, `phasebench_validate`, `phasebench_run_single`, `phasebench_run_sweep`, `phasebench_iterate_step`, `phasebench_plot`, and `phasebench_inspect_ledger`)
 - [x] Cross-host `SKILL.md` and `program.md` execution contracts
-- [x] 29 reference reproductions under `reproductions/` (paired 1-to-1 with all 29 solvers and 29 `FigureRecipe`s)
+- [x] 30 reference reproductions under `reproductions/` (paired 1-to-1 with all 30 solvers and 30 `FigureRecipe`s)
 - [x] Zero-friction GitHub Codespaces environment (`.devcontainer/devcontainer.json`)
 - [ ] **(v0.6.x / v0.7.0)** Community Reproduction Gallery with `arxiv_doi` links and automated audit badges
