@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "phasebench"
-version = "0.5.0"
+version = "0.6.0"
 description = "Closed-loop computational physics workbench for quantum, statistical, and thermal physics."
 readme = "README.md"
 license = { file = "LICENSE" }

@@ -4,6 +4,36 @@ All notable changes to PhaseBench are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] - 2026-12-30
+
+Expanded PhaseBench to a symmetric **9 × 3 audited physics matrix** (**27 solvers**, **57 typed observables**, **27 built-in 1:1 `FigureRecipe` classes**, **27 reference reproductions**, **11 zero-backend browser probes**, and **240 passing tests**).
+
+### Added
+
+- **Physics Domains (`src/phasebench/domains/`) — +3 Solvers & +9 Observables (27 Solvers / 57 Observables Total)**
+  - *Quantum*:
+    - `quantum.chern_insulator_2d` — 2D Qi–Wu–Zhang (QWZ) Chern insulator solver with Fukui–Hatsugai–Suzuki gauge-invariant discrete Berry curvature, quantized Chern number $C \in \{-1, 0, +1\}$ audit, ribbon chiral edge-state dispersion, and boundary localization weight (`quantum.chern_number`, `quantum.bulk_gap`, `quantum.edge_localization_weight`).
+  - *Statistical Physics*:
+    - `statphys.spin_glass_2d_pt` — 2D $\pm J$ Edwards–Anderson spin glass parallel tempering solver with dual-copy replica overlap distribution $P(q)$, spin-glass susceptibility $\chi_{\text{SG}}$, exact Mattis zero-frustration gauge benchmark, and adjacent-temperature swap acceptance audit (`statphys.ea_order_parameter`, `statphys.sg_susceptibility`, `statphys.pt_swap_acceptance`).
+  - *Thermodynamics*:
+    - `thermo.abp_mips_2d` — 2D Active Brownian Particles (WCA steric repulsion) motility-induced phase separation solver with dilute-limit exact ABP MSD & Newton third-law audits, Otsu local packing-fraction bimodality $\Delta\phi$, swim pressure suppression $P_{\text{swim}} / P_{\text{swim}}^{(0)}$, and giant number fluctuation scaling exponent $\alpha$ (`thermo.mips_density_bimodality`, `thermo.swim_pressure`, `thermo.giant_number_fluct_exp`).
+- **1:1 Publication Figure Pipeline (`src/phasebench/viz/`) — +3 Modular Recipes (27 Total)**
+  - `chern_insulator_2d_topology` (`src/phasebench/viz/chern_insulator_2d_recipe.py`) — Brillouin-zone Berry curvature heatmap $\Omega(\mathbf{k})$, cylindrical-ribbon chiral edge dispersion colored by boundary localization, and quantized topological phase diagram $C(m)$ with bulk gap $\Delta(m)$.
+  - `spin_glass_2d_pt_overlap` (`src/phasebench/viz/spin_glass_2d_pt_recipe.py`) — Replica overlap distribution $P(q)$ across temperatures, frustrated plaquette & site-overlap $q_i = s_i^{(A)} s_i^{(B)}$ lattice map, and parallel-tempering walker temperature trajectory with adjacent swap acceptance diagnostics.
+  - `abp_mips_2d_phase` (`src/phasebench/viz/abp_mips_2d_recipe.py`) — 2D periodic active-particle phase-separated snapshot with coarse-grained packing field, Otsu bimodal local density distribution $P(\phi_{\text{loc}})$, and swim-pressure suppression alongside log–log giant number fluctuation scaling.
+- **Zero-Backend Interactive Browser Probes (`web/`) — +3 New Probes (11 Total)**
+  - `web/chern_insulator.html` — Live 2D QWZ Chern insulator sandbox with Brillouin-zone Berry curvature map, interactive mass-parameter $m$ topological transitions ($C = \pm 1, 0$), ribbon chiral edge bands with opposite-edge color coding, real-space boundary mode profile, and schema-valid YAML export.
+  - `web/spin_glass_pt.html` — Live 2D Edwards–Anderson parallel tempering sandbox with dual-copy A/B geometric $T$-ladder, `bimodal`/`mattis`/`gaussian` disorder presets, checkerboard Metropolis + exact $\mathbb{Z}_2$ flip at $T_{\max}$ + alternating even/odd replica exchanges, overlap/frustration lattice canvas, live $P(q)$ histogram, PT walker trajectory, and schema-valid YAML export.
+  - `web/abp_mips.html` — Live 2D WCA Active Brownian Particle MIPS sandbox with cell-list overdamped dynamics, toggleable coarse-grained density field & propulsion quivers, live Otsu $P(\phi_{\text{loc}})$ bimodality, rolling $P_{\text{swim}} / P_{\text{swim}}^{(0)}$ & log–log giant number fluctuation telemetry, click-to-stir perturbation, and schema-valid YAML export.
+- **Reference Reproductions, Visual Overview & Verification**
+  - Three new `experiment.yaml` reproductions under `reproductions/`: `quantum_chern_insulator_2d/`, `statphys_spin_glass_2d_pt/`, and `thermo_abp_mips_2d/`.
+  - Upgraded `docs/assets/hero_plate.svg` (via `scripts/build_compact_hero_svg.py`) to showcase the symmetric 9 × 3 v0.6.0 audited physics matrix, 11 browser probes, and 240 passing tests.
+  - Expanded automated test suite from 206 to **240 passing tests**, covering all 27 solvers, 27 figure recipes, and all 11 cross-linked browser probes.
+
+### Changed
+
+- Bumped package version (`pyproject.toml`, `phasebench.__version__`, `phasebench-mcp` `SERVER_INFO`, and `CITATION.cff`) to `0.6.0`.
+
 ## [0.5.0] - 2026-12-30
 
 Expanded PhaseBench to a symmetric **8 × 3 audited physics matrix** (**24 solvers**, **48 typed observables**, **24 built-in 1:1 `FigureRecipe` classes**, **24 reference reproductions**, **8 zero-backend browser probes**, and **206 passing tests**).

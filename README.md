@@ -6,10 +6,10 @@
 Quantum mechanics · Statistical physics · Thermodynamics
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-162D4C.svg)](LICENSE)
-[![Release: v0.5.0](https://img.shields.io/badge/Release-v0.5.0-0F766E.svg)](CHANGELOG.md)
+[![Release: v0.6.0](https://img.shields.io/badge/Release-v0.6.0-0F766E.svg)](CHANGELOG.md)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11+-162D4C.svg)](pyproject.toml)
 [![Schema v1.0](https://img.shields.io/badge/Schema-v1.0-0F766E.svg)](schemas/experiment.schema.json)
-[![Tests: 206 Passing](https://img.shields.io/badge/Tests-206_Passing-0F766E.svg)](tests/)
+[![Tests: 240 Passing](https://img.shields.io/badge/Tests-240_Passing-0F766E.svg)](tests/)
 
 [Workstreams](WORKSTREAMS.md) · [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md) · [Web Probes](web/index.html) · [Architecture](#architecture) · [Quick Start](#quick-start) · [Contributing](CONTRIBUTING.md) · [Agent Rules](AGENTS.md)
 
@@ -21,12 +21,12 @@ Quantum mechanics · Statistical physics · Thermodynamics
 
 PhaseBench unifies interactive parameter intuition, physics-audited numerical solvers, reproducible experiment ledgers, and 1:1 publication-grade vector figures behind a single schema-first contract.
 
-## v0.5.0 Milestone Snapshot
+## v0.6.0 Milestone Snapshot
 
-- **24 audited physics solvers** across a symmetric 8 × 3 domain matrix (8 quantum, 8 statistical physics, 8 thermodynamics)
-- **48 typed observables** with uncertainty quantification and LaTeX macro bindings
-- **24 built-in 1:1 `FigureRecipe` classes** paired one-to-one with every solver and verified by automated layout QC
-- **24 reference reproductions**, **8 zero-backend browser probes** (3 quantum, 3 statistical physics, 2 thermodynamics), CLI (`phasebench`), stdio MCP server (`phasebench-mcp`), and **206 passing analytical and unit tests**
+- **27 audited physics solvers** across a symmetric 9 × 3 domain matrix (9 quantum, 9 statistical physics, 9 thermodynamics)
+- **57 typed observables** with uncertainty quantification and LaTeX macro bindings
+- **27 built-in 1:1 `FigureRecipe` classes** paired one-to-one with every solver and verified by automated layout QC
+- **27 reference reproductions**, **11 zero-backend browser probes** (4 quantum, 4 statistical physics, 3 thermodynamics), CLI (`phasebench`), stdio MCP server (`phasebench-mcp`), and **240 passing analytical and unit tests**
 
 ## Parallel Workstreams
 
@@ -34,13 +34,13 @@ Development is organized into **five decoupled tracks** anchored on `schemas/exp
 
 | Track | Path | Status | Focus & Current State |
 | :--- | :--- | :--- | :--- |
-| **Core & Schema** | `core/`, `schemas/` | Complete (v0.5.0) | `DefaultExperimentRunner`, `run_single`/`run_sweep`/`iterate_step`, `data.npz` + `ledger.jsonl` ledger |
-| **Physics Domains** | `domains/` | Complete (v0.5.0) | 24 audited solvers & 48 observables: 1D/2D TDSE, Lindblad RK4, Spin-Chain ED, 1D GPE Solitons, 1D Floquet Chain, 2D GPE Quantized Vortices, 1D Non-Hermitian Skin Effect, 2D/3D Ising & 2D $q$-Potts Wolff, 2D XY, 2D Site Percolation, 2D Swendsen–Wang FK Clusters, 2D Ising Wang–Landau DOS, Jarzynski, Crooks BAR, BAOAB Langevin, Kramers Escape, Flashing Ratchet, Brownian Heat Engine, 1D TUR Ring, 1D Stochastic Resetting |
-| **Publication Figures** | `viz/` | Complete (v0.5.0) | 1:1 APS/Nature styles, 24 built-in `FigureRecipe` classes, LaTeX numerical macros, automated layout QC |
-| **Interactive Probes** | `web/` | Complete (v0.5.0) | 8 zero-backend probes (`index.html`, `gpe_vortex.html`, `non_hermitian_skin.html`, `ising.html`, `swendsen_wang.html`, `wang_landau.html`, `tur_ring.html`, `stochastic_resetting.html`) with schema-valid YAML export |
-| **Agent Loop & Papers** | `agent/`, `reproductions/` | Active | `phasebench-mcp` JSON-RPC 2.0 server, `SKILL.md`/`program.md`, 24 reference reproductions, Codespaces `.devcontainer` |
+| **Core & Schema** | `core/`, `schemas/` | Complete (v0.6.0) | `DefaultExperimentRunner`, `run_single`/`run_sweep`/`iterate_step`, `data.npz` + `ledger.jsonl` ledger |
+| **Physics Domains** | `domains/` | Complete (v0.6.0) | 27 audited solvers & 57 observables: 1D/2D TDSE, Lindblad RK4, Spin-Chain ED, 1D GPE Solitons, 1D Floquet Chain, 2D GPE Quantized Vortices, 1D Non-Hermitian Skin Effect, 2D QWZ Chern Insulator, 2D/3D Ising & 2D $q$-Potts Wolff, 2D XY, 2D Site Percolation, 2D Swendsen–Wang FK Clusters, 2D Ising Wang–Landau DOS, 2D EA Spin Glass Parallel Tempering, Jarzynski, Crooks BAR, BAOAB Langevin, Kramers Escape, Flashing Ratchet, Brownian Heat Engine, 1D TUR Ring, 1D Stochastic Resetting, 2D Active Brownian Particles (MIPS) |
+| **Publication Figures** | `viz/` | Complete (v0.6.0) | 1:1 APS/Nature styles, 27 built-in `FigureRecipe` classes, LaTeX numerical macros, automated layout QC |
+| **Interactive Probes** | `web/` | Complete (v0.6.0) | 11 zero-backend probes (`index.html`, `gpe_vortex.html`, `non_hermitian_skin.html`, `chern_insulator.html`, `ising.html`, `swendsen_wang.html`, `wang_landau.html`, `spin_glass_pt.html`, `tur_ring.html`, `stochastic_resetting.html`, `abp_mips.html`) with schema-valid YAML export |
+| **Agent Loop & Papers** | `agent/`, `reproductions/` | Active | `phasebench-mcp` JSON-RPC 2.0 server, `SKILL.md`/`program.md`, 27 reference reproductions, Codespaces `.devcontainer` |
 
-See [WORKSTREAMS.md](WORKSTREAMS.md) for per-track checklists, [docs/ROADMAP.md](docs/ROADMAP.md) for milestone planning, and [CHANGELOG.md](CHANGELOG.md) for v0.5.0 release notes.
+See [WORKSTREAMS.md](WORKSTREAMS.md) for per-track checklists, [docs/ROADMAP.md](docs/ROADMAP.md) for milestone planning, and [CHANGELOG.md](CHANGELOG.md) for v0.6.0 release notes.
 
 ## Quick Start
 
@@ -60,14 +60,14 @@ Or launch a ready-to-run cloud workspace directly in **GitHub Codespaces** via `
 phasebench list
 
 # Validate an experiment specification against schemas/experiment.schema.json
-phasebench validate reproductions/quantum_non_hermitian_skin_1d/experiment.yaml
+phasebench validate reproductions/quantum_chern_insulator_2d/experiment.yaml
 
 # Run a single experiment (default profile: web_preview) or a parameter sweep
-phasebench run reproductions/statphys_wang_landau_ising_2d/experiment.yaml --profile web_preview
-phasebench run reproductions/thermo_stochastic_resetting_1d/experiment.yaml --sweep --max-workers 4
+phasebench run reproductions/statphys_spin_glass_2d_pt/experiment.yaml --profile web_preview
+phasebench run reproductions/thermo_abp_mips_2d/experiment.yaml --sweep --max-workers 4
 
 # Render a 1:1 journal-width PDF/SVG/PNG plate and LaTeX numerical macros
-phasebench plot runs/<run_id> --recipe wang_landau_2d_dos --style nature_double
+phasebench plot runs/<run_id> --recipe chern_insulator_2d_topology --style nature_double
 
 # Start the zero-dependency JSON-RPC 2.0 MCP server over stdio
 phasebench-mcp
@@ -79,7 +79,7 @@ phasebench-mcp
 
 Self-contained reference experiments driven strictly by `experiment.yaml`, each paired one-to-one with a dedicated 1:1 `FigureRecipe`:
 
-- **Quantum Mechanics (8)**
+- **Quantum Mechanics (9)**
   - `reproductions/quantum_tunneling_1d/` — 1D split-step FFT wavepacket barrier tunneling (`quantum.tdse_1d_split_step`, `tunneling_1d_multipanel`).
   - `reproductions/quantum_tdse_2d_double_slit/` — 2D split-step FFT double-slit diffraction with complex absorbing boundaries (`quantum.tdse_2d_split_step`, `tdse_2d_probability_map`).
   - `reproductions/quantum_lindblad_qubit/` — Open two-level qubit amplitude damping & pure dephasing under RK4 GKSL evolution (`quantum.lindblad_rk4`, `lindblad_qubit_decoherence`).
@@ -88,7 +88,8 @@ Self-contained reference experiments driven strictly by `experiment.yaml`, each 
   - `reproductions/quantum_floquet_driven_1d/` — 1D AC-driven Floquet tight-binding chain quasienergy bandwidth collapse & Dunlap–Kenkre dynamical localization (`quantum.floquet_1d`, `floquet_1d_localization`).
   - `reproductions/quantum_gpe_2d_vortex/` — 2D Gross–Pitaevskii BEC quantized vortex precession, phase-winding plaquette detection & angular-momentum conservation (`quantum.gpe_2d_vortex`, `gpe_2d_vortex_dynamics`).
   - `reproductions/quantum_non_hermitian_skin_1d/` — 1D Non-Hermitian Hatano–Nelson / SSH skin-effect chain PBC complex spectral winding, OBC real-spectrum collapse & GBZ $\beta = \sqrt{t_R/t_L}$ localization (`quantum.non_hermitian_skin_1d`, `non_hermitian_skin_1d_spectrum`).
-- **Statistical Physics (8)**
+  - `reproductions/quantum_chern_insulator_2d/` — 2D Qi–Wu–Zhang (QWZ) Chern insulator Fukui–Hatsugai–Suzuki discrete Berry curvature, quantized Chern number $C \in \{-1, 0, +1\}$, and ribbon chiral edge-state dispersion (`quantum.chern_insulator_2d`, `chern_insulator_2d_topology`).
+- **Statistical Physics (9)**
   - `reproductions/ising_2d_phase_transition/` — 2D Ising Metropolis temperature sweep against the Onsager exact curve (`statphys.ising_2d_mc`, `ising_2d_order_parameter`).
   - `reproductions/ising_2d_wolff_critical/` — 2D Ising single-cluster Wolff updates with fourth-order Binder cumulant crossing (`statphys.ising_2d_wolff`, `ising_2d_binder_crossing`).
   - `reproductions/xy_2d_bkt_transition/` — 2D XY model helicity-modulus sweep targeting the Berezinskii–Kosterlitz–Thouless (BKT) transition (`statphys.xy_2d_mc`, `xy_2d_helicity_modulus`).
@@ -97,7 +98,8 @@ Self-contained reference experiments driven strictly by `experiment.yaml`, each 
   - `reproductions/statphys_percolation_2d/` — 2D square-lattice site percolation spanning probability, Cardy crossing benchmark, and critical fractal cluster statistics (`statphys.percolation_2d`, `percolation_2d_critical`).
   - `reproductions/statphys_swendsen_wang_2d/` — 2D Swendsen–Wang multi-cluster Monte Carlo critical autocorrelation decay, FK susceptibility & cluster distribution audit (`statphys.swendsen_wang_2d`, `swendsen_wang_2d_cluster_dynamics`).
   - `reproductions/statphys_wang_landau_ising_2d/` — 2D Ising Wang–Landau microcanonical density of states $\ln g(E)$ benchmarked against exact Beale DOS & Kaufman canonical specific heat $C_v(T)$ (`statphys.wang_landau_ising_2d`, `wang_landau_2d_dos`).
-- **Thermodynamics & Stochastic Dynamics (8)**
+  - `reproductions/statphys_spin_glass_2d_pt/` — 2D $\pm J$ Edwards–Anderson spin glass parallel tempering with replica overlap distribution $P(q)$, spin-glass susceptibility $\chi_{\text{SG}}$, and Mattis zero-frustration gauge audit (`statphys.spin_glass_2d_pt`, `spin_glass_2d_pt_overlap`).
+- **Thermodynamics & Stochastic Dynamics (9)**
   - `reproductions/jarzynski_1d_work/` — 1D overdamped Langevin work distribution and Jarzynski free-energy estimator (`thermo.langevin_jarzynski_1d`, `jarzynski_work_distribution`).
   - `reproductions/crooks_1d_bar/` — Bidirectional Langevin forward/reverse work overlap and Bennett Acceptance Ratio (BAR) free-energy estimation (`thermo.crooks_bar`, `crooks_work_overlap`).
   - `reproductions/thermo_baoab_equipartition/` — 1D underdamped Langevin BAOAB integrator audited against kinetic and potential equipartition (`thermo.langevin_baoab_1d`, `baoab_equipartition_convergence`).
@@ -106,6 +108,7 @@ Self-contained reference experiments driven strictly by `experiment.yaml`, each 
   - `reproductions/thermo_brownian_heat_engine/` — 1D Brownian stochastic heat engine power–efficiency trade-off against Curzon–Ahlborn & Carnot bounds with entropy-production audit (`thermo.brownian_heat_engine_1d`, `brownian_heat_engine_tradeoff`).
   - `reproductions/thermo_tur_ring_1d/` — 1D tilted periodic ring Barato–Seifert TUR precision bound ($\mathcal{Q} \ge 2$) & Reimann giant diffusion enhancement (`thermo.tur_ring_1d`, `tur_ring_1d_precision_bound`).
   - `reproductions/thermo_stochastic_resetting_1d/` — 1D Brownian diffusion with Poisson resetting benchmarking Evans–Majumdar optimal MFPT $\langle T(r^*) \rangle$, Pal–Reuveni universal $\mathrm{CV}(r^*) = 1$, and Laplace cusp NESS (`thermo.stochastic_resetting_1d`, `stochastic_resetting_1d_mfpt`).
+  - `reproductions/thermo_abp_mips_2d/` — 2D Active Brownian Particles (WCA steric repulsion) motility-induced phase separation local packing bimodality $\Delta\phi$, swim pressure suppression $P_{\text{swim}} < P_{\text{swim}}^{(0)}$, and giant number fluctuation scaling $\Delta N \propto \langle N \rangle^\alpha$ (`thermo.abp_mips_2d`, `abp_mips_2d_phase`).
 
 ## Architecture
 
@@ -113,9 +116,9 @@ PhaseBench enforces a **thin core, wide plugins** boundary:
 
 - **`schemas/`** — Canonical JSON Schema (`experiment.schema.json`) shared by Python and Web clients, separating physics definitions from compute profiles (`web_preview` vs. `paper_grade`).
 - **`src/phasebench/core/`** — Typed protocols (`Solver`, `Observable`, `FigureRecipe`, `ExperimentRunner`), `AuditReport`, and `DefaultExperimentRunner` with schema validation and JSONL provenance logging (`data.npz` + `metadata.json` + `ledger.jsonl`).
-- **`src/phasebench/domains/`** — Self-contained domain plugins (`quantum`, `statphys`, `thermo`) providing 24 audited solvers, 48 observables, and analytical benchmark test suites.
-- **`src/phasebench/viz/`** — 1:1 physical-width journal styles (`aps_prl_single`, `aps_prl_double`, `nature_single`, `nature_double`), 24 built-in `FigureRecipe` classes, LaTeX macro export (`macros.py`), and post-render layout QC (`qc.py`).
-- **`web/`** — Browser-native interactive probes ([`web/index.html`](web/index.html), [`web/gpe_vortex.html`](web/gpe_vortex.html), [`web/non_hermitian_skin.html`](web/non_hermitian_skin.html), [`web/ising.html`](web/ising.html), [`web/swendsen_wang.html`](web/swendsen_wang.html), [`web/wang_landau.html`](web/wang_landau.html), [`web/tur_ring.html`](web/tur_ring.html), [`web/stochastic_resetting.html`](web/stochastic_resetting.html)) with zero install and schema-valid YAML export.
+- **`src/phasebench/domains/`** — Self-contained domain plugins (`quantum`, `statphys`, `thermo`) providing 27 audited solvers, 57 observables, and analytical benchmark test suites.
+- **`src/phasebench/viz/`** — 1:1 physical-width journal styles (`aps_prl_single`, `aps_prl_double`, `nature_single`, `nature_double`), 27 built-in `FigureRecipe` classes, LaTeX macro export (`macros.py`), and post-render layout QC (`qc.py`).
+- **`web/`** — Browser-native interactive probes ([`web/index.html`](web/index.html), [`web/gpe_vortex.html`](web/gpe_vortex.html), [`web/non_hermitian_skin.html`](web/non_hermitian_skin.html), [`web/chern_insulator.html`](web/chern_insulator.html), [`web/ising.html`](web/ising.html), [`web/swendsen_wang.html`](web/swendsen_wang.html), [`web/wang_landau.html`](web/wang_landau.html), [`web/spin_glass_pt.html`](web/spin_glass_pt.html), [`web/tur_ring.html`](web/tur_ring.html), [`web/stochastic_resetting.html`](web/stochastic_resetting.html), [`web/abp_mips.html`](web/abp_mips.html)) with zero install and schema-valid YAML export.
 - **`src/phasebench/agent/`** — Lightweight MCP server (`mcp_server.py`), `SKILL.md`, and `program.md` closed-loop execution contracts.
 
 ## Contributing & Governance
