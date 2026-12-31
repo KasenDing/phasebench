@@ -66,7 +66,7 @@ Any contributor or maintainer can pick up work on an open track without blocking
 - [x] Automated LaTeX numerical macro export (`macros.py`)
 - [x] Post-render visual QC inspection (`qc.py`)
 - [x] CLI figure pipeline (`phasebench plot`)
-- [ ] **(v0.6.x / v0.7.0)** Shared complex amplitude-phase dual-encoding primitive (`plot_complex_field`)
+- [x] Shared complex amplitude-phase dual-encoding primitive (`viz/complex_field.py`: `plot_complex_field`, `complex_to_rgb`, `add_complex_colorwheel`)
 
 ## Track D — Interactive Web Probes (`web/`) — Complete (v0.6.0) · v0.6.x Open
 

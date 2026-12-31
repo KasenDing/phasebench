@@ -4,7 +4,7 @@ PhaseBench is organized around **four parallel capability pillars** rather than 
 
 ## Pillar 1: Audited Physics Solvers & Analytical Benchmarks (`domains/`)
 
-Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.6.0** symmetric **9 × 3** matrix is complete (**27 solvers**, **57 typed observables**, **27 recipes**, **27 reference reproductions**, **11 zero-backend browser probes**, and **255 tests**).
+Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.6.0** symmetric **9 × 3** matrix is complete (**27 solvers**, **57 typed observables**, **27 recipes**, **27 reference reproductions**, **11 zero-backend browser probes**, and **265 tests**).
 
 - **Quantum Mechanics (9 complete)**
   - [x] 1D Time-Dependent Schrödinger Equation (`quantum.tdse_1d_split_step`)
@@ -48,7 +48,7 @@ Goal: zero post-processing in Illustrator or Inkscape between simulation output 
 - [x] Multi-lattice $L$ finite-size scaling Binder crossing plots (`ising_2d_binder_crossing`, `ising_3d_binder_susceptibility`)
 - [x] Unified finite-size scaling (FSS) data-collapse & bootstrap confidence-band helper (`viz/fss.py`)
 - [x] CLI figure pipeline (`phasebench plot <run_dir> --recipe <name> --style aps_prl_single`)
-- [ ] **(v0.6.x / v0.7.0)** Shared complex amplitude-phase dual-encoding primitive (`plot_complex_field` with cyclic phase hue, magnitude luminance, and color-wheel inset) reused across `tdse_2d`, `gpe_2d_vortex`, and `chern_insulator_2d`
+- [x] Shared complex amplitude-phase dual-encoding primitive (`viz/complex_field.py`: `plot_complex_field`, `complex_to_rgb`, `add_complex_colorwheel` with cyclic phase hue, magnitude luminance, and color-wheel inset)
 
 ## Pillar 3: Browser-Native Interactive Probes (`web/`)
 
@@ -85,4 +85,4 @@ Goal: resilient high-throughput sweeps, reproducible audit-gated autonomous para
 
 - [x] **9 × 3 Physics Core**: Landed `quantum.chern_insulator_2d`, `statphys.spin_glass_2d_pt`, and `thermo.abp_mips_2d` with analytical tests, reference reproductions, and 1:1 `FigureRecipe`s.
 - [x] **Interactive Probes, IEEE Presets, FSS Helper & 7-Tool MCP**: Landed `web/chern_insulator.html`, `web/spin_glass_pt.html`, `web/abp_mips.html`, unified `web/hub.html`, `ieee_single`/`ieee_double` presets, `viz/fss.py`, and `phasebench_plot` / `phasebench_inspect_ledger` MCP tools, plus `docs/assets/hero_plate.svg` 9 × 3 matrix upgrade.
-- [ ] **Next Wave (v0.6.x / v0.7.0 Infrastructure)**: Commit `.github/workflows/pages.yml` for GitHub Pages, ship `plot_complex_field`, and add optional `arxiv_doi` provenance metadata.
+- [ ] **Next Wave (v0.6.x / v0.7.0 Infrastructure)**: Commit `.github/workflows/pages.yml` for GitHub Pages, add optional `arxiv_doi` provenance metadata, and add optional native HDF5 storage backend.

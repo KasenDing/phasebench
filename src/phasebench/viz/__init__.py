@@ -2,6 +2,12 @@
 
 from phasebench.viz.abp_mips_2d_recipe import ABPMIPS2DPhaseRecipe
 from phasebench.viz.chern_insulator_2d_recipe import ChernInsulator2DTopologyRecipe
+from phasebench.viz.complex_field import (
+    ComplexFieldArtists,
+    add_complex_colorwheel,
+    complex_to_rgb,
+    plot_complex_field,
+)
 from phasebench.viz.floquet_1d_recipe import Floquet1DLocalizationRecipe
 from phasebench.viz.fss import (
     FSSCollapseResult,
@@ -67,6 +73,7 @@ __all__ = [
     "BAOABEquipartitionRecipe",
     "BrownianHeatEngineTradeoffRecipe",
     "ChernInsulator2DTopologyRecipe",
+    "ComplexFieldArtists",
     "CrooksBARRecipe",
     "FlashingRatchetTransportRecipe",
     "Floquet1DLocalizationRecipe",
@@ -90,14 +97,17 @@ __all__ = [
     "Tunneling1DRecipe",
     "WangLandau2DDOSRecipe",
     "XY2DHelicityRecipe",
+    "add_complex_colorwheel",
     "apply_journal_style",
     "bootstrap_curve_band",
     "collapse_residual",
+    "complex_to_rgb",
     "export_tex_macros",
     "fit_fss_collapse",
     "get_recipe",
     "inspect_figure",
     "mm_to_inches",
+    "plot_complex_field",
     "plot_fss_collapse",
     "resolve_style",
     "scale_curve",
