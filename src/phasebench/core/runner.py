@@ -1,4 +1,13 @@
-"""Default ExperimentRunner implementation with schema validation and JSONL ledger."""
+"""Default ExperimentRunner implementation with schema validation and JSONL ledger.
+
+This module orchestrates the full lifecycle of a PhaseBench experiment:
+  1. Load and validate an ``experiment.yaml`` specification against the v1.0 JSON Schema.
+  2. Resolve the requested solver and observables from the built-in registries.
+  3. Execute single runs, content-addressed resumable parameter sweeps, or closed-loop
+     iterative optimization steps.
+  4. Persist numerical arrays (``.npz`` or native ``.h5``), per-run ``metadata.json``,
+     and append-only ``ledger.jsonl`` provenance records.
+"""
 
 from __future__ import annotations
 
@@ -31,6 +40,12 @@ from phasebench.core.storage import (
     infer_storage_backend,
     save_run_data,
 )
+from phasebench.domains.quantum.chern_insulator_2d import (
+    BulkGapObservable,
+    ChernInsulator2DSolver,
+    ChernNumberObservable,
+    EdgeLocalizationWeightObservable,
+)
 from phasebench.domains.quantum.floquet_1d import (
     Floquet1DSolver,
     FloquetBandwidthObservable,
@@ -54,30 +69,24 @@ from phasebench.domains.quantum.gpe_2d_vortex import (
     GPE2DVortexPrecessionObservable,
     GPE2DVortexSolver,
 )
+from phasebench.domains.quantum.lindblad_rk4 import (
+    FinalExcitedPopObservable,
+    FinalPurityObservable,
+    LindbladRK4Solver,
+)
 from phasebench.domains.quantum.non_hermitian_skin_1d import (
     NonHermitianSkin1DSolver,
     SkinGBZBetaObservable,
     SkinMeanIPRObservable,
     SkinSpectralWindingObservable,
 )
-from phasebench.domains.quantum.chern_insulator_2d import (
-    BulkGapObservable,
-    ChernInsulator2DSolver,
-    ChernNumberObservable,
-    EdgeLocalizationWeightObservable,
-)
-from phasebench.domains.quantum.lindblad_rk4 import (
-    FinalExcitedPopObservable,
-    FinalPurityObservable,
-    LindbladRK4Solver,
-)
-from phasebench.domains.quantum.tdse_1d import TDSE1DSolver, TransmissionCoeffObservable
 from phasebench.domains.quantum.spin_chain_ed import (
     EntanglementEntropyObservable,
     GroundStateEnergyObservable,
     SpectralGapObservable,
     SpinChainEDSolver,
 )
+from phasebench.domains.quantum.tdse_1d import TDSE1DSolver, TransmissionCoeffObservable
 from phasebench.domains.quantum.tdse_2d import TDSE2DSolver, Transmission2DObservable
 from phasebench.domains.statphys.ising_2d import Ising2DSolver, MagnetizationObservable
 from phasebench.domains.statphys.ising_2d_wolff import (
@@ -99,23 +108,17 @@ from phasebench.domains.statphys.potts_2d_wolff import (
     PottsOrderParameterObservable,
     PottsSpecificHeatObservable,
 )
-from phasebench.domains.statphys.swendsen_wang_2d import (
-    SWAutocorrTimeObservable,
-    SWFKSusceptibilityObservable,
-    SWLargestClusterFracObservable,
-    SwendsenWang2DSolver,
-)
-from phasebench.domains.statphys.wang_landau_ising_2d import (
-    WLCvPeakObservable,
-    WLDOSEntropySpanObservable,
-    WLTPeakObservable,
-    WangLandauIsing2DSolver,
-)
 from phasebench.domains.statphys.spin_glass_2d_pt import (
     EAOrderParameterObservable,
     PTSwapAcceptanceObservable,
     SGSusceptibilityObservable,
     SpinGlass2DPTSolver,
+)
+from phasebench.domains.statphys.swendsen_wang_2d import (
+    SWAutocorrTimeObservable,
+    SWFKSusceptibilityObservable,
+    SWLargestClusterFracObservable,
+    SwendsenWang2DSolver,
 )
 from phasebench.domains.statphys.tasep_1d import (
     TASEP1DSolver,
@@ -123,7 +126,19 @@ from phasebench.domains.statphys.tasep_1d import (
     TASEPCurrentObservable,
     TASEPDensityGradientObservable,
 )
+from phasebench.domains.statphys.wang_landau_ising_2d import (
+    WLCvPeakObservable,
+    WLDOSEntropySpanObservable,
+    WLTPeakObservable,
+    WangLandauIsing2DSolver,
+)
 from phasebench.domains.statphys.xy_2d import HelicityModulusObservable, XY2DSolver
+from phasebench.domains.thermo.abp_mips_2d import (
+    ABPMIPS2DSolver,
+    GiantNumberFluctExpObservable,
+    MIPSDensityBimodalityObservable,
+    SwimPressureObservable,
+)
 from phasebench.domains.thermo.brownian_heat_engine import (
     BrownianHeatEngine1DSolver,
     HeatEngineEfficiencyObservable,
@@ -151,11 +166,11 @@ from phasebench.domains.thermo.langevin_baoab import (
     KineticTemperatureObservable,
     LangevinBAOABSolver,
 )
-from phasebench.domains.thermo.tur_ring_1d import (
-    TUREffectiveDiffusivityObservable,
-    TUREntropyProductionObservable,
-    TURProductObservable,
-    TURRing1DSolver,
+from phasebench.domains.thermo.maxwell_demon_1d import (
+    DemonExtractedWorkObservable,
+    DemonInfoEfficiencyObservable,
+    DemonMutualInfoObservable,
+    MaxwellDemon1DSolver,
 )
 from phasebench.domains.thermo.stochastic_resetting_1d import (
     ResettingCVObservable,
@@ -163,26 +178,23 @@ from phasebench.domains.thermo.stochastic_resetting_1d import (
     ResettingNESSVarianceObservable,
     StochasticResetting1DSolver,
 )
-from phasebench.domains.thermo.maxwell_demon_1d import (
-    DemonExtractedWorkObservable,
-    DemonInfoEfficiencyObservable,
-    DemonMutualInfoObservable,
-    MaxwellDemon1DSolver,
-)
-from phasebench.domains.thermo.abp_mips_2d import (
-    ABPMIPS2DSolver,
-    GiantNumberFluctExpObservable,
-    MIPSDensityBimodalityObservable,
-    SwimPressureObservable,
+from phasebench.domains.thermo.tur_ring_1d import (
+    TUREffectiveDiffusivityObservable,
+    TUREntropyProductionObservable,
+    TURProductObservable,
+    TURRing1DSolver,
 )
 
 
 def _repo_root() -> Path:
+    """Return the root directory of the PhaseBench repository."""
     return Path(__file__).resolve().parents[3]
 
 
 def _default_solvers() -> dict[str, Solver]:
+    """Instantiate and index all 30 built-in physics solvers by registered name."""
     solvers: list[Solver] = [
+        # Quantum Mechanics (10)
         TDSE1DSolver(),
         TDSE2DSolver(),
         LindbladRK4Solver(),
@@ -193,6 +205,7 @@ def _default_solvers() -> dict[str, Solver]:
         GPE2DVortexSolver(),
         NonHermitianSkin1DSolver(),
         ChernInsulator2DSolver(),
+        # Statistical Physics (10)
         Ising2DSolver(),
         Ising2DWolffSolver(),
         Ising3DWolffSolver(),
@@ -203,6 +216,7 @@ def _default_solvers() -> dict[str, Solver]:
         WangLandauIsing2DSolver(),
         SpinGlass2DPTSolver(),
         TASEP1DSolver(),
+        # Thermodynamics & Stochastic Dynamics (10)
         LangevinJarzynski1DSolver(),
         CrooksBARSolver(),
         LangevinBAOABSolver(),
@@ -218,7 +232,9 @@ def _default_solvers() -> dict[str, Solver]:
 
 
 def _default_observables() -> dict[str, Observable]:
-    obs_list: list[Observable] = [
+    """Instantiate and index all 66 built-in observables by registered name."""
+    observables: list[Observable] = [
+        # Quantum Mechanics
         TransmissionCoeffObservable(),
         Transmission2DObservable(),
         FinalExcitedPopObservable(),
@@ -243,6 +259,7 @@ def _default_observables() -> dict[str, Observable]:
         ChernNumberObservable(),
         BulkGapObservable(),
         EdgeLocalizationWeightObservable(),
+        # Statistical Physics
         MagnetizationObservable(),
         BinderCumulantObservable(),
         MagneticSusceptibilityObservable(),
@@ -264,6 +281,7 @@ def _default_observables() -> dict[str, Observable]:
         TASEPCurrentObservable(),
         TASEPBulkDensityObservable(),
         TASEPDensityGradientObservable(),
+        # Thermodynamics & Stochastic Dynamics
         FreeEnergyObservable(),
         CrooksFreeEnergyObservable(),
         KineticTemperatureObservable(),
@@ -286,24 +304,26 @@ def _default_observables() -> dict[str, Observable]:
         DemonMutualInfoObservable(),
         DemonInfoEfficiencyObservable(),
     ]
-    return {obs.name: obs for obs in obs_list}
+    return {observable.name: observable for observable in observables}
 
 
-def _get_git_commit(cwd: Path) -> str:
+def _get_git_commit(working_dir: Path) -> str:
+    """Return the short Git commit hash for ``working_dir``, or ``"unknown"`` if unavailable."""
     try:
-        proc = subprocess.run(
+        completed_process = subprocess.run(
             ["git", "rev-parse", "--short", "HEAD"],
-            cwd=cwd,
+            cwd=working_dir,
             capture_output=True,
             text=True,
             check=True,
         )
-        return proc.stdout.strip() or "unknown"
+        return completed_process.stdout.strip() or "unknown"
     except Exception:
         return "unknown"
 
 
 def _deep_merge(base: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
+    """Return a new dictionary obtained by recursively overlaying ``patch`` onto ``base``."""
     merged = copy.deepcopy(base)
     for key, value in patch.items():
         if isinstance(value, dict) and isinstance(merged.get(key), dict):
@@ -314,12 +334,12 @@ def _deep_merge(base: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
 
 
 def compute_spec_hash(spec: dict[str, Any], profile: str) -> str:
-    """Compute a deterministic SHA-256 content hash for a single (spec, profile) run.
+    """Compute a deterministic SHA-256 content hash for a single ``(spec, profile)`` run.
 
-    Hashes only the computational payload (solver, physics, selected compute profile
-    grid, seed, audit_thresholds, observables) so sweep reordering, grid expansion,
-    experiment_id renaming, or arxiv_doi citation edits still hit previously persisted
-    ledger artifacts.
+    Hashes only the computational payload (``solver``, ``physics``, selected
+    ``compute_profiles`` grid, ``seed``, ``audit_thresholds``, and ``observables``)
+    so sweep reordering, grid expansion, ``experiment_id`` renaming, or ``arxiv_doi``
+    citation edits still reuse previously persisted ledger artifacts.
     """
     profiles = spec.get("compute_profiles") or {}
     if profile not in profiles:
@@ -331,31 +351,33 @@ def compute_spec_hash(spec: dict[str, Any], profile: str) -> str:
         "grid": profiles[profile],
         "seed": int(spec["seed"]),
         "audit_thresholds": {
-            k: float(v) for k, v in (spec.get("audit_thresholds") or {}).items()
+            key: float(value) for key, value in (spec.get("audit_thresholds") or {}).items()
         },
         "observables": spec.get("observables", []),
     }
-    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
-    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+    canonical_json = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(canonical_json.encode("utf-8")).hexdigest()
 
 
 def _make_run_id(experiment_id: str, spec: dict[str, Any], profile: str) -> str:
+    """Generate a unique, readable run ID combining experiment ID, content hash, and nonce."""
     digest = compute_spec_hash(spec, profile)[:8]
     nonce = uuid.uuid4().hex[:6]
     return f"{experiment_id}-{digest}-{nonce}"
 
 
 def _artifact_from_record(entry: dict[str, Any]) -> RunArtifact:
-    audit_raw = entry["audit"]
+    """Reconstruct a ``RunArtifact`` from a persisted ``ledger.jsonl`` or ``metadata.json`` dict."""
+    raw_audit = entry["audit"]
     audit = AuditReport(
-        passed=bool(audit_raw["passed"]),
-        residuals=dict(audit_raw["residuals"]),
-        thresholds=dict(audit_raw["thresholds"]),
-        warnings=tuple(audit_raw.get("warnings", [])),
+        passed=bool(raw_audit["passed"]),
+        residuals=dict(raw_audit["residuals"]),
+        thresholds=dict(raw_audit["thresholds"]),
+        warnings=tuple(raw_audit.get("warnings", [])),
     )
     observables = {
-        name: _deserialize_observable(raw)
-        for name, raw in entry.get("observables", {}).items()
+        name: _deserialize_observable(raw_payload)
+        for name, raw_payload in entry.get("observables", {}).items()
     }
     return RunArtifact(
         run_id=str(entry["run_id"]),
@@ -367,23 +389,27 @@ def _artifact_from_record(entry: dict[str, Any]) -> RunArtifact:
     )
 
 
-def _serialize_observable(obs: ObservableValue) -> dict[str, Any]:
-    return asdict(obs)
+def _serialize_observable(observable: ObservableValue) -> dict[str, Any]:
+    """Convert an ``ObservableValue`` dataclass into a plain JSON-serializable dict."""
+    return asdict(observable)
 
 
 def _deserialize_observable(raw: dict[str, Any]) -> ObservableValue:
+    """Reconstruct an ``ObservableValue`` dataclass from a serialized dictionary."""
     return ObservableValue(**raw)
 
 
 def _to_float_scalar(value: Any, name: str) -> float:
+    """Validate that an observable value is a numeric scalar (excluding bool) and cast to float."""
     if isinstance(value, (int, float, np.number)) and not isinstance(value, bool):
         return float(value)
     raise TypeError(f"Observable {name!r} has non-scalar value: {value!r}")
 
 
-def _set_nested(cfg: dict[str, Any], dotted_key: str, value: Any) -> None:
+def _set_nested(config: dict[str, Any], dotted_key: str, value: Any) -> None:
+    """Assign ``value`` inside a nested dictionary using a dotted path like ``'physics.J'``."""
     parts = dotted_key.split(".")
-    cursor = cfg
+    cursor = config
     for part in parts[:-1]:
         if part not in cursor or not isinstance(cursor[part], dict):
             cursor[part] = {}
@@ -402,25 +428,37 @@ class DefaultExperimentRunner:
         runs_dir: Path | None = None,
         storage_backend: str = "npz",
     ) -> None:
+        """Initialize the runner with optional custom registries, output directory, and storage backend.
+
+        Args:
+            solvers: Optional custom mapping of solver names to ``Solver`` instances.
+            observables: Optional custom mapping of observable names to ``Observable`` instances.
+            schema_path: Optional override path to ``experiment.schema.json``.
+            runs_dir: Output directory where per-run folders and ``ledger.jsonl`` are written.
+            storage_backend: Array storage format, either ``"npz"`` (default) or ``"hdf5"``.
+        """
         self._storage_backend = ensure_storage_backend_available(storage_backend)
         self._solvers = solvers if solvers is not None else _default_solvers()
         self._observables = observables if observables is not None else _default_observables()
-        root = _repo_root()
-        self._schema_path = schema_path or (root / "schemas" / "experiment.schema.json")
-        self._runs_dir = runs_dir or (root / "runs")
+        repo_root = _repo_root()
+        self._schema_path = schema_path or (repo_root / "schemas" / "experiment.schema.json")
+        self._runs_dir = runs_dir or (repo_root / "runs")
         self._schema = json.loads(self._schema_path.read_text(encoding="utf-8"))
         self._ledger_lock = threading.Lock()
         self.last_sweep_stats: dict[str, int] = {"total": 0, "cached": 0, "executed": 0}
 
     @property
     def storage_backend(self) -> str:
+        """Return the active array storage backend (``"npz"`` or ``"hdf5"``)."""
         return self._storage_backend
 
     @property
     def ledger_path(self) -> Path:
+        """Return the path to the append-only ``ledger.jsonl`` provenance log."""
         return self._runs_dir / "ledger.jsonl"
 
     def _load_and_validate(self, spec_path: Path) -> dict[str, Any]:
+        """Read a YAML specification file and validate it against the JSON Schema."""
         spec = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
         if not isinstance(spec, dict):
             raise ValueError(f"Experiment spec must be a mapping: {spec_path}")
@@ -438,6 +476,7 @@ class DefaultExperimentRunner:
         audit: AuditReport,
         observables: dict[str, ObservableValue],
     ) -> RunArtifact:
+        """Save simulation arrays, ``metadata.json``, and a thread-safe ``ledger.jsonl`` entry."""
         run_dir = self._runs_dir / run_id
         run_dir.mkdir(parents=True, exist_ok=True)
         content_hash = compute_spec_hash(spec, profile)
@@ -482,13 +521,15 @@ class DefaultExperimentRunner:
                 "warnings": list(audit.warnings),
             },
             "observables": {
-                name: _serialize_observable(obs) for name, obs in observables.items()
+                name: _serialize_observable(observable)
+                for name, observable in observables.items()
             },
         }
         (run_dir / "metadata.json").write_text(
             json.dumps(record, indent=2, default=str),
             encoding="utf-8",
         )
+        # Serialize concurrent sweep appends so JSONL lines never interleave.
         with self._ledger_lock:
             self._runs_dir.mkdir(parents=True, exist_ok=True)
             with self.ledger_path.open("a", encoding="utf-8") as handle:
@@ -500,12 +541,18 @@ class DefaultExperimentRunner:
         require_audit_pass: bool = True,
         storage_backend: str | None = None,
     ) -> dict[str, dict[str, Any]]:
-        """Index valid, on-disk ledger entries matching the target storage backend."""
+        """Index valid, on-disk ledger entries matching the target storage backend.
+
+        A cached record is only eligible for reuse if its persisted data file still
+        exists on disk, matches the requested storage backend (``.npz`` vs ``.h5``),
+        and passed its physics audit (when ``require_audit_pass`` is True).
+        """
         if not self.ledger_path.exists():
             return {}
         target_backend = storage_backend if storage_backend is not None else self._storage_backend
         with self._ledger_lock:
             lines = self.ledger_path.read_text(encoding="utf-8").splitlines()
+
         cache: dict[str, dict[str, Any]] = {}
         for line in lines:
             if not line.strip():
@@ -514,9 +561,11 @@ class DefaultExperimentRunner:
                 entry = json.loads(line)
             except json.JSONDecodeError:
                 continue
+
             data_path_raw = entry.get("data_path")
             if not data_path_raw or not Path(data_path_raw).is_file():
                 continue
+
             entry_backend = entry.get("storage_backend")
             if not isinstance(entry_backend, str) or not entry_backend:
                 try:
@@ -525,8 +574,11 @@ class DefaultExperimentRunner:
                     continue
             if target_backend and entry_backend != target_backend:
                 continue
+
             if require_audit_pass and not bool((entry.get("audit") or {}).get("passed", False)):
                 continue
+
+            # Support older ledger records that did not persist content_hash explicitly.
             content_hash = entry.get("content_hash")
             if not isinstance(content_hash, str) or not content_hash:
                 entry_spec = entry.get("spec")
@@ -543,6 +595,7 @@ class DefaultExperimentRunner:
         return cache
 
     def _load_ledger_entry(self, run_id: str) -> dict[str, Any]:
+        """Look up a single historical run record by ``run_id`` from ``ledger.jsonl``."""
         if not self.ledger_path.exists():
             raise KeyError(f"Ledger not found; unknown base_run_id: {run_id!r}")
         for line in self.ledger_path.read_text(encoding="utf-8").splitlines():
@@ -554,6 +607,15 @@ class DefaultExperimentRunner:
         raise KeyError(f"Run ID not found in ledger: {run_id!r}")
 
     def run_single(self, spec_path: Path, profile: str = "paper_grade") -> RunArtifact:
+        """Validate, run, audit, and persist a single experiment specification.
+
+        Args:
+            spec_path: Path to a schema-valid ``experiment.yaml`` file.
+            profile: Compute profile key defined under ``compute_profiles``.
+
+        Returns:
+            Persisted ``RunArtifact`` with audit results and computed observables.
+        """
         spec_path = Path(spec_path)
         spec = self._load_and_validate(spec_path)
         solver_name = str(spec["solver"])
@@ -568,23 +630,26 @@ class DefaultExperimentRunner:
         physics_cfg = dict(spec["physics"])
         grid_cfg = dict(profiles[profile])
         seed = int(spec["seed"])
-        thresholds = {k: float(v) for k, v in spec["audit_thresholds"].items()}
+        thresholds = {key: float(value) for key, value in spec["audit_thresholds"].items()}
 
         solver.validate_config(physics_cfg, grid_cfg)
         result = solver.run(physics_cfg, grid_cfg, seed)
         audit = solver.audit(result, thresholds)
 
-        computed_obs: dict[str, ObservableValue] = {}
+        computed_observables: dict[str, ObservableValue] = {}
         for item in spec.get("observables", []):
             if isinstance(item, str):
-                obs_name = item
-                obs_params: dict[str, Any] = {}
+                observable_name = item
+                observable_params: dict[str, Any] = {}
             else:
-                obs_name = str(item["name"])
-                obs_params = dict(item.get("params", {}))
-            if obs_name not in self._observables:
-                raise KeyError(f"Unknown observable: {obs_name!r}")
-            computed_obs[obs_name] = self._observables[obs_name].compute(result, **obs_params)
+                observable_name = str(item["name"])
+                observable_params = dict(item.get("params", {}))
+            if observable_name not in self._observables:
+                raise KeyError(f"Unknown observable: {observable_name!r}")
+            computed_observables[observable_name] = self._observables[observable_name].compute(
+                result,
+                **observable_params,
+            )
 
         run_id = _make_run_id(str(spec["experiment_id"]), spec, profile)
         git_commit = _get_git_commit(spec_path.parent)
@@ -596,7 +661,7 @@ class DefaultExperimentRunner:
             git_commit=git_commit,
             result_data=result.data,
             audit=audit,
-            observables=computed_obs,
+            observables=computed_observables,
         )
 
     def run_sweep(
@@ -608,6 +673,18 @@ class DefaultExperimentRunner:
         resume: bool = True,
         require_audit_pass: bool = True,
     ) -> list[RunArtifact]:
+        """Execute a Cartesian parameter sweep with optional content-addressed cache reuse.
+
+        Args:
+            spec_path: Path to an ``experiment.yaml`` file (with or without a ``sweep`` block).
+            max_workers: Maximum number of worker threads used to run uncached sweep points.
+            profile: Compute profile key defined under ``compute_profiles``.
+            resume: When True, reuse matching on-disk ledger entries instead of recomputing.
+            require_audit_pass: When True, only reuse cached entries whose audit passed.
+
+        Returns:
+            List of ``RunArtifact`` instances aligned with the Cartesian product order.
+        """
         spec_path = Path(spec_path)
         base_spec = self._load_and_validate(spec_path)
         cache = (
@@ -625,9 +702,9 @@ class DefaultExperimentRunner:
             self.last_sweep_stats = {"total": 1, "cached": 0, "executed": 1}
             return [artifact]
 
-        keys = list(sweep_cfg.keys())
-        value_lists = [list(sweep_cfg[k]) for k in keys]
-        combos = list(itertools.product(*value_lists))
+        sweep_keys = list(sweep_cfg.keys())
+        value_lists = [list(sweep_cfg[key]) for key in sweep_keys]
+        combinations = list(itertools.product(*value_lists))
         self._runs_dir.mkdir(parents=True, exist_ok=True)
         sweep_specs_dir = self._runs_dir / "_sweep_specs"
         sweep_specs_dir.mkdir(parents=True, exist_ok=True)
@@ -636,12 +713,13 @@ class DefaultExperimentRunner:
         resolved: dict[str, RunArtifact] = {}
         pending_paths: dict[str, Path] = {}
 
-        for idx, combo in enumerate(combos):
+        # Deduplicate sweep points by content hash so identical points execute at most once.
+        for index, combination in enumerate(combinations):
             point_spec = copy.deepcopy(base_spec)
             point_spec.pop("sweep", None)
-            point_spec["experiment_id"] = f"{base_spec['experiment_id']}_s{idx}"
-            for key, val in zip(keys, combo, strict=True):
-                _set_nested(point_spec, key, val)
+            point_spec["experiment_id"] = f"{base_spec['experiment_id']}_s{index}"
+            for key, value in zip(sweep_keys, combination, strict=True):
+                _set_nested(point_spec, key, value)
             point_hash = compute_spec_hash(point_spec, profile)
             slot_hashes.append(point_hash)
 
@@ -651,8 +729,8 @@ class DefaultExperimentRunner:
                 resolved[point_hash] = _artifact_from_record(cache[point_hash])
                 continue
 
-            fname = f"{point_spec['experiment_id']}-{point_hash[:8]}-{uuid.uuid4().hex[:6]}.yaml"
-            point_path = sweep_specs_dir / fname
+            filename = f"{point_spec['experiment_id']}-{point_hash[:8]}-{uuid.uuid4().hex[:6]}.yaml"
+            point_path = sweep_specs_dir / filename
             point_path.write_text(yaml.safe_dump(point_spec, sort_keys=False), encoding="utf-8")
             pending_paths[point_hash] = point_path
 
@@ -660,22 +738,22 @@ class DefaultExperimentRunner:
         if pending_paths:
             pending_items = list(pending_paths.items())
             with ThreadPoolExecutor(max_workers=max(1, max_workers)) as pool:
-                computed = list(
+                computed_artifacts = list(
                     pool.map(
                         lambda item: self.run_single(item[1], profile=profile),
                         pending_items,
                     )
                 )
-            for (point_hash, _), artifact in zip(pending_items, computed, strict=True):
+            for (point_hash, _path), artifact in zip(pending_items, computed_artifacts, strict=True):
                 resolved[point_hash] = artifact
 
-        total_count = len(combos)
+        total_count = len(combinations)
         self.last_sweep_stats = {
             "total": total_count,
             "cached": total_count - executed_count,
             "executed": executed_count,
         }
-        return [resolved[h] for h in slot_hashes]
+        return [resolved[point_hash] for point_hash in slot_hashes]
 
     def iterate_step(
         self,
@@ -684,25 +762,40 @@ class DefaultExperimentRunner:
         objective_name: str,
         maximize: bool = True,
     ) -> IterationDecision:
+        """Apply a configuration patch to a baseline run and make an audit-gated keep/discard decision.
+
+        Args:
+            base_run_id: Run ID of an existing ledger entry used as the baseline.
+            config_patch: Nested dictionary of parameter overrides to apply.
+            objective_name: Scalar observable name used to measure improvement.
+            maximize: True if larger objective values are better; False to minimize.
+
+        Returns:
+            An ``IterationDecision`` describing whether the candidate was accepted.
+        """
         base_entry = self._load_ledger_entry(base_run_id)
         base_spec = dict(base_entry["spec"])
         base_profile = str(base_entry.get("profile", "paper_grade"))
         base_observables = {
-            name: _deserialize_observable(raw)
-            for name, raw in base_entry.get("observables", {}).items()
+            name: _deserialize_observable(raw_payload)
+            for name, raw_payload in base_entry.get("observables", {}).items()
         }
         if objective_name not in base_observables:
             raise KeyError(
                 f"Objective {objective_name!r} missing from base run {base_run_id!r}"
             )
-        base_val = _to_float_scalar(base_observables[objective_name].value, objective_name)
+        base_value = _to_float_scalar(base_observables[objective_name].value, objective_name)
 
         candidate_spec = _deep_merge(base_spec, config_patch)
         self._runs_dir.mkdir(parents=True, exist_ok=True)
-        cand_spec_path = self._runs_dir / f"candidate-{uuid.uuid4().hex[:8]}.yaml"
-        cand_spec_path.write_text(yaml.safe_dump(candidate_spec, sort_keys=False), encoding="utf-8")
+        candidate_spec_path = self._runs_dir / f"candidate-{uuid.uuid4().hex[:8]}.yaml"
+        candidate_spec_path.write_text(
+            yaml.safe_dump(candidate_spec, sort_keys=False),
+            encoding="utf-8",
+        )
 
-        candidate_run = self.run_single(cand_spec_path, profile=base_profile)
+        candidate_run = self.run_single(candidate_spec_path, profile=base_profile)
+        # Never accept a candidate that violates physical conservation or convergence audits.
         if not candidate_run.audit.passed:
             return IterationDecision(
                 base_run_id=base_run_id,
@@ -721,8 +814,11 @@ class DefaultExperimentRunner:
                 reason=f"Objective {objective_name!r} missing from candidate run",
             )
 
-        cand_val = _to_float_scalar(candidate_run.observables[objective_name].value, objective_name)
-        delta = cand_val - base_val
+        candidate_value = _to_float_scalar(
+            candidate_run.observables[objective_name].value,
+            objective_name,
+        )
+        delta = candidate_value - base_value
         improved = delta > 0.0 if maximize else delta < 0.0
         direction = "increased" if maximize else "decreased"
         reason = (

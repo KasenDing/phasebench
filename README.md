@@ -11,7 +11,7 @@ Quantum mechanics · Statistical physics · Thermodynamics
 [![Schema v1.0](https://img.shields.io/badge/Schema-v1.0-0F766E.svg)](schemas/experiment.schema.json)
 [![Tests: 326 Passing](https://img.shields.io/badge/Tests-326_Passing-0F766E.svg)](tests/)
 
-[Workstreams](WORKSTREAMS.md) · [Roadmap](docs/ROADMAP.md) · [Gallery](docs/GALLERY.md) · [Changelog](CHANGELOG.md) · [Web Probes](web/hub.html) · [Architecture](#architecture) · [Quick Start](#quick-start) · [Contributing](CONTRIBUTING.md) · [Agent Rules](AGENTS.md)
+[Guide](docs/GUIDE.md) · [Workstreams](WORKSTREAMS.md) · [Roadmap](docs/ROADMAP.md) · [Gallery](docs/GALLERY.md) · [Changelog](CHANGELOG.md) · [Web Probes](web/hub.html) · [Architecture](#architecture) · [Quick Start](#quick-start) · [Contributing](CONTRIBUTING.md) · [Agent Rules](AGENTS.md)
 
 </div>
 

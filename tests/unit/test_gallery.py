@@ -20,6 +20,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 
 
 def test_resolve_reference_url_supports_doi_and_arxiv() -> None:
+    """Verify canonical URL resolution for DOI, modern arXiv, legacy arXiv, and empty inputs."""
     assert resolve_reference_url("10.1103/PhysRevLett.104.090602") == (
         "https://doi.org/10.1103/PhysRevLett.104.090602"
     )
@@ -32,54 +33,61 @@ def test_resolve_reference_url_supports_doi_and_arxiv() -> None:
 
 
 def test_badge_formatters_escape_and_render_valid_svg() -> None:
-    md_badge = format_shields_badge(
+    """Verify Shields.io escaping, Markdown parenthesis encoding, and offline SVG rendering."""
+    markdown_badge = format_shields_badge(
         "DOI",
         "10.1088/0305-4470/26/7/011",
         "#162D4C",
         link="https://doi.org/10.1088/0305-4470/26/7/011",
     )
-    assert "0305--4470" in md_badge
-    assert "](https://doi.org/10.1088/0305-4470/26/7/011)" in md_badge
+    assert "0305--4470" in markdown_badge
+    assert "](https://doi.org/10.1088/0305-4470/26/7/011)" in markdown_badge
 
-    paren_badge = format_shields_badge(
+    parenthesized_badge = format_shields_badge(
         "DOI",
         "10.1016/S0031-8914(40)90098-2",
         "#162D4C",
         link="https://doi.org/10.1016/S0031-8914(40)90098-2",
     )
-    assert "](https://doi.org/10.1016/S0031-8914%2840%2990098-2)" in paren_badge
+    assert "](https://doi.org/10.1016/S0031-8914%2840%2990098-2)" in parenthesized_badge
 
-    svg = render_svg_badge("PhaseBench", "PASS · 10.1103/PhysRevLett.104.090602", "#0F766E")
-    assert svg.startswith("<svg ")
-    assert "</svg>" in svg
-    assert 'fill="#0F766E"' in svg
-    assert "PASS" in svg
+    svg_markup = render_svg_badge("PhaseBench", "PASS · 10.1103/PhysRevLett.104.090602", "#0F766E")
+    assert svg_markup.startswith("<svg ")
+    assert "</svg>" in svg_markup
+    assert 'fill="#0F766E"' in svg_markup
+    assert "PASS" in svg_markup
 
 
 def test_collect_gallery_entries_covers_all_thirty_reproductions() -> None:
+    """Verify all 30 reproductions pass schema/registry checks and carry verified DOIs."""
     entries = collect_gallery_entries()
     assert len(entries) == 30
-    assert all(e.schema_valid for e in entries), [e.errors for e in entries if not e.schema_valid]
-    assert all(e.registry_valid for e in entries), [e.errors for e in entries if not e.registry_valid]
-    assert all(e.audit_status == "VERIFIED" for e in entries)
+    assert all(entry.schema_valid for entry in entries), [
+        entry.errors for entry in entries if not entry.schema_valid
+    ]
+    assert all(entry.registry_valid for entry in entries), [
+        entry.errors for entry in entries if not entry.registry_valid
+    ]
+    assert all(entry.audit_status == "VERIFIED" for entry in entries)
 
-    domains = [e.domain for e in entries]
+    domains = [entry.domain for entry in entries]
     assert domains.count("quantum") == 10
     assert domains.count("statphys") == 10
     assert domains.count("thermo") == 10
 
-    with_doi = [e for e in entries if e.arxiv_doi]
-    assert len(with_doi) == 30
-    for entry in with_doi:
+    entries_with_doi = [entry for entry in entries if entry.arxiv_doi]
+    assert len(entries_with_doi) == 30
+    for entry in entries_with_doi:
         assert entry.reference_url is not None
         assert entry.reference_url.startswith("https://")
 
-    with_probe = [e for e in entries if e.probe_file]
-    assert len(with_probe) == 15
+    entries_with_probe = [entry for entry in entries if entry.probe_file]
+    assert len(entries_with_probe) == 15
 
 
 def test_gallery_ledger_status_and_local_svg_badges(tmp_path: Path) -> None:
-    ledger = tmp_path / "ledger.jsonl"
+    """Verify live ledger PASS/FAIL matching and deterministic local SVG badge output."""
+    ledger_path = tmp_path / "ledger.jsonl"
     records = [
         {
             "run_id": "run_pass_001",
@@ -94,18 +102,19 @@ def test_gallery_ledger_status_and_local_svg_badges(tmp_path: Path) -> None:
             "arxiv_doi": "10.1103/PhysRevLett.104.090602",
         },
     ]
-    ledger.write_text("\n".join(json.dumps(r) for r in records) + "\n", encoding="utf-8")
+    ledger_path.write_text("\n".join(json.dumps(record) for record in records) + "\n", encoding="utf-8")
 
-    entries = collect_gallery_entries(ledger_path=ledger)
-    by_id = {e.experiment_id: e for e in entries}
-    assert by_id["statphys_tasep_1d"].audit_status == "PASS"
-    assert by_id["statphys_tasep_1d"].run_id == "run_pass_001"
-    assert by_id["thermo_maxwell_demon_1d"].audit_status == "FAIL"
-    assert by_id["thermo_maxwell_demon_1d"].run_id == "run_fail_002"
+    entries = collect_gallery_entries(ledger_path=ledger_path)
+    entries_by_id = {entry.experiment_id: entry for entry in entries}
+    assert entries_by_id["statphys_tasep_1d"].audit_status == "PASS"
+    assert entries_by_id["statphys_tasep_1d"].run_id == "run_pass_001"
+    assert entries_by_id["thermo_maxwell_demon_1d"].audit_status == "FAIL"
+    assert entries_by_id["thermo_maxwell_demon_1d"].run_id == "run_fail_002"
 
     badges_dir = tmp_path / "badges"
-    written = write_gallery_badges(entries, badges_dir)
-    assert len(written) == 30
+    written_paths = write_gallery_badges(entries, badges_dir)
+    assert len(written_paths) == 30
+
     tasep_svg = (badges_dir / "statphys_tasep_1d.svg").read_text(encoding="utf-8")
     assert "PASS" in tasep_svg
     assert "10.1088/0305-4470/26/7/011" in tasep_svg
@@ -115,40 +124,45 @@ def test_gallery_ledger_status_and_local_svg_badges(tmp_path: Path) -> None:
     assert "FAIL" in demon_svg
     assert "#9E2A2B" in demon_svg
 
-    md = render_gallery_markdown(entries, badges_rel_dir="badges")
-    assert "badges/statphys_tasep_1d.svg" in md
-    assert "Ledger Audits" in md
+    markdown = render_gallery_markdown(entries, badges_rel_dir="badges")
+    assert "badges/statphys_tasep_1d.svg" in markdown
+    assert "Ledger Audits" in markdown
 
 
 def test_cli_gallery_json_output_and_strict_audit(tmp_path: Path, capsys) -> None:
-    out_md = tmp_path / "GALLERY.md"
+    """Verify CLI gallery export, JSON output parsing, and --strict-audit exit codes."""
+    output_markdown = tmp_path / "GALLERY.md"
     badges_dir = tmp_path / "badges"
-    rc = cli_main(["gallery", "--output", str(out_md), "--badges-dir", str(badges_dir)])
-    assert rc == 0
-    assert out_md.is_file()
+    exit_code = cli_main(["gallery", "--output", str(output_markdown), "--badges-dir", str(badges_dir)])
+    assert exit_code == 0
+    assert output_markdown.is_file()
     assert len(list(badges_dir.glob("*.svg"))) == 30
 
-    rc_json = cli_main(["gallery", "--json"])
-    assert rc_json == 0
-    captured = capsys.readouterr()
-    payload = json.loads(captured.out.splitlines()[-1] if False else captured.out[captured.out.index("[") :])
+    # Clear stdout from the first CLI call before testing --json output.
+    capsys.readouterr()
+
+    json_exit_code = cli_main(["gallery", "--json"])
+    assert json_exit_code == 0
+    json_stdout = capsys.readouterr().out
+    payload = json.loads(json_stdout)
     assert len(payload) == 30
 
-    # Strict audit fails when ledger has no PASS entries
-    rc_strict = cli_main(["gallery", "--strict-audit", "--output", str(out_md)])
-    assert rc_strict == 1
+    # Strict audit must return exit code 1 when no ledger PASS records exist.
+    strict_exit_code = cli_main(["gallery", "--strict-audit", "--output", str(output_markdown)])
+    assert strict_exit_code == 1
 
 
 def test_docs_gallery_md_is_present_and_covers_all_thirty_benchmarks() -> None:
+    """Verify the checked-in docs/GALLERY.md matches the 30/30 provenance invariant."""
     gallery_path = REPO_ROOT / "docs" / "GALLERY.md"
     assert gallery_path.is_file(), "Missing docs/GALLERY.md"
-    text = gallery_path.read_text(encoding="utf-8")
-    assert "30/30" in text
-    assert "## Quantum Mechanics (10)" in text
-    assert "## Statistical Physics (10)" in text
-    assert "## Thermodynamics & Stochastic Dynamics (10)" in text
-    assert "10.1088/0305-4470/26/7/011" in text
-    assert "10.1103/PhysRevLett.104.090602" in text
-    assert "10.1209/0295-5075/81/20003" in text
-    assert "![Provenance: 30/30 arxiv_doi]" in text
-    assert "Reference: none" not in text
+    content = gallery_path.read_text(encoding="utf-8")
+    assert "30/30" in content
+    assert "## Quantum Mechanics (10)" in content
+    assert "## Statistical Physics (10)" in content
+    assert "## Thermodynamics & Stochastic Dynamics (10)" in content
+    assert "10.1088/0305-4470/26/7/011" in content
+    assert "10.1103/PhysRevLett.104.090602" in content
+    assert "10.1209/0295-5075/81/20003" in content
+    assert "![Provenance: 30/30 arxiv_doi]" in content
+    assert "Reference: none" not in content

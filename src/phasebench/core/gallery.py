@@ -1,4 +1,11 @@
-"""Automated Community Reproduction Gallery and arxiv_doi audit badge generator."""
+"""Automated Community Reproduction Gallery and arxiv_doi audit badge generator.
+
+This module scans every ``reproductions/<experiment_id>/experiment.yaml`` file,
+validates it against the v1.0 JSON Schema and registered solvers/observables/recipes,
+matches optional live audit records from ``runs/ledger.jsonl``, and generates:
+  - A formatted Markdown gallery (``docs/GALLERY.md``) with clickable DOI/arXiv badges.
+  - Optional deterministic, zero-dependency local SVG audit badges for offline use.
+"""
 
 from __future__ import annotations
 
@@ -25,6 +32,7 @@ DOMAIN_TITLES: dict[str, str] = {
 
 DOMAIN_ORDER: tuple[str, ...] = ("quantum", "statphys", "thermo")
 
+# Palette aligned with PhaseBench's publication styling (teal PASS, navy VERIFIED, crimson FAIL).
 STATUS_COLORS: dict[str, str] = {
     "PASS": "0F766E",
     "VERIFIED": "162D4C",
@@ -53,6 +61,7 @@ class GalleryEntry:
     errors: tuple[str, ...] = ()
 
     def to_dict(self) -> dict[str, Any]:
+        """Serialize this gallery entry into a plain JSON-compatible dictionary."""
         return {
             "experiment_id": self.experiment_id,
             "domain": self.domain,
@@ -72,18 +81,32 @@ class GalleryEntry:
 
 
 def resolve_reference_url(arxiv_doi: str | None) -> str | None:
-    """Resolve an arXiv identifier or DOI string into a canonical HTTPS URL."""
+    """Resolve an arXiv identifier or DOI string into a canonical HTTPS URL.
+
+    Args:
+        arxiv_doi: Reference string such as ``"10.1103/PhysRevLett.104.090602"``
+            or ``"arXiv:2301.00001"``.
+
+    Returns:
+        Canonical ``https://doi.org/...`` or ``https://arxiv.org/abs/...`` URL,
+        or ``None`` if the input is empty or does not match a known prefix.
+    """
     if not arxiv_doi:
         return None
-    ref = arxiv_doi.strip()
-    if ref.startswith("arXiv:"):
-        return f"https://arxiv.org/abs/{ref[len('arXiv:'):]}"
-    if ref.startswith("10."):
-        return f"https://doi.org/{ref}"
+    reference = arxiv_doi.strip()
+    if reference.startswith("arXiv:"):
+        return f"https://arxiv.org/abs/{reference[len('arXiv:'):]}"
+    if reference.startswith("10."):
+        return f"https://doi.org/{reference}"
     return None
 
 
-def _shields_escape(text: str) -> str:
+def _escape_shields_segment(text: str) -> str:
+    """Escape a single label or message segment for Shields.io path URLs.
+
+    Shields.io interprets single hyphens (``-``) as field separators and single
+    underscores (``_``) as spaces, so both must be doubled before URL quoting.
+    """
     return quote(text.replace("-", "--").replace("_", "__"), safe="")
 
 
@@ -93,80 +116,124 @@ def format_shields_badge(
     color: str,
     link: str | None = None,
 ) -> str:
-    """Format a Markdown Shields.io flat badge, optionally wrapped in a link."""
-    color_clean = color.lstrip("#")
-    url = f"https://img.shields.io/badge/{_shields_escape(label)}-{_shields_escape(message)}-{color_clean}.svg"
-    img = f"![{label}: {message}]({url})"
+    """Format a Markdown Shields.io flat badge, optionally wrapped in a link.
+
+    Args:
+        label: Left-hand badge label (for example, ``"DOI"`` or ``"Audit"``).
+        message: Right-hand badge text (for example, ``"VERIFIED"`` or a DOI).
+        color: Hex color code with or without leading ``#``.
+        link: Optional destination URL when the badge is clicked.
+
+    Returns:
+        Markdown image string (or clickable linked image string).
+    """
+    color_hex = color.lstrip("#")
+    badge_url = (
+        f"https://img.shields.io/badge/"
+        f"{_escape_shields_segment(label)}-{_escape_shields_segment(message)}-{color_hex}.svg"
+    )
+    image_markdown = f"![{label}: {message}]({badge_url})"
     if link:
-        link_safe = link.replace("(", "%28").replace(")", "%29")
-        return f"[{img}]({link_safe})"
-    return img
+        # Percent-encode parentheses so DOIs like "10.1016/S0031-8914(40)90098-2"
+        # never terminate the Markdown link destination prematurely.
+        safe_link = link.replace("(", "%28").replace(")", "%29")
+        return f"[{image_markdown}]({safe_link})"
+    return image_markdown
 
 
 def render_svg_badge(label: str, message: str, color_hex: str = "#0F766E") -> str:
-    """Render a deterministic, zero-dependency flat SVG audit badge."""
+    """Render a deterministic, zero-dependency flat SVG audit badge.
+
+    Args:
+        label: Left-hand badge label (rendered on a dark navy background).
+        message: Right-hand status text (rendered on ``color_hex``).
+        color_hex: Background color for the right-hand message box.
+
+    Returns:
+        Standalone UTF-8 SVG document string suitable for writing to ``.svg``.
+    """
     color = color_hex if color_hex.startswith("#") else f"#{color_hex}"
-    lbl_esc = html.escape(label)
-    msg_esc = html.escape(message)
-    lbl_w = max(44, len(label) * 7 + 14)
-    msg_w = max(44, len(message) * 7 + 14)
-    total_w = lbl_w + msg_w
-    lbl_x = lbl_w / 2.0
-    msg_x = lbl_w + msg_w / 2.0
+    escaped_label = html.escape(label)
+    escaped_message = html.escape(message)
+
+    # Approximate 7 px per character plus 14 px horizontal padding keeps labels readable
+    # across standard sans-serif fonts without requiring external font-metric libraries.
+    label_width = max(44, len(label) * 7 + 14)
+    message_width = max(44, len(message) * 7 + 14)
+    total_width = label_width + message_width
+    label_center_x = label_width / 2.0
+    message_center_x = label_width + message_width / 2.0
+
     return (
-        f'<svg xmlns="http://www.w3.org/2000/svg" width="{total_w}" height="20" '
-        f'role="img" aria-label="{lbl_esc}: {msg_esc}">\n'
-        f"  <title>{lbl_esc}: {msg_esc}</title>\n"
-        f'  <rect width="{lbl_w}" height="20" rx="3" fill="#162D4C"/>\n'
-        f'  <rect x="{lbl_w}" width="{msg_w}" height="20" rx="3" fill="{color}"/>\n'
-        f'  <rect x="{lbl_w}" width="4" height="20" fill="{color}"/>\n'
+        f'<svg xmlns="http://www.w3.org/2000/svg" width="{total_width}" height="20" '
+        f'role="img" aria-label="{escaped_label}: {escaped_message}">\n'
+        f"  <title>{escaped_label}: {escaped_message}</title>\n"
+        f'  <rect width="{label_width}" height="20" rx="3" fill="#162D4C"/>\n'
+        f'  <rect x="{label_width}" width="{message_width}" height="20" rx="3" fill="{color}"/>\n'
+        f'  <rect x="{label_width}" width="4" height="20" fill="{color}"/>\n'
         f'  <g fill="#FFFFFF" text-anchor="middle" '
         f'font-family="DejaVu Sans,Verdana,Geneva,sans-serif" font-size="11">\n'
-        f'    <text x="{lbl_x:.1f}" y="14">{lbl_esc}</text>\n'
-        f'    <text x="{msg_x:.1f}" y="14" font-weight="600">{msg_esc}</text>\n'
+        f'    <text x="{label_center_x:.1f}" y="14">{escaped_label}</text>\n'
+        f'    <text x="{message_center_x:.1f}" y="14" font-weight="600">{escaped_message}</text>\n'
         f"  </g>\n"
         f"</svg>\n"
     )
 
 
 def discover_probe_map(web_dir: Path | None = None) -> dict[str, str]:
-    """Map solver IDs to their corresponding browser probe filenames from web/hub.html."""
-    wdir = web_dir if web_dir is not None else (_repo_root() / "web")
-    hub_path = wdir / "hub.html"
+    """Map solver IDs to their corresponding browser probe filenames from ``web/hub.html``.
+
+    Args:
+        web_dir: Optional path to the ``web/`` directory (defaults to repo ``web/``).
+
+    Returns:
+        Dictionary mapping each solver ID (for example, ``"statphys.tasep_1d"``)
+        to its verified HTML filename (for example, ``"tasep.html"``).
+    """
+    web_directory = web_dir if web_dir is not None else (_repo_root() / "web")
+    hub_path = web_directory / "hub.html"
     if not hub_path.is_file():
         return {}
-    text = hub_path.read_text(encoding="utf-8")
-    pattern = re.compile(
+    hub_html = hub_path.read_text(encoding="utf-8")
+    card_pattern = re.compile(
         r'<span class="meta-k">Solver</span><span class="meta-v">([^<]+)</span>.*?'
         r'<span class="meta-k">File</span><span class="meta-v">([^<]+)</span>',
         re.S,
     )
-    mapping: dict[str, str] = {}
-    for solver_id, filename in pattern.findall(text):
-        s_clean = solver_id.strip()
-        f_clean = filename.strip()
-        if (wdir / f_clean).is_file():
-            mapping[s_clean] = f_clean
-    return mapping
+    probe_mapping: dict[str, str] = {}
+    for raw_solver_id, raw_filename in card_pattern.findall(hub_html):
+        solver_id_clean = raw_solver_id.strip()
+        filename_clean = raw_filename.strip()
+        if (web_directory / filename_clean).is_file():
+            probe_mapping[solver_id_clean] = filename_clean
+    return probe_mapping
 
 
 def load_latest_ledger_status(ledger_path: Path | None) -> dict[str, dict[str, Any]]:
-    """Read a PhaseBench ledger.jsonl file and return the latest record per experiment_id."""
+    """Read a PhaseBench ``ledger.jsonl`` file and return the latest record per experiment.
+
+    Args:
+        ledger_path: Optional path to a JSON-lines ledger file.
+
+    Returns:
+        Dictionary keyed by ``experiment_id`` containing the most recent valid
+        ledger record for each experiment. Malformed lines are skipped safely.
+    """
     if ledger_path is None or not ledger_path.is_file():
         return {}
-    latest: dict[str, dict[str, Any]] = {}
+    latest_by_experiment: dict[str, dict[str, Any]] = {}
     for line in ledger_path.read_text(encoding="utf-8").splitlines():
-        raw = line.strip()
-        if not raw:
+        stripped_line = line.strip()
+        if not stripped_line:
             continue
         try:
-            rec = json.loads(raw)
+            record = json.loads(stripped_line)
         except json.JSONDecodeError:
             continue
-        exp_id = rec.get("experiment_id")
-        if exp_id:
-            latest[str(exp_id)] = rec
-    return latest
+        experiment_id = record.get("experiment_id")
+        if experiment_id:
+            latest_by_experiment[str(experiment_id)] = record
+    return latest_by_experiment
 
 
 def collect_gallery_entries(
@@ -174,7 +241,16 @@ def collect_gallery_entries(
     ledger_path: Path | None = None,
     web_dir: Path | None = None,
 ) -> list[GalleryEntry]:
-    """Scan, schema-validate, and audit-match all reference reproductions."""
+    """Scan, schema-validate, and audit-match all reference reproductions.
+
+    Args:
+        reproductions_dir: Directory containing ``<experiment_id>/experiment.yaml`` folders.
+        ledger_path: Optional path to ``ledger.jsonl`` for attaching live PASS/FAIL status.
+        web_dir: Optional path to ``web/`` for matching interactive browser probes.
+
+    Returns:
+        List of ``GalleryEntry`` objects sorted by canonical domain order and experiment ID.
+    """
     repo_root = _repo_root()
     repro_dir = reproductions_dir if reproductions_dir is not None else (repo_root / "reproductions")
     schema_path = repo_root / "schemas" / "experiment.schema.json"
@@ -203,15 +279,20 @@ def collect_gallery_entries(
             schema_valid = False
             errors.append(f"schema: {exc.message}")
 
-        exp_id = str(raw_spec.get("experiment_id", spec_path.parent.name))
+        experiment_id = str(raw_spec.get("experiment_id", spec_path.parent.name))
         domain = str(raw_spec.get("domain", "unknown"))
         solver = str(raw_spec.get("solver", "unknown"))
         figures = raw_spec.get("figures") or []
-        recipe = str(figures[0].get("recipe", "none")) if figures and isinstance(figures[0], dict) else "none"
-        obs_list = raw_spec.get("observables") or []
-        arxiv_doi = raw_spec.get("arxiv_doi")
-        arxiv_doi_str = str(arxiv_doi).strip() if arxiv_doi else None
+        recipe = (
+            str(figures[0].get("recipe", "none"))
+            if figures and isinstance(figures[0], dict)
+            else "none"
+        )
+        observables_list = raw_spec.get("observables") or []
+        raw_arxiv_doi = raw_spec.get("arxiv_doi")
+        arxiv_doi = str(raw_arxiv_doi).strip() if raw_arxiv_doi else None
 
+        # Verify every declared solver, figure recipe, and observable is actually registered.
         registry_valid = True
         if solver not in registered_solvers:
             registry_valid = False
@@ -219,83 +300,107 @@ def collect_gallery_entries(
         if recipe not in registered_recipes:
             registry_valid = False
             errors.append(f"unregistered recipe: {recipe}")
-        for obs in obs_list:
-            obs_name = obs.get("name") if isinstance(obs, dict) else None
-            if obs_name not in registered_observables:
+        for observable_spec in observables_list:
+            observable_name = observable_spec.get("name") if isinstance(observable_spec, dict) else None
+            if observable_name not in registered_observables:
                 registry_valid = False
-                errors.append(f"unregistered observable: {obs_name}")
+                errors.append(f"unregistered observable: {observable_name}")
 
-        ledger_rec = ledger_map.get(exp_id)
+        # Determine final badge status: INVALID > live ledger PASS/FAIL > static VERIFIED.
+        ledger_record = ledger_map.get(experiment_id)
         run_id: str | None = None
         if not (schema_valid and registry_valid):
             audit_status = "INVALID"
-        elif ledger_rec is not None:
-            run_id = str(ledger_rec.get("run_id", "")) or None
-            audit_status = "PASS" if bool(ledger_rec.get("audit_passed", False)) else "FAIL"
+        elif ledger_record is not None:
+            run_id = str(ledger_record.get("run_id", "")) or None
+            audit_status = "PASS" if bool(ledger_record.get("audit_passed", False)) else "FAIL"
         else:
             audit_status = "VERIFIED"
 
         try:
-            relpath = spec_path.resolve().relative_to(repo_root.resolve()).as_posix()
+            spec_relpath = spec_path.resolve().relative_to(repo_root.resolve()).as_posix()
         except ValueError:
-            relpath = spec_path.as_posix()
+            spec_relpath = spec_path.as_posix()
 
         entries.append(
             GalleryEntry(
-                experiment_id=exp_id,
+                experiment_id=experiment_id,
                 domain=domain,
                 solver=solver,
                 recipe=recipe,
-                spec_relpath=relpath,
-                arxiv_doi=arxiv_doi_str,
-                reference_url=resolve_reference_url(arxiv_doi_str),
+                spec_relpath=spec_relpath,
+                arxiv_doi=arxiv_doi,
+                reference_url=resolve_reference_url(arxiv_doi),
                 probe_file=probe_map.get(solver),
                 schema_valid=schema_valid,
                 registry_valid=registry_valid,
                 audit_status=audit_status,
                 run_id=run_id,
-                n_observables=len(obs_list),
+                n_observables=len(observables_list),
                 errors=tuple(errors),
             )
         )
 
-    domain_rank = {d: idx for idx, d in enumerate(DOMAIN_ORDER)}
-    entries.sort(key=lambda e: (domain_rank.get(e.domain, 99), e.experiment_id))
+    domain_rank = {domain_name: idx for idx, domain_name in enumerate(DOMAIN_ORDER)}
+    entries.sort(key=lambda entry: (domain_rank.get(entry.domain, 99), entry.experiment_id))
     return entries
 
 
 def write_gallery_badges(entries: list[GalleryEntry], badges_dir: Path) -> list[Path]:
-    """Generate deterministic local SVG audit badges for every gallery entry."""
+    """Generate deterministic local SVG audit badges for every gallery entry.
+
+    Args:
+        entries: Gallery entries returned by :func:`collect_gallery_entries`.
+        badges_dir: Target directory where ``<experiment_id>.svg`` files are written.
+
+    Returns:
+        List of paths to all generated SVG badge files.
+    """
     badges_dir.mkdir(parents=True, exist_ok=True)
-    written: list[Path] = []
+    written_paths: list[Path] = []
     for entry in entries:
         color = STATUS_COLORS.get(entry.audit_status, "475569")
-        msg = f"{entry.audit_status} · {entry.arxiv_doi}" if entry.arxiv_doi else entry.audit_status
-        svg = render_svg_badge("PhaseBench", msg, color_hex=color)
-        out_path = badges_dir / f"{entry.experiment_id}.svg"
-        out_path.write_text(svg, encoding="utf-8")
-        written.append(out_path)
-    return written
+        badge_text = (
+            f"{entry.audit_status} · {entry.arxiv_doi}"
+            if entry.arxiv_doi
+            else entry.audit_status
+        )
+        svg_markup = render_svg_badge("PhaseBench", badge_text, color_hex=color)
+        output_path = badges_dir / f"{entry.experiment_id}.svg"
+        output_path.write_text(svg_markup, encoding="utf-8")
+        written_paths.append(output_path)
+    return written_paths
 
 
 def render_gallery_markdown(
     entries: list[GalleryEntry],
     badges_rel_dir: str | None = None,
 ) -> str:
-    """Render the full Markdown Community Reproduction Gallery (docs/GALLERY.md)."""
-    total = len(entries)
-    n_valid = sum(1 for e in entries if e.schema_valid and e.registry_valid)
-    n_doi = sum(1 for e in entries if e.arxiv_doi)
-    n_probes = sum(1 for e in entries if e.probe_file)
-    n_pass = sum(1 for e in entries if e.audit_status == "PASS")
+    """Render the full Markdown Community Reproduction Gallery (``docs/GALLERY.md``).
+
+    Args:
+        entries: Validated gallery entries to display in domain-grouped tables.
+        badges_rel_dir: Optional relative directory to local SVG badges. When
+            omitted, Shields.io remote flat badges are embedded instead.
+
+    Returns:
+        Complete Markdown document string ready to write to ``docs/GALLERY.md``.
+    """
+    total_count = len(entries)
+    valid_count = sum(1 for entry in entries if entry.schema_valid and entry.registry_valid)
+    doi_count = sum(1 for entry in entries if entry.arxiv_doi)
+    probe_count = sum(1 for entry in entries if entry.probe_file)
+    passed_count = sum(1 for entry in entries if entry.audit_status == "PASS")
 
     summary_badges = [
-        format_shields_badge("Reproductions", f"{n_valid}/{total} Valid", "0F766E"),
-        format_shields_badge("Provenance", f"{n_doi}/{total} arxiv_doi", "162D4C"),
-        format_shields_badge("Browser Probes", f"{n_probes} Live", "0F766E", link="../web/hub.html"),
+        format_shields_badge("Reproductions", f"{valid_count}/{total_count} Valid", "0F766E"),
+        format_shields_badge("Provenance", f"{doi_count}/{total_count} arxiv_doi", "162D4C"),
+        format_shields_badge("Browser Probes", f"{probe_count} Live", "0F766E", link="../web/hub.html"),
     ]
-    if n_pass > 0:
-        summary_badges.append(format_shields_badge("Ledger Audits", f"{n_pass}/{total} PASS", "0F766E"))
+    if passed_count > 0:
+        summary_badges.append(
+            format_shields_badge("Ledger Audits", f"{passed_count}/{total_count} PASS", "0F766E")
+        )
 
     lines: list[str] = [
         "# PhaseBench Community Reproduction Gallery",
@@ -316,31 +421,42 @@ def render_gallery_markdown(
     ]
 
     for domain in DOMAIN_ORDER:
-        dom_entries = [e for e in entries if e.domain == domain]
-        if not dom_entries:
+        domain_entries = [entry for entry in entries if entry.domain == domain]
+        if not domain_entries:
             continue
-        title = DOMAIN_TITLES.get(domain, domain.title())
-        lines.append(f"## {title} ({len(dom_entries)})")
+        section_title = DOMAIN_TITLES.get(domain, domain.title())
+        lines.append(f"## {section_title} ({len(domain_entries)})")
         lines.append("")
         lines.append("| Benchmark | Solver & 1:1 Recipe | Browser Probe | Reference (`arxiv_doi`) | Audit Badge |")
         lines.append("| :--- | :--- | :--- | :--- | :--- |")
-        for e in dom_entries:
-            spec_link = f"[`{e.experiment_id}`](../{e.spec_relpath})"
-            solver_col = f"`{e.solver}`<br>`{e.recipe}`"
-            probe_col = f"[`{e.probe_file}`](../web/{e.probe_file})" if e.probe_file else "—"
-            if e.arxiv_doi and e.reference_url:
-                ref_label = "arXiv" if e.arxiv_doi.startswith("arXiv:") else "DOI"
-                ref_col = format_shields_badge(ref_label, e.arxiv_doi, "162D4C", link=e.reference_url)
+        for entry in domain_entries:
+            spec_link = f"[`{entry.experiment_id}`](../{entry.spec_relpath})"
+            solver_column = f"`{entry.solver}`<br>`{entry.recipe}`"
+            probe_column = (
+                f"[`{entry.probe_file}`](../web/{entry.probe_file})"
+                if entry.probe_file
+                else "—"
+            )
+            if entry.arxiv_doi and entry.reference_url:
+                reference_label = "arXiv" if entry.arxiv_doi.startswith("arXiv:") else "DOI"
+                reference_column = format_shields_badge(
+                    reference_label,
+                    entry.arxiv_doi,
+                    "162D4C",
+                    link=entry.reference_url,
+                )
             else:
-                ref_col = "—"
+                reference_column = "—"
 
             if badges_rel_dir:
-                audit_col = f"![Audit: {e.audit_status}]({badges_rel_dir}/{e.experiment_id}.svg)"
+                audit_column = f"![Audit: {entry.audit_status}]({badges_rel_dir}/{entry.experiment_id}.svg)"
             else:
-                badge_color = STATUS_COLORS.get(e.audit_status, "475569")
-                audit_col = format_shields_badge("Audit", e.audit_status, badge_color)
+                badge_color = STATUS_COLORS.get(entry.audit_status, "475569")
+                audit_column = format_shields_badge("Audit", entry.audit_status, badge_color)
 
-            lines.append(f"| {spec_link} | {solver_col} | {probe_col} | {ref_col} | {audit_col} |")
+            lines.append(
+                f"| {spec_link} | {solver_column} | {probe_column} | {reference_column} | {audit_column} |"
+            )
         lines.append("")
 
     lines.extend(

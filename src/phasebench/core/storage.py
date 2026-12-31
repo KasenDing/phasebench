@@ -1,4 +1,10 @@
-"""Storage backends for PhaseBench run artifacts (default .npz + optional native HDF5)."""
+"""Storage backends for PhaseBench run artifacts (default .npz + optional native HDF5).
+
+This module provides a single save/load interface so callers (the experiment
+runner, CLI commands, and figure recipes) do not need to care whether a run's
+numerical arrays were saved as a compressed NumPy archive (``data.npz``) or an
+HDF5 file (``data.h5``).
+"""
 
 from __future__ import annotations
 
@@ -17,7 +23,17 @@ HDF5_FORMAT_VERSION = "1"
 
 
 def normalize_storage_backend(backend: str) -> str:
-    """Validate and normalize a storage backend identifier."""
+    """Validate and normalize a storage backend identifier.
+
+    Args:
+        backend: User-supplied backend string (for example, ``"NPZ"`` or ``"hdf5"``).
+
+    Returns:
+        Lowercase canonical backend name (``"npz"`` or ``"hdf5"``).
+
+    Raises:
+        ValueError: If ``backend`` is not in ``SUPPORTED_STORAGE_BACKENDS``.
+    """
     normalized = str(backend).strip().lower()
     if normalized not in SUPPORTED_STORAGE_BACKENDS:
         supported = ", ".join(SUPPORTED_STORAGE_BACKENDS)
@@ -37,7 +53,7 @@ def is_hdf5_available() -> bool:
 
 
 def _import_h5py() -> Any:
-    """Lazily import ``h5py`` with actionable installation guidance."""
+    """Lazily import ``h5py`` and raise a clear installation hint if missing."""
     try:
         import h5py
     except ImportError as exc:
@@ -49,7 +65,18 @@ def _import_h5py() -> Any:
 
 
 def ensure_storage_backend_available(backend: str) -> str:
-    """Normalize ``backend`` and verify its runtime dependency is installed."""
+    """Normalize ``backend`` and verify its runtime dependency is installed.
+
+    Args:
+        backend: Requested storage backend name (``"npz"`` or ``"hdf5"``).
+
+    Returns:
+        Normalized backend name if all dependencies are present.
+
+    Raises:
+        ValueError: If the backend name is unsupported.
+        ImportError: If ``"hdf5"`` is requested without ``h5py`` installed.
+    """
     normalized = normalize_storage_backend(backend)
     if normalized == "hdf5":
         _import_h5py()
@@ -57,7 +84,17 @@ def ensure_storage_backend_available(backend: str) -> str:
 
 
 def infer_storage_backend(data_path: Path | str) -> str:
-    """Infer the storage backend ('npz' or 'hdf5') from a persisted data file path."""
+    """Infer the storage backend (``"npz"`` or ``"hdf5"``) from a file extension.
+
+    Args:
+        data_path: Path to a persisted run artifact file.
+
+    Returns:
+        ``"npz"`` for ``.npz`` files, or ``"hdf5"`` for ``.h5`` / ``.hdf5`` files.
+
+    Raises:
+        ValueError: If the file extension is not recognized.
+    """
     suffix = Path(data_path).suffix.lower()
     if suffix == ".npz":
         return "npz"
@@ -68,56 +105,74 @@ def infer_storage_backend(data_path: Path | str) -> str:
 
 def _write_hdf5_dataset(
     h5_file: Any,
-    h5py_mod: Any,
-    key: str,
+    h5py_module: Any,
+    dataset_name: str,
     value: Any,
     compression: str | None,
 ) -> None:
-    arr = np.asarray(value)
+    """Write a single array, string, or Python object into an open HDF5 file.
 
-    if arr.dtype.kind == "O":
-        payload = json.dumps(arr.tolist(), default=str)
-        if hasattr(h5py_mod, "string_dtype"):
-            ds = h5_file.create_dataset(
-                key,
+    HDF5 natively stores fixed-width numeric arrays, but does not directly
+    support arbitrary Python object arrays or NumPy Unicode (``dtype.kind == "U"``)
+    arrays. We therefore handle three explicit cases:
+      1. Object arrays (``"O"``): serialize as UTF-8 JSON and mark ``_phasebench_json``.
+      2. Unicode strings (``"U"``): store as UTF-8 string datasets and mark ``_phasebench_unicode``.
+      3. Standard numeric/boolean arrays: write directly, enabling compression only
+         for non-empty arrays with ``ndim > 0`` (HDF5 forbids compressing 0-D scalars).
+    """
+    array = np.asarray(value)
+
+    # Case 1: Arbitrary Python object arrays are preserved via JSON encoding.
+    if array.dtype.kind == "O":
+        payload = json.dumps(array.tolist(), default=str)
+        if hasattr(h5py_module, "string_dtype"):
+            dataset = h5_file.create_dataset(
+                dataset_name,
                 data=payload,
-                dtype=h5py_mod.string_dtype(encoding="utf-8"),
+                dtype=h5py_module.string_dtype(encoding="utf-8"),
             )
         else:
-            ds = h5_file.create_dataset(key, data=payload.encode("utf-8"))
-        ds.attrs["_phasebench_json"] = True
+            dataset = h5_file.create_dataset(dataset_name, data=payload.encode("utf-8"))
+        dataset.attrs["_phasebench_json"] = True
         return
 
-    if arr.dtype.kind == "U":
-        str_dtype = (
-            h5py_mod.string_dtype(encoding="utf-8")
-            if hasattr(h5py_mod, "string_dtype")
+    # Case 2: NumPy Unicode scalars and arrays are converted to UTF-8 for HDF5 compatibility.
+    if array.dtype.kind == "U":
+        utf8_dtype = (
+            h5py_module.string_dtype(encoding="utf-8")
+            if hasattr(h5py_module, "string_dtype")
             else None
         )
-        if arr.ndim == 0:
-            text = str(arr.item())
-            if str_dtype is not None:
-                ds = h5_file.create_dataset(key, data=text, dtype=str_dtype)
+        if array.ndim == 0:
+            scalar_text = str(array.item())
+            if utf8_dtype is not None:
+                dataset = h5_file.create_dataset(dataset_name, data=scalar_text, dtype=utf8_dtype)
             else:
-                ds = h5_file.create_dataset(key, data=text.encode("utf-8"))
+                dataset = h5_file.create_dataset(dataset_name, data=scalar_text.encode("utf-8"))
         else:
-            if str_dtype is not None:
-                ds = h5_file.create_dataset(key, data=arr.astype(object), dtype=str_dtype)
-            else:
-                ds = h5_file.create_dataset(
-                    key,
-                    data=np.char.encode(arr, "utf-8"),
+            if utf8_dtype is not None:
+                dataset = h5_file.create_dataset(
+                    dataset_name,
+                    data=array.astype(object),
+                    dtype=utf8_dtype,
                 )
-        ds.attrs["_phasebench_unicode"] = True
+            else:
+                dataset = h5_file.create_dataset(
+                    dataset_name,
+                    data=np.char.encode(array, "utf-8"),
+                )
+        dataset.attrs["_phasebench_unicode"] = True
         return
 
-    kwargs: dict[str, Any] = {}
-    if compression is not None and arr.ndim > 0 and arr.size > 0:
-        kwargs["compression"] = compression
-    h5_file.create_dataset(key, data=arr, **kwargs)
+    # Case 3: Numeric or boolean arrays. Only non-empty arrays with ndim > 0 accept compression.
+    dataset_options: dict[str, Any] = {}
+    if compression is not None and array.ndim > 0 and array.size > 0:
+        dataset_options["compression"] = compression
+    h5_file.create_dataset(dataset_name, data=array, **dataset_options)
 
 
 def _decode_utf8_element(item: Any) -> str:
+    """Convert a raw HDF5 string or byte element into a Python ``str``."""
     if isinstance(item, bytes):
         return item.decode("utf-8")
     return str(item)
@@ -131,7 +186,18 @@ def save_run_data(
     metadata: dict[str, Any] | None = None,
     compression: str | None = "gzip",
 ) -> Path:
-    """Persist solver ``result.data`` arrays into ``run_dir`` using ``backend``."""
+    """Persist solver ``result.data`` arrays into ``run_dir`` using ``backend``.
+
+    Args:
+        run_dir: Output directory for the run (created automatically if absent).
+        result_data: Mapping from array names to NumPy arrays or scalar values.
+        backend: Storage format, either ``"npz"`` (default) or ``"hdf5"``.
+        metadata: Optional provenance metadata attached as root HDF5 attributes.
+        compression: Compression filter for HDF5 numeric datasets (default ``"gzip"``).
+
+    Returns:
+        Path to the newly written ``data.npz`` or ``data.h5`` file.
+    """
     normalized = normalize_storage_backend(backend)
     run_dir = Path(run_dir)
     run_dir.mkdir(parents=True, exist_ok=True)
@@ -142,25 +208,42 @@ def save_run_data(
         np.savez_compressed(data_path, **arrays)
         return data_path
 
-    h5py = _import_h5py()
-    with h5py.File(data_path, "w") as h5f:
-        h5f.attrs["phasebench_storage_backend"] = "hdf5"
-        h5f.attrs["phasebench_format_version"] = HDF5_FORMAT_VERSION
+    h5py_module = _import_h5py()
+    with h5py_module.File(data_path, "w") as h5_file:
+        h5_file.attrs["phasebench_storage_backend"] = "hdf5"
+        h5_file.attrs["phasebench_format_version"] = HDF5_FORMAT_VERSION
         if metadata:
-            for meta_key, meta_val in metadata.items():
-                if meta_val is None:
+            for metadata_key, metadata_value in metadata.items():
+                if metadata_value is None:
                     continue
-                if isinstance(meta_val, (str, int, float, bool)):
-                    h5f.attrs[str(meta_key)] = meta_val
+                if isinstance(metadata_value, (str, int, float, bool)):
+                    h5_file.attrs[str(metadata_key)] = metadata_value
                 else:
-                    h5f.attrs[str(meta_key)] = json.dumps(meta_val, default=str)
-        for key, value in result_data.items():
-            _write_hdf5_dataset(h5f, h5py, str(key), value, compression=compression)
+                    h5_file.attrs[str(metadata_key)] = json.dumps(metadata_value, default=str)
+        for dataset_name, value in result_data.items():
+            _write_hdf5_dataset(
+                h5_file,
+                h5py_module,
+                str(dataset_name),
+                value,
+                compression=compression,
+            )
     return data_path
 
 
 def load_run_data(data_path: Path | str) -> dict[str, np.ndarray]:
-    """Load persisted run arrays from either ``.npz`` or native ``.h5``/``.hdf5``."""
+    """Load persisted run arrays from either ``.npz`` or native ``.h5`` / ``.hdf5``.
+
+    Args:
+        data_path: Path to an existing ``data.npz`` or ``data.h5`` artifact file.
+
+    Returns:
+        Dictionary mapping each dataset key to its restored ``numpy.ndarray``.
+
+    Note:
+        For ``.npz`` archives, ``allow_pickle=False`` is enforced to prevent
+        arbitrary code execution when loading untrusted files.
+    """
     path = Path(data_path)
     backend = infer_storage_backend(path)
 
@@ -168,29 +251,29 @@ def load_run_data(data_path: Path | str) -> dict[str, np.ndarray]:
         with np.load(path, allow_pickle=False) as archive:
             return {key: archive[key] for key in archive.files}
 
-    h5py = _import_h5py()
+    h5py_module = _import_h5py()
     loaded: dict[str, np.ndarray] = {}
-    with h5py.File(path, "r") as h5f:
-        for key in h5f.keys():
-            ds = h5f[key]
-            raw = ds[()]
-            if bool(ds.attrs.get("_phasebench_json", False)):
-                text = raw.decode("utf-8") if isinstance(raw, bytes) else str(raw)
-                loaded[key] = np.asarray(json.loads(text))
-            elif bool(ds.attrs.get("_phasebench_unicode", False)):
-                if isinstance(raw, bytes):
-                    loaded[key] = np.asarray(raw.decode("utf-8"))
-                elif isinstance(raw, str):
-                    loaded[key] = np.asarray(raw)
+    with h5py_module.File(path, "r") as h5_file:
+        for dataset_name in h5_file.keys():
+            dataset = h5_file[dataset_name]
+            raw_value = dataset[()]
+            if bool(dataset.attrs.get("_phasebench_json", False)):
+                json_text = raw_value.decode("utf-8") if isinstance(raw_value, bytes) else str(raw_value)
+                loaded[dataset_name] = np.asarray(json.loads(json_text))
+            elif bool(dataset.attrs.get("_phasebench_unicode", False)):
+                if isinstance(raw_value, bytes):
+                    loaded[dataset_name] = np.asarray(raw_value.decode("utf-8"))
+                elif isinstance(raw_value, str):
+                    loaded[dataset_name] = np.asarray(raw_value)
                 else:
-                    arr = np.asarray(raw)
-                    if arr.ndim == 0:
-                        loaded[key] = np.asarray(_decode_utf8_element(arr.item()))
+                    array = np.asarray(raw_value)
+                    if array.ndim == 0:
+                        loaded[dataset_name] = np.asarray(_decode_utf8_element(array.item()))
                     else:
-                        decoded = [_decode_utf8_element(x) for x in arr.flat]
-                        loaded[key] = np.asarray(decoded, dtype=str).reshape(arr.shape)
-            elif isinstance(raw, bytes):
-                loaded[key] = np.asarray(raw.decode("utf-8"))
+                        decoded_items = [_decode_utf8_element(item) for item in array.flat]
+                        loaded[dataset_name] = np.asarray(decoded_items, dtype=str).reshape(array.shape)
+            elif isinstance(raw_value, bytes):
+                loaded[dataset_name] = np.asarray(raw_value.decode("utf-8"))
             else:
-                loaded[key] = np.asarray(raw)
+                loaded[dataset_name] = np.asarray(raw_value)
     return loaded
