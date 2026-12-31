@@ -61,7 +61,7 @@ Any contributor or maintainer can pick up work on an open track without blocking
 **Goal**: Turn audited `RunArtifact` outputs directly into journal-ready vector plates with zero manual touch-ups.
 
 - [x] 1:1 physical print presets (`aps_prl_single`, `aps_prl_double`, `nature_single`, `nature_double`, `ieee_single`, `ieee_double`)
-- [x] 27 built-in `FigureRecipe` classes covering every v0.6.0 solver (`tunneling_1d_multipanel`, `tdse_2d_probability_map`, `lindblad_qubit_decoherence`, `spin_chain_qpt_scaling`, `gpe_1d_soliton_dynamics`, `floquet_1d_localization`, `gpe_2d_vortex_dynamics`, `non_hermitian_skin_1d_spectrum`, `chern_insulator_2d_topology`, `ising_2d_order_parameter`, `ising_2d_binder_crossing`, `xy_2d_helicity_modulus`, `potts_2d_phase_transition`, `ising_3d_binder_susceptibility`, `percolation_2d_critical`, `swendsen_wang_2d_cluster_dynamics`, `wang_landau_2d_dos`, `spin_glass_2d_pt_overlap`, `jarzynski_work_distribution`, `crooks_work_overlap`, `baoab_equipartition_convergence`, `kramers_escape_arrhenius`, `flashing_ratchet_transport`, `brownian_heat_engine_tradeoff`, `tur_ring_1d_precision_bound`, `stochastic_resetting_1d_mfpt`, `abp_mips_2d_phase`)
+- [x] 28 built-in `FigureRecipe` classes covering every solver (`floquet_lindblad_1d_ness`, `tunneling_1d_multipanel`, `tdse_2d_probability_map`, `lindblad_qubit_decoherence`, `spin_chain_qpt_scaling`, `gpe_1d_soliton_dynamics`, `floquet_1d_localization`, `gpe_2d_vortex_dynamics`, `non_hermitian_skin_1d_spectrum`, `chern_insulator_2d_topology`, `ising_2d_order_parameter`, `ising_2d_binder_crossing`, `xy_2d_helicity_modulus`, `potts_2d_phase_transition`, `ising_3d_binder_susceptibility`, `percolation_2d_critical`, `swendsen_wang_2d_cluster_dynamics`, `wang_landau_2d_dos`, `spin_glass_2d_pt_overlap`, `jarzynski_work_distribution`, `crooks_work_overlap`, `baoab_equipartition_convergence`, `kramers_escape_arrhenius`, `flashing_ratchet_transport`, `brownian_heat_engine_tradeoff`, `tur_ring_1d_precision_bound`, `stochastic_resetting_1d_mfpt`, `abp_mips_2d_phase`)
 - [x] Unified finite-size scaling (FSS) data-collapse & bootstrap band helper (`viz/fss.py`)
 - [x] Automated LaTeX numerical macro export (`macros.py`)
 - [x] Post-render visual QC inspection (`qc.py`)
@@ -93,6 +93,6 @@ Any contributor or maintainer can pick up work on an open track without blocking
 
 - [x] Zero-dependency JSON-RPC 2.0 MCP server (`phasebench-mcp`) exposing 7 tools (`phasebench_list`, `phasebench_validate`, `phasebench_run_single`, `phasebench_run_sweep`, `phasebench_iterate_step`, `phasebench_plot`, and `phasebench_inspect_ledger`)
 - [x] Cross-host `SKILL.md` and `program.md` execution contracts
-- [x] 28 reference reproductions under `reproductions/` (covering all 28 solvers; 27 paired with built-in `FigureRecipe`s)
+- [x] 28 reference reproductions under `reproductions/` (paired 1-to-1 with all 28 solvers and 28 `FigureRecipe`s)
 - [x] Zero-friction GitHub Codespaces environment (`.devcontainer/devcontainer.json`)
 - [ ] **(v0.6.x / v0.7.0)** Community Reproduction Gallery with `arxiv_doi` links and automated audit badges

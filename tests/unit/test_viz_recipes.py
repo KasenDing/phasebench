@@ -26,6 +26,7 @@ def test_all_twenty_four_domain_recipes_render_and_pass_qc(tmp_path: Path) -> No
         ("quantum_gpe_2d_vortex", "gpe_2d_vortex_dynamics", "nature_double"),
         ("quantum_non_hermitian_skin_1d", "non_hermitian_skin_1d_spectrum", "nature_double"),
         ("quantum_chern_insulator_2d", "chern_insulator_2d_topology", "nature_double"),
+        ("quantum_floquet_lindblad_1d", "floquet_lindblad_1d_ness", "nature_double"),
         ("ising_2d_phase_transition", "ising_2d_order_parameter", "nature_single"),
         ("ising_2d_wolff_critical", "ising_2d_binder_crossing", "nature_single"),
         ("ising_3d_wolff_critical", "ising_3d_binder_susceptibility", "nature_single"),
@@ -803,3 +804,27 @@ def test_spin_glass_2d_pt_overlap_recipe_double_and_single(tmp_path: Path) -> No
         assert r"\SpinGlassQEA" in macros_tex
         assert r"\SpinGlassChiSG" in macros_tex
         assert r"\SpinGlassPTSwap" in macros_tex
+
+
+def test_floquet_lindblad_1d_ness_recipe_styles_and_macros(tmp_path: Path) -> None:
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec = REPO_ROOT / "reproductions" / "quantum_floquet_lindblad_1d" / "experiment.yaml"
+    run = runner.run_single(spec, profile="web_preview")
+    assert run.audit.passed
+
+    recipe = get_recipe("floquet_lindblad_1d_ness")
+    for style_name in ("nature_double", "aps_prl_single", "ieee_double"):
+        fig_art = recipe.render(
+            [run],
+            style=resolve_style(style_name),
+            out_dir=tmp_path / "figs" / style_name,
+        )
+        assert fig_art.pdf_path.exists()
+        assert fig_art.svg_path.exists()
+        assert fig_art.preview_png.exists()
+        assert fig_art.tex_macros_path is not None and fig_art.tex_macros_path.exists()
+        tex_content = fig_art.tex_macros_path.read_text(encoding="utf-8")
+        assert r"\FloquetNESSCurrent" in tex_content
+        assert r"\FloquetLiouvillianGap" in tex_content
+        assert r"\FloquetNESSPurity" in tex_content
+        assert fig_art.qc_passed, f"floquet_lindblad_1d_ness ({style_name}) QC issues: {fig_art.qc_issues}"

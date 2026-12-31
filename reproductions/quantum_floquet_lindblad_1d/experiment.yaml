@@ -37,3 +37,8 @@ observables:
 
 sweep:
   physics.F0: [0.0, 6.0, 12.0, 19.23860446156618, 25.0, 32.0, 44.16062488229048]
+
+figures:
+  - recipe: floquet_lindblad_1d_ness
+    style: nature_double
+    export_tex_macros: true

@@ -9,6 +9,7 @@ from phasebench.viz.complex_field import (
     plot_complex_field,
 )
 from phasebench.viz.floquet_1d_recipe import Floquet1DLocalizationRecipe
+from phasebench.viz.floquet_lindblad_1d_recipe import FloquetLindblad1DNESSRecipe
 from phasebench.viz.fss import (
     FSSCollapseResult,
     FSSCurve,
@@ -53,6 +54,7 @@ from phasebench.viz.wang_landau_2d_recipe import WangLandau2DDOSRecipe
 
 RECIPES.setdefault(Percolation2DCriticalRecipe.name, Percolation2DCriticalRecipe())
 RECIPES.setdefault(Floquet1DLocalizationRecipe.name, Floquet1DLocalizationRecipe())
+RECIPES.setdefault(FloquetLindblad1DNESSRecipe.name, FloquetLindblad1DNESSRecipe())
 RECIPES.setdefault(TURRing1DPrecisionBoundRecipe.name, TURRing1DPrecisionBoundRecipe())
 RECIPES.setdefault(SwendsenWang2DClusterRecipe.name, SwendsenWang2DClusterRecipe())
 RECIPES.setdefault(GPE2DVortexRecipe.name, GPE2DVortexRecipe())
@@ -77,6 +79,7 @@ __all__ = [
     "CrooksBARRecipe",
     "FlashingRatchetTransportRecipe",
     "Floquet1DLocalizationRecipe",
+    "FloquetLindblad1DNESSRecipe",
     "GPE1DSolitonRecipe",
     "GPE2DVortexRecipe",
     "Ising2DBinderCrossingRecipe",
