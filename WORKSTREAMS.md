@@ -20,9 +20,9 @@ Any contributor or maintainer can pick up work on an open track without blocking
 - [ ] **(v0.6.x / v0.7.0)** Optional native HDF5 storage backend alongside default compressed NumPy `.npz` archives
 - [ ] **(v0.6.x / v0.7.0)** Optional `arxiv_doi` provenance metadata support in `experiment.schema.json`
 
-## Track B — Physics Domain Plugins (`domains/`) — Complete (v0.6.0, 9 × 3)
+## Track B — Physics Domain Plugins (`domains/`) — Active (v0.7.0, 28 Solvers)
 
-**Goal**: Deliver audited, benchmarked numerical solvers across three parallel sub-tracks (**27 solvers** and **57 observables** in v0.6.0).
+**Goal**: Deliver audited, benchmarked numerical solvers across three parallel sub-tracks (**28 solvers** and **60 observables**).
 
 - **Sub-track B1: Quantum (`domains/quantum/`)**
   - [x] 1D Split-Step FFT time-dependent Schrödinger solver (`quantum.tdse_1d_split_step`) with CAP absorbing boundaries & `quantum.transmission_coeff`
@@ -34,7 +34,7 @@ Any contributor or maintainer can pick up work on an open track without blocking
   - [x] 2D Gross–Pitaevskii equation quantized vortex solver (`quantum.gpe_2d_vortex`) with `quantum.gpe_2d_angular_momentum`, `quantum.gpe_2d_vortex_charge`, and `quantum.gpe_2d_vortex_precession`
   - [x] 1D Non-Hermitian Hatano–Nelson / SSH skin-effect chain (`quantum.non_hermitian_skin_1d`) with `quantum.skin_spectral_winding`, `quantum.skin_gbz_beta`, and `quantum.skin_mean_ipr`
   - [x] 2D QWZ Chern insulator (`quantum.chern_insulator_2d`) with Fukui–Hatsugai–Suzuki quantized Chern number audit and ribbon chiral edge dispersion (`quantum.chern_number`, `quantum.bulk_gap`, `quantum.edge_localization_weight`)
-  - [ ] **(v0.7.0)** Driven-dissipative Floquet–Lindblad steady-state solver (`quantum.floquet_lindblad_1d`)
+  - [x] **(v0.7.0)** Driven-dissipative Floquet–Lindblad steady-state solver (`quantum.floquet_lindblad_1d`) with `quantum.floquet_ness_current`, `quantum.floquet_liouvillian_gap`, and `quantum.floquet_ness_purity`
 - **Sub-track B2: Statistical Physics (`domains/statphys/`)**
   - [x] 2D Ising Metropolis Monte Carlo (`statphys.ising_2d_mc`) with Onsager $T_c$ benchmark & `statphys.magnetization`
   - [x] 2D Ising single-cluster Wolff Monte Carlo (`statphys.ising_2d_wolff`) with `statphys.binder_cumulant`
@@ -93,6 +93,6 @@ Any contributor or maintainer can pick up work on an open track without blocking
 
 - [x] Zero-dependency JSON-RPC 2.0 MCP server (`phasebench-mcp`) exposing 7 tools (`phasebench_list`, `phasebench_validate`, `phasebench_run_single`, `phasebench_run_sweep`, `phasebench_iterate_step`, `phasebench_plot`, and `phasebench_inspect_ledger`)
 - [x] Cross-host `SKILL.md` and `program.md` execution contracts
-- [x] 27 reference reproductions under `reproductions/` (paired 1-to-1 with all 27 v0.6.0 solvers and 27 `FigureRecipe`s)
+- [x] 28 reference reproductions under `reproductions/` (covering all 28 solvers; 27 paired with built-in `FigureRecipe`s)
 - [x] Zero-friction GitHub Codespaces environment (`.devcontainer/devcontainer.json`)
 - [ ] **(v0.6.x / v0.7.0)** Community Reproduction Gallery with `arxiv_doi` links and automated audit badges

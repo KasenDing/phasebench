@@ -1,0 +1,39 @@
+schema_version: "1.0"
+experiment_id: quantum_floquet_lindblad_1d
+domain: quantum
+solver: quantum.floquet_lindblad_1d
+seed: 42
+
+physics:
+  J: 1.0
+  F0: 19.23860446156618
+  omega: 8.0
+  gamma_phi: 0.2
+  gamma_L: 0.4
+  gamma_R: 0.0
+  hbar: 1.0
+
+compute_profiles:
+  web_preview:
+    N: 4
+    n_steps_per_period: 24
+    n_periods: 30
+  paper_grade:
+    N: 6
+    n_steps_per_period: 48
+    n_periods: 60
+
+audit_thresholds:
+  max_trace_error: 1.0e-10
+  max_hermiticity_error: 1.0e-10
+  max_positivity_violation: 1.0e-10
+  max_fixed_point_residual: 1.0e-10
+  max_spectral_radius_excess: 1.0e-9
+
+observables:
+  - name: quantum.floquet_ness_current
+  - name: quantum.floquet_liouvillian_gap
+  - name: quantum.floquet_ness_purity
+
+sweep:
+  physics.F0: [0.0, 6.0, 12.0, 19.23860446156618, 25.0, 32.0, 44.16062488229048]

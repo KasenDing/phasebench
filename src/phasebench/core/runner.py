@@ -32,6 +32,12 @@ from phasebench.domains.quantum.floquet_1d import (
     FloquetMeanIPRObservable,
     FloquetReturnProbObservable,
 )
+from phasebench.domains.quantum.floquet_lindblad_1d import (
+    FloquetLiouvillianGapObservable,
+    FloquetLindblad1DSolver,
+    FloquetNESSCurrentObservable,
+    FloquetNESSPurityObservable,
+)
 from phasebench.domains.quantum.gpe_1d import (
     GPE1DSolver,
     GPEEnergyObservable,
@@ -166,6 +172,7 @@ def _default_solvers() -> dict[str, Solver]:
         SpinChainEDSolver(),
         GPE1DSolver(),
         Floquet1DSolver(),
+        FloquetLindblad1DSolver(),
         GPE2DVortexSolver(),
         NonHermitianSkin1DSolver(),
         ChernInsulator2DSolver(),
@@ -205,6 +212,9 @@ def _default_observables() -> dict[str, Observable]:
         FloquetBandwidthObservable(),
         FloquetReturnProbObservable(),
         FloquetMeanIPRObservable(),
+        FloquetNESSCurrentObservable(),
+        FloquetLiouvillianGapObservable(),
+        FloquetNESSPurityObservable(),
         GPE2DAngularMomentumObservable(),
         GPE2DVortexChargeObservable(),
         GPE2DVortexPrecessionObservable(),
