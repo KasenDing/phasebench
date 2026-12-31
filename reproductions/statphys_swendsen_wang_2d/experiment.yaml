@@ -1,5 +1,6 @@
 schema_version: "1.0"
 experiment_id: statphys_swendsen_wang_2d
+arxiv_doi: "10.1103/PhysRevLett.58.86"
 domain: statphys
 solver: statphys.swendsen_wang_2d
 seed: 42

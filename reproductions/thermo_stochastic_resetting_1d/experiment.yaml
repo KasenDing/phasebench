@@ -1,5 +1,6 @@
 schema_version: "1.0"
 experiment_id: thermo_stochastic_resetting_1d
+arxiv_doi: "10.1103/PhysRevLett.106.160601"
 domain: thermo
 solver: thermo.stochastic_resetting_1d
 seed: 42

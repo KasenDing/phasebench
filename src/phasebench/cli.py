@@ -12,6 +12,11 @@ import jsonschema
 import yaml
 
 from phasebench.core.contracts import AuditReport, ObservableValue, RunArtifact
+from phasebench.core.gallery import (
+    collect_gallery_entries,
+    render_gallery_markdown,
+    write_gallery_badges,
+)
 from phasebench.core.runner import DefaultExperimentRunner, _repo_root
 from phasebench.core.storage import SUPPORTED_STORAGE_BACKENDS
 from phasebench.viz.recipes import RECIPES, get_recipe, resolve_style
@@ -178,6 +183,53 @@ def _cmd_plot(args: argparse.Namespace) -> int:
     return 0 if fig_art.qc_passed else 1
 
 
+def _cmd_gallery(args: argparse.Namespace) -> int:
+    repro_dir = Path(args.reproductions_dir) if args.reproductions_dir else None
+    ledger_path: Path | None = None
+    if args.ledger:
+        ledger_path = Path(args.ledger)
+    elif args.runs_dir:
+        ledger_path = Path(args.runs_dir) / "ledger.jsonl"
+
+    entries = collect_gallery_entries(
+        reproductions_dir=repro_dir,
+        ledger_path=ledger_path,
+    )
+
+    badges_rel: str | None = None
+    if args.badges_dir:
+        badges_dir = Path(args.badges_dir)
+        write_gallery_badges(entries, badges_dir)
+        if args.output:
+            try:
+                badges_rel = badges_dir.resolve().relative_to(Path(args.output).resolve().parent).as_posix()
+            except ValueError:
+                badges_rel = badges_dir.as_posix()
+
+    if args.json:
+        print(json.dumps([e.to_dict() for e in entries], indent=2))
+    else:
+        md = render_gallery_markdown(entries, badges_rel_dir=badges_rel)
+        if args.output:
+            out_path = Path(args.output)
+            out_path.parent.mkdir(parents=True, exist_ok=True)
+            out_path.write_text(md, encoding="utf-8")
+            n_valid = sum(1 for e in entries if e.schema_valid and e.registry_valid)
+            n_doi = sum(1 for e in entries if e.arxiv_doi)
+            print(
+                f"WROTE: {out_path} ({n_valid}/{len(entries)} valid, "
+                f"{n_doi}/{len(entries)} with arxiv_doi)"
+            )
+        else:
+            print(md, end="")
+
+    all_valid = all(e.schema_valid and e.registry_valid for e in entries)
+    if args.strict_audit:
+        all_passed = all(e.audit_status == "PASS" for e in entries)
+        return 0 if (all_valid and all_passed) else 1
+    return 0 if all_valid else 1
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="phasebench",
@@ -241,6 +293,43 @@ def build_parser() -> argparse.ArgumentParser:
     p_plot.add_argument("--style", default=None, help="Journal style name (e.g. nature_single).")
     p_plot.add_argument("--out-dir", default=None, help="Output directory for PDF/SVG/PNG/TeX.")
     p_plot.set_defaults(func=_cmd_plot)
+
+    p_gal = sub.add_parser(
+        "gallery",
+        help="Generate the Community Reproduction Gallery Markdown and arxiv_doi audit badges.",
+    )
+    p_gal.add_argument(
+        "--reproductions-dir",
+        default=None,
+        help="Directory containing <id>/experiment.yaml folders (default: ./reproductions).",
+    )
+    p_gal.add_argument(
+        "--runs-dir",
+        default=None,
+        help="Optional runs directory containing ledger.jsonl for live PASS/FAIL audit badges.",
+    )
+    p_gal.add_argument(
+        "--ledger",
+        default=None,
+        help="Optional explicit path to a ledger.jsonl file (overrides --runs-dir).",
+    )
+    p_gal.add_argument(
+        "--output",
+        default=None,
+        help="Optional output path for rendered Markdown gallery (e.g. docs/GALLERY.md).",
+    )
+    p_gal.add_argument(
+        "--badges-dir",
+        default=None,
+        help="Optional directory to write deterministic local SVG audit badges.",
+    )
+    p_gal.add_argument("--json", action="store_true", help="Output gallery entries as JSON.")
+    p_gal.add_argument(
+        "--strict-audit",
+        action="store_true",
+        help="Exit non-zero unless every reproduction has a PASS audit record in the ledger.",
+    )
+    p_gal.set_defaults(func=_cmd_gallery)
 
     return parser
 

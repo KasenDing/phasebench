@@ -101,4 +101,4 @@ Any contributor or maintainer can pick up work on an open track without blocking
 - [x] Cross-host `SKILL.md` and `program.md` execution contracts
 - [x] 30 reference reproductions under `reproductions/` (paired 1-to-1 with all 30 solvers and 30 `FigureRecipe`s)
 - [x] Zero-friction GitHub Codespaces environment (`.devcontainer/devcontainer.json`)
-- [ ] **(v0.6.x / v0.7.0)** Community Reproduction Gallery with `arxiv_doi` links and automated audit badges
+- [x] **(v0.7.0)** Community Reproduction Gallery (`docs/GALLERY.md`) with `arxiv_doi` links and automated SVG/Markdown audit badge generator (`phasebench gallery`)

@@ -1,5 +1,6 @@
 schema_version: "1.0"
 experiment_id: thermo_brownian_heat_engine
+arxiv_doi: "10.1209/0295-5075/81/20003"
 domain: thermo
 solver: thermo.brownian_heat_engine_1d
 seed: 42

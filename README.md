@@ -9,9 +9,9 @@ Quantum mechanics · Statistical physics · Thermodynamics
 [![Release: v0.6.0](https://img.shields.io/badge/Release-v0.6.0-0F766E.svg)](CHANGELOG.md)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11+-162D4C.svg)](pyproject.toml)
 [![Schema v1.0](https://img.shields.io/badge/Schema-v1.0-0F766E.svg)](schemas/experiment.schema.json)
-[![Tests: 320 Passing](https://img.shields.io/badge/Tests-320_Passing-0F766E.svg)](tests/)
+[![Tests: 326 Passing](https://img.shields.io/badge/Tests-326_Passing-0F766E.svg)](tests/)
 
-[Workstreams](WORKSTREAMS.md) · [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md) · [Web Probes](web/hub.html) · [Architecture](#architecture) · [Quick Start](#quick-start) · [Contributing](CONTRIBUTING.md) · [Agent Rules](AGENTS.md)
+[Workstreams](WORKSTREAMS.md) · [Roadmap](docs/ROADMAP.md) · [Gallery](docs/GALLERY.md) · [Changelog](CHANGELOG.md) · [Web Probes](web/hub.html) · [Architecture](#architecture) · [Quick Start](#quick-start) · [Contributing](CONTRIBUTING.md) · [Agent Rules](AGENTS.md)
 
 </div>
 
@@ -26,7 +26,7 @@ PhaseBench unifies interactive parameter intuition, physics-audited numerical so
 - **30 audited physics solvers** forming a symmetric **10 × 3** matrix across three domains (10 quantum, 10 statistical physics, 10 thermodynamics)
 - **66 typed observables** with uncertainty quantification and LaTeX macro bindings
 - **30 built-in 1:1 `FigureRecipe` classes** paired one-to-one with every solver, 6 journal presets (`aps_prl`, `nature`, `ieee`), unified finite-size scaling collapse (`viz/fss.py`), complex amplitude-phase dual encoding (`viz/complex_field.py`), and automated layout QC
-- **30 reference reproductions**, **15 zero-backend browser probes** (5 quantum, 5 statistical physics, 5 thermodynamics) linked from [`web/hub.html`](web/hub.html), CLI (`phasebench`), 7-tool stdio MCP server (`phasebench-mcp`), and **320 analytical and unit tests**
+- **30 reference reproductions**, **15 zero-backend browser probes** (5 quantum, 5 statistical physics, 5 thermodynamics) linked from [`web/hub.html`](web/hub.html), CLI (`phasebench`), 7-tool stdio MCP server (`phasebench-mcp`), and **326 analytical and unit tests**
 
 ## Parallel Workstreams
 
@@ -38,7 +38,7 @@ Development is organized into **five decoupled tracks** anchored on `schemas/exp
 | **Physics Domains** | `domains/` | Complete (v0.6.0) | 30 audited solvers & 66 observables (10 × 3 matrix): 1D/2D TDSE, Lindblad RK4, Spin-Chain ED, 1D GPE Solitons, 1D Floquet Chain, 1D Floquet–Lindblad NESS, 2D GPE Quantized Vortices, 1D Non-Hermitian Skin Effect, 2D QWZ Chern Insulator, 2D/3D Ising & 2D $q$-Potts Wolff, 2D XY, 2D Site Percolation, 2D Swendsen–Wang FK Clusters, 2D Ising Wang–Landau DOS, 2D EA Spin Glass Parallel Tempering, 1D Open-Boundary TASEP, Jarzynski, Crooks BAR, BAOAB Langevin, Kramers Escape, Flashing Ratchet, Brownian Heat Engine, 1D TUR Ring, 1D Stochastic Resetting, 2D Active Brownian Particles (MIPS), 1D Brownian Maxwell's Demon (Sagawa–Ueda) |
 | **Publication Figures** | `viz/` | Complete (v0.6.0) | 1:1 APS/Nature/IEEE styles, 30 built-in `FigureRecipe` classes, FSS collapse & bootstrap bands (`viz/fss.py`), complex amplitude-phase dual encoding (`plot_complex_field`), LaTeX numerical macros, automated layout QC |
 | **Interactive Probes** | `web/` | Complete (v0.6.0) | Unified [`web/hub.html`](web/hub.html) linking all 15 zero-backend probes with live domain filtering, search, CLI copy, and schema-valid YAML export |
-| **Agent Loop & Papers** | `agent/`, `reproductions/` | Active | 7-tool `phasebench-mcp` JSON-RPC 2.0 server (including `phasebench_plot` & `phasebench_inspect_ledger`), `SKILL.md`/`program.md`, 30 reference reproductions, Codespaces `.devcontainer` |
+| **Agent Loop & Papers** | `agent/`, `reproductions/` | Active | 7-tool `phasebench-mcp` JSON-RPC 2.0 server, `SKILL.md`/`program.md`, 30 reference reproductions indexed in [`docs/GALLERY.md`](docs/GALLERY.md) with `arxiv_doi` audit badges, Codespaces `.devcontainer` |
 
 See [WORKSTREAMS.md](WORKSTREAMS.md) for per-track checklists, [docs/ROADMAP.md](docs/ROADMAP.md) for milestone planning, and [CHANGELOG.md](CHANGELOG.md) for v0.6.0 release notes.
 
@@ -68,6 +68,9 @@ phasebench run reproductions/thermo_abp_mips_2d/experiment.yaml --sweep --max-wo
 
 # Render a 1:1 journal-width PDF/SVG/PNG plate and LaTeX numerical macros
 phasebench plot runs/<run_id> --recipe chern_insulator_2d_topology --style nature_double
+
+# Regenerate the Community Reproduction Gallery & arxiv_doi audit badges
+phasebench gallery --output docs/GALLERY.md
 
 # Start the zero-dependency JSON-RPC 2.0 MCP server over stdio
 phasebench-mcp

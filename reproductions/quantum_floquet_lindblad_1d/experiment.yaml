@@ -1,5 +1,6 @@
 schema_version: "1.0"
 experiment_id: quantum_floquet_lindblad_1d
+arxiv_doi: "10.1103/PhysRevLett.67.516"
 domain: quantum
 solver: quantum.floquet_lindblad_1d
 seed: 42

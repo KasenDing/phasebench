@@ -1,5 +1,6 @@
 schema_version: "1.0"
 experiment_id: statphys_wang_landau_ising_2d
+arxiv_doi: "10.1103/PhysRevLett.86.2050"
 domain: statphys
 solver: statphys.wang_landau_ising_2d
 seed: 42

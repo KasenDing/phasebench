@@ -1,5 +1,6 @@
 schema_version: "1.0"
 experiment_id: thermo_abp_mips_2d
+arxiv_doi: "10.1146/annurev-conmatphys-031214-014710"
 domain: thermo
 solver: thermo.abp_mips_2d
 seed: 42

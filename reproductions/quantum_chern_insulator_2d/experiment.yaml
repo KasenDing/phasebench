@@ -1,5 +1,6 @@
 schema_version: "1.0"
 experiment_id: quantum_chern_insulator_2d
+arxiv_doi: "10.1103/PhysRevB.74.085308"
 domain: quantum
 solver: quantum.chern_insulator_2d
 seed: 42
