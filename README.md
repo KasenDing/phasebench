@@ -9,7 +9,7 @@ Quantum mechanics · Statistical physics · Thermodynamics
 [![Release: v0.6.0](https://img.shields.io/badge/Release-v0.6.0-0F766E.svg)](CHANGELOG.md)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11+-162D4C.svg)](pyproject.toml)
 [![Schema v1.0](https://img.shields.io/badge/Schema-v1.0-0F766E.svg)](schemas/experiment.schema.json)
-[![Tests: 317 Passing](https://img.shields.io/badge/Tests-317_Passing-0F766E.svg)](tests/)
+[![Tests: 318 Passing](https://img.shields.io/badge/Tests-318_Passing-0F766E.svg)](tests/)
 
 [Workstreams](WORKSTREAMS.md) · [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md) · [Web Probes](web/hub.html) · [Architecture](#architecture) · [Quick Start](#quick-start) · [Contributing](CONTRIBUTING.md) · [Agent Rules](AGENTS.md)
 
@@ -26,7 +26,7 @@ PhaseBench unifies interactive parameter intuition, physics-audited numerical so
 - **30 audited physics solvers** forming a symmetric **10 × 3** matrix across three domains (10 quantum, 10 statistical physics, 10 thermodynamics)
 - **66 typed observables** with uncertainty quantification and LaTeX macro bindings
 - **30 built-in 1:1 `FigureRecipe` classes** paired one-to-one with every solver, 6 journal presets (`aps_prl`, `nature`, `ieee`), unified finite-size scaling collapse (`viz/fss.py`), complex amplitude-phase dual encoding (`viz/complex_field.py`), and automated layout QC
-- **30 reference reproductions**, **12 zero-backend browser probes** (symmetric **4 × 3**: 4 quantum, 4 statistical physics, 4 thermodynamics) linked from [`web/hub.html`](web/hub.html), CLI (`phasebench`), 7-tool stdio MCP server (`phasebench-mcp`), and **317 analytical and unit tests**
+- **30 reference reproductions**, **13 zero-backend browser probes** (5 quantum, 4 statistical physics, 4 thermodynamics) linked from [`web/hub.html`](web/hub.html), CLI (`phasebench`), 7-tool stdio MCP server (`phasebench-mcp`), and **318 analytical and unit tests**
 
 ## Parallel Workstreams
 
@@ -37,7 +37,7 @@ Development is organized into **five decoupled tracks** anchored on `schemas/exp
 | **Core & Schema** | `core/`, `schemas/` | Complete (v0.6.0) | `DefaultExperimentRunner`, `run_single`/content-addressed resumable `run_sweep`/`iterate_step`, optional `arxiv_doi` provenance metadata, `data.npz` + `ledger.jsonl` ledger |
 | **Physics Domains** | `domains/` | Complete (v0.6.0) | 30 audited solvers & 66 observables (10 × 3 matrix): 1D/2D TDSE, Lindblad RK4, Spin-Chain ED, 1D GPE Solitons, 1D Floquet Chain, 1D Floquet–Lindblad NESS, 2D GPE Quantized Vortices, 1D Non-Hermitian Skin Effect, 2D QWZ Chern Insulator, 2D/3D Ising & 2D $q$-Potts Wolff, 2D XY, 2D Site Percolation, 2D Swendsen–Wang FK Clusters, 2D Ising Wang–Landau DOS, 2D EA Spin Glass Parallel Tempering, 1D Open-Boundary TASEP, Jarzynski, Crooks BAR, BAOAB Langevin, Kramers Escape, Flashing Ratchet, Brownian Heat Engine, 1D TUR Ring, 1D Stochastic Resetting, 2D Active Brownian Particles (MIPS), 1D Brownian Maxwell's Demon (Sagawa–Ueda) |
 | **Publication Figures** | `viz/` | Complete (v0.6.0) | 1:1 APS/Nature/IEEE styles, 30 built-in `FigureRecipe` classes, FSS collapse & bootstrap bands (`viz/fss.py`), complex amplitude-phase dual encoding (`plot_complex_field`), LaTeX numerical macros, automated layout QC |
-| **Interactive Probes** | `web/` | Complete (v0.6.0) | Unified [`web/hub.html`](web/hub.html) linking all 12 zero-backend probes with live domain filtering, search, CLI copy, and schema-valid YAML export |
+| **Interactive Probes** | `web/` | Complete (v0.6.0) | Unified [`web/hub.html`](web/hub.html) linking all 13 zero-backend probes with live domain filtering, search, CLI copy, and schema-valid YAML export |
 | **Agent Loop & Papers** | `agent/`, `reproductions/` | Active | 7-tool `phasebench-mcp` JSON-RPC 2.0 server (including `phasebench_plot` & `phasebench_inspect_ledger`), `SKILL.md`/`program.md`, 30 reference reproductions, Codespaces `.devcontainer` |
 
 See [WORKSTREAMS.md](WORKSTREAMS.md) for per-track checklists, [docs/ROADMAP.md](docs/ROADMAP.md) for milestone planning, and [CHANGELOG.md](CHANGELOG.md) for v0.6.0 release notes.
@@ -121,7 +121,7 @@ PhaseBench enforces a **thin core, wide plugins** boundary:
 - **`src/phasebench/core/`** — Typed protocols (`Solver`, `Observable`, `FigureRecipe`, `ExperimentRunner`), `AuditReport`, and `DefaultExperimentRunner` with schema validation and JSONL provenance logging (`data.npz` + `metadata.json` + `ledger.jsonl`).
 - **`src/phasebench/domains/`** — Self-contained domain plugins (`quantum`, `statphys`, `thermo`) providing 30 audited solvers, 66 observables, and analytical benchmark test suites.
 - **`src/phasebench/viz/`** — 1:1 physical-width journal styles (`aps_prl_single`, `aps_prl_double`, `nature_single`, `nature_double`, `ieee_single`, `ieee_double`), 30 built-in `FigureRecipe` classes, unified finite-size scaling collapse & bootstrap bands (`fss.py`), complex amplitude-phase dual encoding (`complex_field.py`), LaTeX macro export (`macros.py`), and post-render layout QC (`qc.py`).
-- **`web/`** — Unified browser probe hub ([`web/hub.html`](web/hub.html)) linking all 12 zero-backend interactive probes ([`web/index.html`](web/index.html), [`web/gpe_vortex.html`](web/gpe_vortex.html), [`web/non_hermitian_skin.html`](web/non_hermitian_skin.html), [`web/chern_insulator.html`](web/chern_insulator.html), [`web/ising.html`](web/ising.html), [`web/swendsen_wang.html`](web/swendsen_wang.html), [`web/wang_landau.html`](web/wang_landau.html), [`web/spin_glass_pt.html`](web/spin_glass_pt.html), [`web/tur_ring.html`](web/tur_ring.html), [`web/stochastic_resetting.html`](web/stochastic_resetting.html), [`web/abp_mips.html`](web/abp_mips.html), [`web/maxwell_demon.html`](web/maxwell_demon.html)) with zero install and schema-valid YAML export.
+- **`web/`** — Unified browser probe hub ([`web/hub.html`](web/hub.html)) linking all 13 zero-backend interactive probes ([`web/index.html`](web/index.html), [`web/gpe_vortex.html`](web/gpe_vortex.html), [`web/non_hermitian_skin.html`](web/non_hermitian_skin.html), [`web/chern_insulator.html`](web/chern_insulator.html), [`web/floquet_lindblad.html`](web/floquet_lindblad.html), [`web/ising.html`](web/ising.html), [`web/swendsen_wang.html`](web/swendsen_wang.html), [`web/wang_landau.html`](web/wang_landau.html), [`web/spin_glass_pt.html`](web/spin_glass_pt.html), [`web/tur_ring.html`](web/tur_ring.html), [`web/stochastic_resetting.html`](web/stochastic_resetting.html), [`web/abp_mips.html`](web/abp_mips.html), [`web/maxwell_demon.html`](web/maxwell_demon.html)) with zero install and schema-valid YAML export.
 - **`src/phasebench/agent/`** — Lightweight 7-tool MCP server (`mcp_server.py`), `SKILL.md`, and `program.md` closed-loop execution contracts.
 
 ## Contributing & Governance

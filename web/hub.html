@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PhaseBench — Interactive Physics Probe Hub (12 Zero-Backend Probes)</title>
+  <title>PhaseBench — Interactive Physics Probe Hub (13 Zero-Backend Probes)</title>
   <style>
     :root {
       --navy: #162D4C;
@@ -439,7 +439,7 @@
   <main>
     <section class="hero">
       <div>
-        <h2>Explore 12 Live Solvers Directly in the Browser</h2>
+        <h2>Explore 13 Live Solvers Directly in the Browser</h2>
         <p>
           Every probe runs locally in pure HTML5 Canvas and vanilla JavaScript with zero backend or build step.
           Tune physical parameters interactively, inspect real-time conservation and phase diagnostics, and export
@@ -448,8 +448,8 @@
       </div>
       <div class="metrics-grid" aria-label="PhaseBench v0.7.0 summary metrics">
         <div class="metric-card">
-          <span class="val">12 Probes</span>
-          <span class="lbl">4 Quantum · 4 StatPhys · 4 Thermo</span>
+          <span class="val">13 Probes</span>
+          <span class="lbl">5 Quantum · 4 StatPhys · 4 Thermo</span>
         </div>
         <div class="metric-card">
           <span class="val">30 Solvers</span>
@@ -468,8 +468,8 @@
 
     <section class="controls-bar" aria-label="Filter probes">
       <div class="filter-group" role="group" aria-label="Domain filter">
-        <button class="filter-btn active" type="button" data-domain="all">All (12)</button>
-        <button class="filter-btn" type="button" data-domain="quantum">Quantum (4)</button>
+        <button class="filter-btn active" type="button" data-domain="all">All (13)</button>
+        <button class="filter-btn" type="button" data-domain="quantum">Quantum (5)</button>
         <button class="filter-btn" type="button" data-domain="statphys">StatPhys (4)</button>
         <button class="filter-btn" type="button" data-domain="thermo">Thermo (4)</button>
       </div>
@@ -481,7 +481,7 @@
           placeholder="Filter by solver, recipe, or keyword (press /)..."
           aria-label="Filter probes"
         />
-        <span id="visibleCount" class="count-note">12 / 12 shown</span>
+        <span id="visibleCount" class="count-note">13 / 13 shown</span>
       </div>
     </section>
 
@@ -602,7 +602,38 @@
         </div>
       </article>
 
-      <!-- 5. StatPhys · 2D Ising Spin-Lattice -->
+      <!-- 5. Quantum · 1D Floquet–Lindblad NESS & Bessel CDT -->
+      <article class="probe-card" data-domain="quantum" data-search="quantum floquet lindblad 1d ness cptp superoperator spectrum bessel cdt coherent destruction of tunneling liouvillian gap purity v0.7">
+        <div class="card-top">
+          <div class="badge-row">
+            <span class="domain-tag quantum">Quantum</span>
+            <span class="ver-tag new">v0.7</span>
+          </div>
+          <svg class="glyph" viewBox="0 0 44 28" aria-hidden="true">
+            <circle cx="14" cy="14" r="10" fill="#EAF0F7" stroke="#162D4C" stroke-width="1.3" />
+            <circle cx="14" cy="14" r="6" fill="none" stroke="#0F766E" stroke-width="1.1" stroke-dasharray="2 1.5" />
+            <circle cx="24" cy="14" r="2.2" fill="#9E2A2B" />
+            <circle cx="18" cy="10" r="1.6" fill="#0F766E" />
+            <circle cx="10" cy="17" r="1.4" fill="#162D4C" />
+            <path d="M27 22 Q31 5 35 20 T42 13" fill="none" stroke="#162D4C" stroke-width="1.7" />
+          </svg>
+        </div>
+        <h3 class="probe-title">1D Floquet–Lindblad NESS</h3>
+        <p class="probe-desc">
+          Exact CPTP Strang-split superoperator spectrum in the unit disk, NESS density matrix <code>ρ_ss</code>, Bessel CDT current suppression <code>J₀(α)</code>, and stroboscopic relaxation.
+        </p>
+        <div class="meta-table">
+          <span class="meta-k">Solver</span><span class="meta-v">quantum.floquet_lindblad_1d</span>
+          <span class="meta-k">Recipe</span><span class="meta-v">floquet_lindblad_1d_ness</span>
+          <span class="meta-k">File</span><span class="meta-v">floquet_lindblad.html</span>
+        </div>
+        <div class="card-actions">
+          <a class="btn-launch" href="floquet_lindblad.html">Launch Probe →</a>
+          <button class="btn-copy" type="button" data-cli="phasebench run reproductions/quantum_floquet_lindblad_1d/experiment.yaml">Copy CLI</button>
+        </div>
+      </article>
+
+      <!-- 6. StatPhys · 2D Ising Spin-Lattice -->
       <article class="probe-card" data-domain="statphys" data-search="statphys ising 2d metropolis onsager critical temperature magnetization spin lattice v0.2">
         <div class="card-top">
           <div class="badge-row">
@@ -807,7 +838,6 @@
           <button class="btn-copy" type="button" data-cli="phasebench run reproductions/thermo_abp_mips_2d/experiment.yaml">Copy CLI</button>
         </div>
       </article>
-
       <!-- 12. Thermo · 1D Brownian Maxwell's Demon -->
       <article class="probe-card" data-domain="thermo" data-search="thermo maxwell demon sagawa ueda information engine feedback generalized jarzynski equality gje mutual information absolute irreversibility v0.7">
         <div class="card-top">
@@ -839,7 +869,7 @@
     </section>
 
     <div id="emptyState" class="empty-state" role="status">
-      No probes match your current filter. Clear the search box or switch back to All (12).
+      No probes match your current filter. Clear the search box or switch back to All (13).
     </div>
 
     <section class="workflow-strip" aria-label="Reproducible research workflow">

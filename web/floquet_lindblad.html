@@ -1,0 +1,1618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhaseBench — 1D Floquet–Lindblad NESS &amp; Bessel CDT Probe</title>
+  <style>
+    :root {
+      --navy: #162D4C;
+      --teal: #0F766E;
+      --teal-soft: #E6F4F2;
+      --burgundy: #9E2A2B;
+      --slate: #475569;
+      --bg: #FAFBFC;
+      --surface: #FFFFFF;
+      --border: #DCE2E8;
+      --text: #1A2433;
+      --muted: #5A6778;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.45; }
+    header {
+      border-bottom: 1px solid var(--border); background: var(--surface);
+      padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 18px; color: var(--navy); }
+    .brand span { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .nav-links { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .nav-pill {
+      font-size: 11px; font-family: var(--mono); padding: 4px 8px; border-radius: 4px;
+      border: 1px solid var(--border); text-decoration: none; color: var(--navy); background: var(--bg);
+    }
+    .nav-pill.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    main {
+      max-width: 1180px; margin: 20px auto; padding: 0 20px 32px;
+      display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      font-family: var(--sans); font-size: 12px; font-weight: 600; padding: 6px 11px;
+      border-radius: 4px; border: 1px solid var(--border); background: var(--surface); color: var(--navy); cursor: pointer;
+    }
+    .btn.primary { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .btn.teal { background: var(--teal); color: #FFF; border-color: var(--teal); }
+    .btn:hover { opacity: 0.9; }
+    .regime-badge {
+      font-family: var(--mono); font-size: 11px; font-weight: 600; padding: 3px 8px;
+      border-radius: 3px; background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal);
+    }
+    .regime-badge.crit { background: #FDF2F2; color: var(--burgundy); border-color: var(--burgundy); }
+    .stage-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+      padding: 8px 10px; margin-bottom: 10px;
+    }
+    .stage-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap;
+    }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+    canvas { width: 100%; display: block; border-radius: 3px; }
+    #nessSpecCanvas { height: 255px; background: #FFFFFF; border: 1px solid #E5EAF0; }
+    #cdtRelaxCanvas { height: 205px; background: #FFFFFF; border: 1px solid #E5EAF0; cursor: crosshair; }
+    .telemetry {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px;
+      font-family: var(--mono); font-size: 12px;
+    }
+    @media (max-width: 560px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 8px 6px; text-align: center; }
+    .metric .label { display: block; font-size: 10px; color: var(--muted); }
+    .metric .val { font-size: 14px; font-weight: 700; color: var(--navy); }
+    .metric .sub { display: block; font-size: 10px; color: var(--teal); margin-top: 2px; }
+    .control-group { margin-bottom: 14px; }
+    .control-group label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    .control-group input[type="range"] { width: 100%; accent-color: var(--navy); }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .preset-btn {
+      flex: 1; font-size: 11px; font-family: var(--mono); padding: 4px 6px;
+      border: 1px solid var(--border); border-radius: 3px; background: var(--bg); color: var(--navy); cursor: pointer;
+    }
+    .preset-btn.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .preset-btn.crit { border-color: var(--burgundy); color: var(--burgundy); }
+    .preset-btn.crit.active { background: var(--burgundy); color: #FFF; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    pre.yaml-preview {
+      margin: 10px 0 0; padding: 10px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 4px; font-family: var(--mono); font-size: 11px; max-height: 220px; overflow: auto; white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PhaseBench</h1>
+      <span>1D Floquet–Lindblad NESS &amp; Bessel CDT Probe · quantum.floquet_lindblad_1d</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-pill" href="hub.html">Hub</a>
+      <a class="nav-pill" href="index.html">Quantum · 2D Wavepacket</a>
+      <a class="nav-pill" href="gpe_vortex.html">Quantum · 2D GPE Vortex</a>
+      <a class="nav-pill" href="non_hermitian_skin.html">Quantum · 1D NH Skin</a>
+      <a class="nav-pill" href="chern_insulator.html">Quantum · 2D Chern Insulator</a>
+      <a class="nav-pill active" href="floquet_lindblad.html">Quantum · 1D Floquet–Lindblad</a>
+      <a class="nav-pill" href="ising.html">StatPhys · 2D Ising</a>
+      <a class="nav-pill" href="swendsen_wang.html">StatPhys · 2D Swendsen–Wang</a>
+      <a class="nav-pill" href="wang_landau.html">StatPhys · 2D Wang–Landau</a>
+      <a class="nav-pill" href="spin_glass_pt.html">StatPhys · 2D Spin Glass PT</a>
+      <a class="nav-pill" href="tur_ring.html">Thermo · 1D TUR Ring</a>
+      <a class="nav-pill" href="stochastic_resetting.html">Thermo · 1D Resetting</a>
+      <a class="nav-pill" href="abp_mips.html">Thermo · 2D ABP MIPS</a>
+      <a class="nav-pill" href="maxwell_demon.html">Thermo · 1D Maxwell Demon</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <div class="btn-row">
+          <button id="btnToggle" class="btn primary">Pause Relaxation</button>
+          <button id="btnRestart" class="btn">Restart from |0⟩⟨0|</button>
+          <span id="regimeBadge" class="regime-badge crit">Bessel CDT Suppression</span>
+        </div>
+        <span id="solveInfo" style="font-family:var(--mono);font-size:11px;color:var(--teal);">CPTP · N = 4 (d = 16)</span>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>Left: NESS Density Matrix ρ_ss (|ρ_jk| &amp; Phase) &nbsp;|&nbsp; Right: Floquet Superoperator Spectrum λ_k</span>
+          <span id="specSummary">max|λ| = 1.000000 · |λ₁| = 0.000</span>
+        </div>
+        <canvas id="nessSpecCanvas" width="760" height="255"></canvas>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>
+            <span class="legend-dot" style="background:#162D4C"></span>Exact ⟨I_b⟩_T(α)
+            &nbsp;
+            <span class="legend-dot" style="background:#0F766E"></span>HF J₀(α) Envelope
+            &nbsp;
+            <span class="legend-dot" style="background:#9E2A2B"></span>J₀ Zeros (CDT)
+          </span>
+          <span id="cdtSummary">Click/drag left plot to scrub F₀ &nbsp;|&nbsp; Right: Stroboscopic Decay</span>
+        </div>
+        <canvas id="cdtRelaxCanvas" width="760" height="205"></canvas>
+      </div>
+
+      <div class="telemetry">
+        <div class="metric">
+          <span class="label">NESS Current ⟨I_b⟩_T</span>
+          <span id="currVal" class="val">0.0000</span>
+          <span id="jeffVal" class="sub">J_eff = 0.000</span>
+        </div>
+        <div class="metric">
+          <span class="label">Liouvillian Gap Δ_ℒ</span>
+          <span id="gapVal" class="val">0.0000</span>
+          <span id="lam1Val" class="sub">|λ₁| = 0.0000</span>
+        </div>
+        <div class="metric">
+          <span class="label">NESS Purity Tr(ρ²)</span>
+          <span id="purityVal" class="val">0.0000</span>
+          <span id="traceVal" class="sub">Tr(ρ) = 1.0000</span>
+        </div>
+        <div class="metric">
+          <span class="label">Drive α = F₀/(ħω)</span>
+          <span id="alphaVal" class="val">2.4048</span>
+          <span id="besselVal" class="sub">J₀(α) = 0.0000</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="control-group">
+        <label><span>AC Drive Amplitude F₀</span><span id="f0Val" style="font-family:var(--mono);">19.24</span></label>
+        <input id="f0Slider" type="range" min="0.0" max="48.0" step="0.1" value="19.24" />
+        <div class="preset-row">
+          <button class="preset-btn f0-btn" data-alpha="0.0">Static 0</button>
+          <button class="preset-btn f0-btn crit active" data-alpha="2.4048255577">CDT α₁</button>
+          <button class="preset-btn f0-btn" data-alpha="1.25">Drive 1.25</button>
+          <button class="preset-btn f0-btn crit" data-alpha="5.5200781103">CDT α₂</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label><span>Drive Frequency ω</span><span id="omegaVal" style="font-family:var(--mono);">8.00</span></label>
+        <input id="omegaSlider" type="range" min="3.0" max="14.0" step="0.5" value="8.0" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Bulk Dephasing γ_φ</span><span id="gPhiVal" style="font-family:var(--mono);">0.20</span></label>
+        <input id="gPhiSlider" type="range" min="0.05" max="1.00" step="0.05" value="0.20" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Boundary Pump γ_L</span><span id="gLVal" style="font-family:var(--mono);">0.40</span></label>
+        <input id="gLSlider" type="range" min="0.05" max="1.20" step="0.05" value="0.40" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Chain Length N (Liouville dim N²)</span><span id="nVal" style="font-family:var(--mono);">4 (d=16)</span></label>
+        <div class="preset-row">
+          <button class="preset-btn n-btn" data-n="2">N = 2 (Dimer)</button>
+          <button class="preset-btn n-btn" data-n="3">N = 3</button>
+          <button class="preset-btn n-btn active" data-n="4">N = 4</button>
+        </div>
+      </div>
+
+      <div class="btn-row" style="margin-top:8px;">
+        <button id="btnCopyYaml" class="btn teal" style="flex:1;">Copy YAML</button>
+        <button id="btnDownloadYaml" class="btn primary" style="flex:1;">Download experiment.yaml</button>
+      </div>
+      <div class="hint">
+        Exports a schema-valid <code>quantum.floquet_lindblad_1d</code> spec runnable via <code>phasebench run</code> and rendered with <code>floquet_lindblad_1d_ness</code>.
+      </div>
+      <pre id="yamlPreview" class="yaml-preview"></pre>
+    </aside>
+  </main>
+
+  <script>
+    // =========================================================================
+    // PhaseBench Zero-Backend Exact CPTP Floquet-Lindblad Superoperator Engine
+    // Matches src/phasebench/domains/quantum/floquet_lindblad_1d.py
+    // =========================================================================
+
+    const ALPHA_CDT_1 = 2.4048255576957728;
+    const ALPHA_CDT_2 = 5.520078110286311;
+
+    const state = {
+      N: 4,
+      J: 1.0,
+      F0: 8.0 * ALPHA_CDT_1,
+      omega: 8.0,
+      gammaPhi: 0.20,
+      gammaL: 0.40,
+      gammaR: 0.0,
+      hbar: 1.0,
+      nStepsPerPeriod: 16,
+      nRelaxPeriods: 36,
+      running: true,
+      animPeriod: 0,
+      draggingCDT: false,
+    };
+
+    // Cached physics results
+    const cache = {
+      Pstatic: null,
+      dt: 0,
+      T: 0,
+      PF: null,
+      rhoSS: null, // complex N x N stored as flat re/im arrays length N*N
+      eigs: [],    // [{re, im, abs}]
+      current: 0,
+      gap: 0,
+      lam1Abs: 0,
+      purity: 0,
+      traceRe: 1,
+      relaxDist: [],
+      relaxCurr: [],
+      cdtSweep: [], // [{alpha, F0, current, hfCurrent}]
+      staticKey: '',
+    };
+
+    // --- Complex Matrix Utilities (flat Float64Array pairs: {re, im, n}) ---
+    function cMatZero(n) {
+      return { n, re: new Float64Array(n * n), im: new Float64Array(n * n) };
+    }
+
+    function cMatEye(n) {
+      const m = cMatZero(n);
+      for (let i = 0; i < n; i++) m.re[i * n + i] = 1.0;
+      return m;
+    }
+
+    function cMatClone(A) {
+      return { n: A.n, re: new Float64Array(A.re), im: new Float64Array(A.im) };
+    }
+
+    function cMatMul(A, B) {
+      const n = A.n;
+      const C = cMatZero(n);
+      const ar = A.re, ai = A.im, br = B.re, bi = B.im, cr = C.re, ci = C.im;
+      for (let i = 0; i < n; i++) {
+        const iOff = i * n;
+        for (let k = 0; k < n; k++) {
+          const aR = ar[iOff + k], aI = ai[iOff + k];
+          if (aR === 0 && aI === 0) continue;
+          const kOff = k * n;
+          for (let j = 0; j < n; j++) {
+            const bR = br[kOff + j], bI = bi[kOff + j];
+            cr[iOff + j] += aR * bR - aI * bI;
+            ci[iOff + j] += aR * bI + aI * bR;
+          }
+        }
+      }
+      return C;
+    }
+
+    function cMatVec(A, vr, vi) {
+      const n = A.n;
+      const outR = new Float64Array(n);
+      const outI = new Float64Array(n);
+      const ar = A.re, ai = A.im;
+      for (let i = 0; i < n; i++) {
+        const iOff = i * n;
+        let sr = 0, si = 0;
+        for (let j = 0; j < n; j++) {
+          const aR = ar[iOff + j], aI = ai[iOff + j];
+          const xR = vr[j], xI = vi[j];
+          sr += aR * xR - aI * xI;
+          si += aR * xI + aI * xR;
+        }
+        outR[i] = sr;
+        outI[i] = si;
+      }
+      return { re: outR, im: outI };
+    }
+
+    function cMatInfNorm(A) {
+      const n = A.n;
+      let maxRow = 0;
+      for (let i = 0; i < n; i++) {
+        let s = 0;
+        const off = i * n;
+        for (let j = 0; j < n; j++) {
+          s += Math.hypot(A.re[off + j], A.im[off + j]);
+        }
+        if (s > maxRow) maxRow = s;
+      }
+      return maxRow;
+    }
+
+    // Scaling and squaring Taylor series expm(A) (accurate to <1e-13 for ||A||_inf <= 0.5)
+    function cMatExpm(A) {
+      const n = A.n;
+      const norm = cMatInfNorm(A);
+      let s = 0;
+      if (norm > 0.25) {
+        s = Math.ceil(Math.log2(norm / 0.25));
+      }
+      const scale = Math.pow(2, -s);
+      const As = cMatZero(n);
+      for (let k = 0; k < n * n; k++) {
+        As.re[k] = A.re[k] * scale;
+        As.im[k] = A.im[k] * scale;
+      }
+      const res = cMatEye(n);
+      let term = cMatEye(n);
+      for (let m = 1; m <= 14; m++) {
+        term = cMatMul(term, As);
+        const invM = 1.0 / m;
+        let maxAbs = 0;
+        for (let k = 0; k < n * n; k++) {
+          term.re[k] *= invM;
+          term.im[k] *= invM;
+          res.re[k] += term.re[k];
+          res.im[k] += term.im[k];
+          const a = Math.abs(term.re[k]) + Math.abs(term.im[k]);
+          if (a > maxAbs) maxAbs = a;
+        }
+        if (maxAbs < 1e-15) break;
+      }
+      let out = res;
+      for (let i = 0; i < s; i++) {
+        out = cMatMul(out, out);
+      }
+      return out;
+    }
+
+    // Exact Bessel J0(x) via alternating power series (accurate to 1e-14 for |x| <= 12)
+    function besselJ0(x) {
+      const half = 0.5 * x;
+      const h2 = half * half;
+      let term = 1.0;
+      let sum = 1.0;
+      for (let k = 1; k <= 32; k++) {
+        term *= -h2 / (k * k);
+        sum += term;
+        if (Math.abs(term) < 1e-15) break;
+      }
+      return sum;
+    }
+
+    // High-frequency analytical dimer NESS current (exact for N = 2, omega >> J)
+    function exactDimerHFCurrent(J, F0, omega, gammaPhi, gammaL, gammaR, hbar) {
+      const alpha = F0 / (hbar * omega);
+      const jeff = J * besselJ0(alpha);
+      const gammaEff = gammaPhi + 0.5 * (gammaL + gammaR);
+      const g = (2.0 * jeff * jeff) / (hbar * hbar * gammaEff);
+      const denom = 2.0 * g + gammaL + gammaR;
+      const p0 = (g + gammaL) / denom;
+      const p1 = (g + gammaR) / denom;
+      return gammaL * p1 - gammaR * p0;
+    }
+
+    // Build static Liouvillian L0 (row-major vectorization: vec(rho)[i*N + j] = rho_{ij})
+    // Matches src/phasebench/domains/quantum/floquet_lindblad_1d.py:build_static_liouvillian
+    function buildStaticLiouvillian(N, J, gammaPhi, gammaL, gammaR, hbar) {
+      const d = N * N;
+      const L = cMatZero(d);
+      const idx = (i, j) => i * N + j;
+      const invH = 1.0 / hbar;
+
+      // Coherent hopping: -i/hbar [H_hop, rho]
+      // (H_hop rho)_{ij} = -J (rho_{i-1,j} + rho_{i+1,j})
+      // -(rho H_hop)_{ij} = +J (rho_{i,j-1} + rho_{i,j+1})
+      // Multiplying by -i/hbar: (-i)*(-J) = +i*J, (-i)*(+J) = -i*J
+      for (let i = 0; i < N; i++) {
+        for (let j = 0; j < N; j++) {
+          const row = idx(i, j);
+          if (i > 0) L.im[row * d + idx(i - 1, j)] += J * invH;
+          if (i + 1 < N) L.im[row * d + idx(i + 1, j)] += J * invH;
+          if (j > 0) L.im[row * d + idx(i, j - 1)] -= J * invH;
+          if (j + 1 < N) L.im[row * d + idx(i, j + 1)] -= J * invH;
+
+          // Bulk dephasing: sum_k gamma_phi D[|k><k|](rho) damps off-diagonals at rate gamma_phi
+          if (i !== j) {
+            L.re[row * d + row] -= gammaPhi;
+          }
+        }
+      }
+
+      // Helper: add jump operator sqrt(rate) |a><b|
+      function addJump(rate, a, b) {
+        if (rate <= 0) return;
+        // L rho L^\dagger: sends rho_{b,b} -> rho_{a,a}
+        L.re[idx(a, a) * d + idx(b, b)] += rate;
+        // -0.5 {L^\dagger L, rho} where L^\dagger L = |b><b|
+        for (let i = 0; i < N; i++) {
+          for (let j = 0; j < N; j++) {
+            const row = idx(i, j);
+            if (i === b) L.re[row * d + row] -= 0.5 * rate;
+            if (j === b) L.re[row * d + row] -= 0.5 * rate;
+          }
+        }
+      }
+
+      addJump(gammaL, 0, N - 1);
+      addJump(gammaR, N - 1, 0);
+      return L;
+    }
+
+    // Build one-period Floquet superoperator P_F via symmetric Strang splitting
+    function buildFloquetSuperoperator(Pstatic, N, F0, omega, hbar, nSteps) {
+      const d = N * N;
+      const T = (2.0 * Math.PI) / omega;
+      const dt = T / nSteps;
+      const deltaX = new Float64Array(d);
+      for (let i = 0; i < N; i++) {
+        for (let j = 0; j < N; j++) {
+          deltaX[i * N + j] = i - j;
+        }
+      }
+
+      let PF = cMatEye(d);
+      const halfCos = new Float64Array(d);
+      const halfSin = new Float64Array(d);
+      const stepMat = cMatZero(d);
+
+      for (let s = 0; s < nSteps; s++) {
+        const tMid = (s + 0.5) * dt;
+        const coeff = -0.5 * (F0 * Math.cos(omega * tMid) * dt) / hbar;
+        for (let k = 0; k < d; k++) {
+          const ang = coeff * deltaX[k];
+          halfCos[k] = Math.cos(ang);
+          halfSin[k] = Math.sin(ang);
+        }
+        // stepMat = D_half * Pstatic * D_half
+        const pr = Pstatic.re, pi = Pstatic.im;
+        const sr = stepMat.re, si = stepMat.im;
+        for (let r = 0; r < d; r++) {
+          const cr1 = halfCos[r], ci1 = halfSin[r];
+          const off = r * d;
+          for (let c = 0; c < d; c++) {
+            const pR = pr[off + c], pI = pi[off + c];
+            // D_half[r] * P[r,c]
+            const tR = cr1 * pR - ci1 * pI;
+            const tI = cr1 * pI + ci1 * pR;
+            // (...) * D_half[c]
+            const cr2 = halfCos[c], ci2 = halfSin[c];
+            sr[off + c] = tR * cr2 - tI * ci2;
+            si[off + c] = tR * ci2 + tI * cr2;
+          }
+        }
+        PF = cMatMul(stepMat, PF);
+      }
+      return PF;
+    }
+
+    // Solve (P_F - I) rho = 0 with Tr(rho) = 1 via complex Gaussian elimination
+    function solveNESSFixedPoint(PF, N) {
+      const d = N * N;
+      const A = cMatClone(PF);
+      for (let i = 0; i < d; i++) A.re[i * d + i] -= 1.0;
+
+      // Replace last row with Trace(rho) = 1 constraint
+      const lastOff = (d - 1) * d;
+      for (let j = 0; j < d; j++) {
+        A.re[lastOff + j] = 0.0;
+        A.im[lastOff + j] = 0.0;
+      }
+      for (let i = 0; i < N; i++) {
+        A.re[lastOff + i * N + i] = 1.0;
+      }
+
+      const br = new Float64Array(d);
+      const bi = new Float64Array(d);
+      br[d - 1] = 1.0;
+
+      const ar = A.re, ai = A.im;
+      for (let col = 0; col < d; col++) {
+        // Partial pivoting
+        let piv = col;
+        let maxAbs = Math.hypot(ar[col * d + col], ai[col * d + col]);
+        for (let r = col + 1; r < d; r++) {
+          const val = Math.hypot(ar[r * d + col], ai[r * d + col]);
+          if (val > maxAbs) {
+            maxAbs = val;
+            piv = r;
+          }
+        }
+        if (piv !== col) {
+          for (let j = col; j < d; j++) {
+            let tmp = ar[col * d + j]; ar[col * d + j] = ar[piv * d + j]; ar[piv * d + j] = tmp;
+            tmp = ai[col * d + j]; ai[col * d + j] = ai[piv * d + j]; ai[piv * d + j] = tmp;
+          }
+          let tmp = br[col]; br[col] = br[piv]; br[piv] = tmp;
+          tmp = bi[col]; bi[col] = bi[piv]; bi[piv] = tmp;
+        }
+        const pR = ar[col * d + col], pI = ai[col * d + col];
+        const pDen = pR * pR + pI * pI + 1e-30;
+        for (let r = col + 1; r < d; r++) {
+          const eR = ar[r * d + col], eI = ai[r * d + col];
+          if (eR === 0 && eI === 0) continue;
+          // factor = e / p
+          const fR = (eR * pR + eI * pI) / pDen;
+          const fI = (eI * pR - eR * pI) / pDen;
+          for (let j = col; j < d; j++) {
+            const cR = ar[col * d + j], cI = ai[col * d + j];
+            ar[r * d + j] -= fR * cR - fI * cI;
+            ai[r * d + j] -= fR * cI + fI * cR;
+          }
+          br[r] -= fR * br[col] - fI * bi[col];
+          bi[r] -= fR * bi[col] + fI * br[col];
+        }
+      }
+
+      // Back substitution
+      const xr = new Float64Array(d);
+      const xi = new Float64Array(d);
+      for (let i = d - 1; i >= 0; i--) {
+        let sR = br[i], sI = bi[i];
+        for (let j = i + 1; j < d; j++) {
+          const aR = ar[i * d + j], aI = ai[i * d + j];
+          sR -= aR * xr[j] - aI * xi[j];
+          sI -= aR * xi[j] + aI * xr[j];
+        }
+        const pR = ar[i * d + i], pI = ai[i * d + i];
+        const pDen = pR * pR + pI * pI + 1e-30;
+        xr[i] = (sR * pR + sI * pI) / pDen;
+        xi[i] = (sI * pR - sR * pI) / pDen;
+      }
+
+      // Enforce exact Hermiticity and unit trace
+      const rhoR = new Float64Array(d);
+      const rhoI = new Float64Array(d);
+      let tr = 0;
+      for (let i = 0; i < N; i++) {
+        for (let j = 0; j < N; j++) {
+          const ij = i * N + j, ji = j * N + i;
+          rhoR[ij] = 0.5 * (xr[ij] + xr[ji]);
+          rhoI[ij] = 0.5 * (xi[ij] - xi[ji]);
+        }
+        tr += rhoR[i * N + i];
+      }
+      if (Math.abs(tr) > 1e-12) {
+        for (let k = 0; k < d; k++) {
+          rhoR[k] /= tr;
+          rhoI[k] /= tr;
+        }
+      }
+      return { re: rhoR, im: rhoI };
+    }
+
+    // Period-averaged boundary current <I_b>_T
+    function computePeriodAveragedCurrent(Pstatic, rhoSS, N, F0, omega, hbar, gammaL, gammaR, nSteps) {
+      const d = N * N;
+      const T = (2.0 * Math.PI) / omega;
+      const dt = T / nSteps;
+      const deltaX = new Float64Array(d);
+      for (let i = 0; i < N; i++) {
+        for (let j = 0; j < N; j++) deltaX[i * N + j] = i - j;
+      }
+
+      let vr = new Float64Array(rhoSS.re);
+      let vi = new Float64Array(rhoSS.im);
+      let currSum = 0;
+
+      for (let s = 0; s < nSteps; s++) {
+        const tMid = (s + 0.5) * dt;
+        const coeff = -0.5 * (F0 * Math.cos(omega * tMid) * dt) / hbar;
+        // Apply D_half
+        for (let k = 0; k < d; k++) {
+          const ang = coeff * deltaX[k];
+          const c = Math.cos(ang), sn = Math.sin(ang);
+          const nr = c * vr[k] - sn * vi[k];
+          const ni = c * vi[k] + sn * vr[k];
+          vr[k] = nr; vi[k] = ni;
+        }
+        // Apply Pstatic
+        const mid = cMatVec(Pstatic, vr, vi);
+        vr = mid.re; vi = mid.im;
+        // Apply D_half
+        for (let k = 0; k < d; k++) {
+          const ang = coeff * deltaX[k];
+          const c = Math.cos(ang), sn = Math.sin(ang);
+          const nr = c * vr[k] - sn * vi[k];
+          const ni = c * vi[k] + sn * vr[k];
+          vr[k] = nr; vi[k] = ni;
+        }
+        const pN = vr[(N - 1) * N + (N - 1)];
+        const p0 = vr[0];
+        currSum += gammaL * pN - gammaR * p0;
+      }
+      return currSum / nSteps;
+    }
+
+    // Complex Hessenberg reduction + Wilkinson-shifted QR eigensolver (for d <= 16)
+    function computeComplexEigenvalues(M) {
+      const n = M.n;
+      const hr = new Float64Array(M.re);
+      const hi = new Float64Array(M.im);
+
+      // 1. Reduce to upper Hessenberg via Householder reflections
+      for (let k = 0; k < n - 2; k++) {
+        let norm2 = 0;
+        for (let i = k + 1; i < n; i++) {
+          const r = hr[i * n + k], im = hi[i * n + k];
+          norm2 += r * r + im * im;
+        }
+        const norm = Math.sqrt(norm2);
+        if (norm < 1e-15) continue;
+
+        const x0r = hr[(k + 1) * n + k], x0i = hi[(k + 1) * n + k];
+        const x0abs = Math.hypot(x0r, x0i);
+        // alpha = -exp(i arg(x0)) * norm
+        let alphaR, alphaI;
+        if (x0abs > 1e-15) {
+          alphaR = -(x0r / x0abs) * norm;
+          alphaI = -(x0i / x0abs) * norm;
+        } else {
+          alphaR = -norm;
+          alphaI = 0;
+        }
+
+        const vr = new Float64Array(n);
+        const vi = new Float64Array(n);
+        vr[k + 1] = x0r - alphaR;
+        vi[k + 1] = x0i - alphaI;
+        for (let i = k + 2; i < n; i++) {
+          vr[i] = hr[i * n + k];
+          vi[i] = hi[i * n + k];
+        }
+        let vNorm2 = 0;
+        for (let i = k + 1; i < n; i++) vNorm2 += vr[i] * vr[i] + vi[i] * vi[i];
+        if (vNorm2 < 1e-30) continue;
+        const beta = 2.0 / vNorm2;
+
+        // Left multiply: H = (I - beta v v^H) H
+        for (let j = k; j < n; j++) {
+          let dr = 0, di = 0;
+          for (let i = k + 1; i < n; i++) {
+            // conj(v[i]) * H[i,j]
+            dr += vr[i] * hr[i * n + j] + vi[i] * hi[i * n + j];
+            di += vr[i] * hi[i * n + j] - vi[i] * hr[i * n + j];
+          }
+          dr *= beta; di *= beta;
+          for (let i = k + 1; i < n; i++) {
+            hr[i * n + j] -= vr[i] * dr - vi[i] * di;
+            hi[i * n + j] -= vr[i] * di + vi[i] * dr;
+          }
+        }
+        // Right multiply: H = H (I - beta v v^H)
+        for (let i = 0; i < n; i++) {
+          let dr = 0, di = 0;
+          for (let j = k + 1; j < n; j++) {
+            // H[i,j] * v[j]
+            dr += hr[i * n + j] * vr[j] - hi[i * n + j] * vi[j];
+            di += hr[i * n + j] * vi[j] + hi[i * n + j] * vr[j];
+          }
+          dr *= beta; di *= beta;
+          for (let j = k + 1; j < n; j++) {
+            // d * conj(v[j])
+            hr[i * n + j] -= dr * vr[j] + di * vi[j];
+            hi[i * n + j] -= di * vr[j] - dr * vi[j];
+          }
+        }
+      }
+
+      // 2. Shifted QR iteration with Givens rotations on Hessenberg matrix
+      const eigs = [];
+      let m = n;
+      let iter = 0;
+      const maxIter = 400;
+      const cs = new Float64Array(n);
+      const snR = new Float64Array(n);
+      const snI = new Float64Array(n);
+
+      while (m > 1 && iter < maxIter) {
+        iter++;
+        // Check deflation at bottom subdiagonal
+        const sub = Math.hypot(hr[(m - 1) * n + (m - 2)], hi[(m - 1) * n + (m - 2)]);
+        const diagScale = Math.hypot(hr[(m - 2) * n + (m - 2)], hi[(m - 2) * n + (m - 2)])
+                        + Math.hypot(hr[(m - 1) * n + (m - 1)], hi[(m - 1) * n + (m - 1)]);
+        if (sub <= 1e-11 * (diagScale + 1e-12)) {
+          const er = hr[(m - 1) * n + (m - 1)];
+          const ei = hi[(m - 1) * n + (m - 1)];
+          eigs.push({ re: er, im: ei, abs: Math.hypot(er, ei) });
+          m--;
+          continue;
+        }
+
+        // Wilkinson shift from trailing 2x2 block
+        let muR, muI;
+        if (iter % 15 === 0) {
+          // Exceptional shift to break symmetry
+          muR = 0.75 * sub;
+          muI = 0.43 * sub;
+        } else {
+          const aR = hr[(m - 2) * n + (m - 2)], aI = hi[(m - 2) * n + (m - 2)];
+          const bR = hr[(m - 2) * n + (m - 1)], bI = hi[(m - 2) * n + (m - 1)];
+          const cR = hr[(m - 1) * n + (m - 2)], cI = hi[(m - 1) * n + (m - 2)];
+          const dR = hr[(m - 1) * n + (m - 1)], dI = hi[(m - 1) * n + (m - 1)];
+          const trR = aR + dR, trI = aI + dI;
+          const detR = (aR * dR - aI * dI) - (bR * cR - bI * cI);
+          const detI = (aR * dI + aI * dR) - (bR * cI + bI * cR);
+          const discR = 0.25 * (trR * trR - trI * trI) - detR;
+          const discI = 0.5 * trR * trI - detI;
+          const rDisc = Math.hypot(discR, discI);
+          const sqR = Math.sqrt(0.5 * (rDisc + discR));
+          const sqI = (discI >= 0 ? 1 : -1) * Math.sqrt(Math.max(0, 0.5 * (rDisc - discR)));
+          const l1R = 0.5 * trR + sqR, l1I = 0.5 * trI + sqI;
+          const l2R = 0.5 * trR - sqR, l2I = 0.5 * trI - sqI;
+          const dist1 = Math.hypot(l1R - dR, l1I - dI);
+          const dist2 = Math.hypot(l2R - dR, l2I - dI);
+          if (dist1 <= dist2) { muR = l1R; muI = l1I; } else { muR = l2R; muI = l2I; }
+        }
+
+        // Shift H - mu I
+        for (let i = 0; i < m; i++) {
+          hr[i * n + i] -= muR;
+          hi[i * n + i] -= muI;
+        }
+
+        // QR via unitary Givens rotations
+        for (let i = 0; i < m - 1; i++) {
+          const xR = hr[i * n + i], xI = hi[i * n + i];
+          const yR = hr[(i + 1) * n + i], yI = hi[(i + 1) * n + i];
+          const r = Math.hypot(xR, xI, yR, yI);
+          if (r < 1e-15) {
+            cs[i] = 1; snR[i] = 0; snI[i] = 0;
+            continue;
+          }
+          const xAbs = Math.hypot(xR, xI);
+          // Choose real c >= 0, complex s so that [c, s; -conj(s), c] [x; y] = [r*phase; 0]
+          const c = xAbs / r;
+          let sR, sI;
+          if (xAbs > 1e-15) {
+            // phase = x / |x|, s = phase * conj(y) / r
+            const phR = xR / xAbs, phI = xI / xAbs;
+            sR = (phR * yR + phI * yI) / r;
+            sI = (phI * yR - phR * yI) / r;
+          } else {
+            sR = yR / r;
+            sI = -yI / r;
+          }
+          cs[i] = c; snR[i] = sR; snI[i] = sI;
+
+          // Apply G_i on rows i, i+1 (columns i..m-1)
+          for (let j = i; j < m; j++) {
+            const uR = hr[i * n + j], uI = hi[i * n + j];
+            const wR = hr[(i + 1) * n + j], wI = hi[(i + 1) * n + j];
+            hr[i * n + j] = c * uR + (sR * wR - sI * wI);
+            hi[i * n + j] = c * uI + (sR * wI + sI * wR);
+            // -conj(s) * u + c * w
+            hr[(i + 1) * n + j] = -(sR * uR + sI * uI) + c * wR;
+            hi[(i + 1) * n + j] = -(sR * uI - sI * uR) + c * wI;
+          }
+        }
+
+        // Apply G_i^H from the right on columns i, i+1 (rows 0..min(i+1, m-1))
+        for (let i = 0; i < m - 1; i++) {
+          const c = cs[i], sR = snR[i], sI = snI[i];
+          const rowLim = Math.min(i + 2, m);
+          for (let rIdx = 0; rIdx < rowLim; rIdx++) {
+            const uR = hr[rIdx * n + i], uI = hi[rIdx * n + i];
+            const wR = hr[rIdx * n + (i + 1)], wI = hi[rIdx * n + (i + 1)];
+            // [u, w] * [c, -s; conj(s), c]
+            hr[rIdx * n + i] = uR * c + (wR * sR + wI * sI);
+            hi[rIdx * n + i] = uI * c + (wI * sR - wR * sI);
+            hr[rIdx * n + (i + 1)] = -(uR * sR - uI * sI) + wR * c;
+            hi[rIdx * n + (i + 1)] = -(uR * sI + uI * sR) + wI * c;
+          }
+        }
+
+        // Unshift H + mu I
+        for (let i = 0; i < m; i++) {
+          hr[i * n + i] += muR;
+          hi[i * n + i] += muI;
+        }
+      }
+
+      // Collect any remaining diagonal entries
+      for (let i = m - 1; i >= 0; i--) {
+        const er = hr[i * n + i], ei = hi[i * n + i];
+        eigs.push({ re: er, im: ei, abs: Math.hypot(er, ei) });
+      }
+      eigs.sort((a, b) => b.abs - a.abs);
+      return eigs;
+    }
+
+    // Recompute static propagator & Bessel CDT sweep when (N, omega, gammaPhi, gammaL) change
+    function ensureStaticAndSweep() {
+      const key = `${state.N}|${state.J}|${state.omega}|${state.gammaPhi}|${state.gammaL}|${state.gammaR}`;
+      if (cache.staticKey === key && cache.Pstatic) return;
+
+      const N = state.N;
+      const T = (2.0 * Math.PI) / state.omega;
+      const dt = T / state.nStepsPerPeriod;
+      const L0 = buildStaticLiouvillian(N, state.J, state.gammaPhi, state.gammaL, state.gammaR, state.hbar);
+      const Pstatic = cMatExpm(scaleMatrix(L0, dt));
+
+      cache.Pstatic = Pstatic;
+      cache.T = T;
+      cache.dt = dt;
+      cache.staticKey = key;
+
+      // Compute Bessel CDT sweep across alpha in [0, 6.2]
+      const nSweep = 34;
+      const alphaMax = 6.2;
+      const sweep = [];
+      const sweepSteps = Math.min(state.nStepsPerPeriod, 12);
+      const PstaticSweep = sweepSteps === state.nStepsPerPeriod
+        ? Pstatic
+        : cMatExpm(scaleMatrix(L0, T / sweepSteps));
+
+      for (let k = 0; k <= nSweep; k++) {
+        const alpha = (alphaMax * k) / nSweep;
+        const f0 = alpha * state.hbar * state.omega;
+        const PF = buildFloquetSuperoperator(PstaticSweep, N, f0, state.omega, state.hbar, sweepSteps);
+        const rho = solveNESSFixedPoint(PF, N);
+        const curr = computePeriodAveragedCurrent(
+          PstaticSweep, rho, N, f0, state.omega, state.hbar, state.gammaL, state.gammaR, sweepSteps
+        );
+        const hfCurr = exactDimerHFCurrent(
+          state.J, f0, state.omega, state.gammaPhi, state.gammaL, state.gammaR, state.hbar
+        );
+        sweep.push({ alpha, F0: f0, current: curr, hfCurrent: hfCurr });
+      }
+      cache.cdtSweep = sweep;
+    }
+
+    function scaleMatrix(A, factor) {
+      const out = cMatZero(A.n);
+      for (let k = 0; k < A.n * A.n; k++) {
+        out.re[k] = A.re[k] * factor;
+        out.im[k] = A.im[k] * factor;
+      }
+      return out;
+    }
+
+    // Recompute current working point (PF, NESS, spectrum, stroboscopic relaxation)
+    function recomputeWorkingPoint() {
+      ensureStaticAndSweep();
+      const N = state.N;
+      const d = N * N;
+      const PF = buildFloquetSuperoperator(
+        cache.Pstatic, N, state.F0, state.omega, state.hbar, state.nStepsPerPeriod
+      );
+      const rhoSS = solveNESSFixedPoint(PF, N);
+      const eigs = computeComplexEigenvalues(PF);
+      const current = computePeriodAveragedCurrent(
+        cache.Pstatic, rhoSS, N, state.F0, state.omega, state.hbar,
+        state.gammaL, state.gammaR, state.nStepsPerPeriod
+      );
+
+      // Purity Tr(rho^2) = sum_{ij} |rho_{ij}|^2
+      let purity = 0;
+      let tr = 0;
+      for (let i = 0; i < N; i++) {
+        tr += rhoSS.re[i * N + i];
+        for (let j = 0; j < N; j++) {
+          const k = i * N + j;
+          purity += rhoSS.re[k] * rhoSS.re[k] + rhoSS.im[k] * rhoSS.im[k];
+        }
+      }
+
+      const lam1Abs = eigs.length > 1 ? Math.min(0.9999999, Math.max(1e-12, eigs[1].abs)) : 0;
+      const gap = -Math.log(lam1Abs) / cache.T;
+
+      // Stroboscopic relaxation from |0><0|
+      const relaxDist = [];
+      const relaxCurr = [];
+      let vr = new Float64Array(d);
+      let vi = new Float64Array(d);
+      vr[0] = 1.0; // |0><0|
+      for (let m = 0; m <= state.nRelaxPeriods; m++) {
+        let f2 = 0;
+        for (let k = 0; k < d; k++) {
+          const dr = vr[k] - rhoSS.re[k];
+          const di = vi[k] - rhoSS.im[k];
+          f2 += dr * dr + di * di;
+        }
+        relaxDist.push(Math.max(1e-10, Math.sqrt(0.5 * f2)));
+        relaxCurr.push(state.gammaL * vr[(N - 1) * N + (N - 1)] - state.gammaR * vr[0]);
+        const next = cMatVec(PF, vr, vi);
+        vr = next.re;
+        vi = next.im;
+      }
+
+      cache.PF = PF;
+      cache.rhoSS = rhoSS;
+      cache.eigs = eigs;
+      cache.current = current;
+      cache.gap = gap;
+      cache.lam1Abs = lam1Abs;
+      cache.purity = purity;
+      cache.traceRe = tr;
+      cache.relaxDist = relaxDist;
+      cache.relaxCurr = relaxCurr;
+
+      updateTelemetryAndYAML();
+    }
+
+    // =========================================================================
+    // Canvas Rendering (Publication-grade PhaseBench Palette)
+    // =========================================================================
+
+    const nessSpecCanvas = document.getElementById('nessSpecCanvas');
+    const ctxTop = nessSpecCanvas.getContext('2d');
+    const cdtRelaxCanvas = document.getElementById('cdtRelaxCanvas');
+    const ctxBot = cdtRelaxCanvas.getContext('2d');
+
+    function phaseToColor(angle, ampNorm) {
+      // Smooth cyclic colorwheel (navy -> teal -> amber -> burgundy -> navy)
+      const deg = ((angle * 180) / Math.PI + 360) % 360;
+      const sat = Math.round(35 + 48 * ampNorm);
+      const light = Math.round(92 - 48 * ampNorm);
+      return `hsl(${Math.round(deg)}, ${sat}%, ${light}%)`;
+    }
+
+    function drawTopCanvas() {
+      const W = nessSpecCanvas.width;
+      const H = nessSpecCanvas.height;
+      ctxTop.clearRect(0, 0, W, H);
+      ctxTop.fillStyle = '#FFFFFF';
+      ctxTop.fillRect(0, 0, W, H);
+
+      const midX = 395;
+      ctxTop.strokeStyle = '#E5EAF0';
+      ctxTop.lineWidth = 1;
+      ctxTop.beginPath();
+      ctxTop.moveTo(midX, 10);
+      ctxTop.lineTo(midX, H - 10);
+      ctxTop.stroke();
+
+      // --- Left Panel: NESS Density Matrix rho_ss ---
+      const N = state.N;
+      const rho = cache.rhoSS;
+      if (rho) {
+        const gridSize = 166;
+        const gx0 = 44;
+        const gy0 = 26;
+        const cell = gridSize / N;
+
+        ctxTop.font = '600 11px ui-monospace, Menlo, monospace';
+        ctxTop.fillStyle = '#162D4C';
+        ctxTop.textAlign = 'left';
+        ctxTop.fillText(`NESS Density Matrix |ρ_ss|  (N = ${N})`, gx0, 16);
+
+        let maxMag = 1e-9;
+        for (let k = 0; k < N * N; k++) {
+          const m = Math.hypot(rho.re[k], rho.im[k]);
+          if (m > maxMag) maxMag = m;
+        }
+
+        for (let i = 0; i < N; i++) {
+          for (let j = 0; j < N; j++) {
+            const k = i * N + j;
+            const re = rho.re[k], im = rho.im[k];
+            const mag = Math.hypot(re, im);
+            const norm = Math.min(1, mag / maxMag);
+            const x = gx0 + j * cell;
+            const y = gy0 + i * cell;
+
+            if (i === j) {
+              // Diagonal populations in clean navy-teal scale
+              const l = Math.round(95 - 55 * norm);
+              ctxTop.fillStyle = `hsl(207, 56%, ${l}%)`;
+            } else {
+              const ang = Math.atan2(im, re);
+              ctxTop.fillStyle = mag > 1e-4 ? phaseToColor(ang, norm) : '#F8FAFC';
+            }
+            ctxTop.fillRect(x + 1, y + 1, cell - 2, cell - 2);
+            ctxTop.strokeStyle = '#DCE2E8';
+            ctxTop.lineWidth = 1;
+            ctxTop.strokeRect(x + 1, y + 1, cell - 2, cell - 2);
+
+            // Text / phase vector inside cell
+            if (i === j) {
+              ctxTop.fillStyle = norm > 0.52 ? '#FFFFFF' : '#162D4C';
+              ctxTop.font = '700 11px ui-monospace, Menlo, monospace';
+              ctxTop.textAlign = 'center';
+              ctxTop.fillText(re.toFixed(2), x + cell * 0.5, y + cell * 0.5 + 4);
+            } else if (mag > 0.008) {
+              // Draw small phase arrow
+              const ang = Math.atan2(im, re);
+              const cx = x + cell * 0.5;
+              const cy = y + cell * 0.5;
+              const rLen = Math.min(cell * 0.32, 6 + 10 * norm);
+              ctxTop.strokeStyle = norm > 0.55 ? '#FFFFFF' : '#1A2433';
+              ctxTop.lineWidth = 1.6;
+              ctxTop.beginPath();
+              ctxTop.moveTo(cx - rLen * 0.45 * Math.cos(ang), cy + rLen * 0.45 * Math.sin(ang));
+              ctxTop.lineTo(cx + rLen * 0.65 * Math.cos(ang), cy - rLen * 0.65 * Math.sin(ang));
+              ctxTop.stroke();
+            }
+          }
+          // Axis site labels
+          ctxTop.fillStyle = '#5A6778';
+          ctxTop.font = '10px ui-monospace, Menlo, monospace';
+          ctxTop.textAlign = 'right';
+          ctxTop.fillText(`|${i}⟩`, gx0 - 6, gy0 + i * cell + cell * 0.5 + 3);
+          ctxTop.textAlign = 'center';
+          ctxTop.fillText(`⟨${i}|`, gx0 + i * cell + cell * 0.5, gy0 + gridSize + 13);
+        }
+
+        // Right-side site population bar chart next to density matrix
+        const bx0 = gx0 + gridSize + 24;
+        const bw = 132;
+        ctxTop.fillStyle = '#162D4C';
+        ctxTop.font = '600 11px ui-monospace, Menlo, monospace';
+        ctxTop.textAlign = 'left';
+        ctxTop.fillText('Site Populations ρ_jj', bx0, gy0 + 10);
+
+        const barTop = gy0 + 22;
+        const barH = 22;
+        const gapH = 12;
+        for (let i = 0; i < N; i++) {
+          const p = Math.max(0, rho.re[i * N + i]);
+          const y = barTop + i * (barH + gapH);
+          ctxTop.fillStyle = '#F1F5F9';
+          ctxTop.fillRect(bx0 + 24, y, bw - 28, barH);
+          ctxTop.fillStyle = i === 0 ? '#0F766E' : (i === N - 1 ? '#9E2A2B' : '#162D4C');
+          ctxTop.fillRect(bx0 + 24, y, Math.min(1, p) * (bw - 28), barH);
+          ctxTop.fillStyle = '#475569';
+          ctxTop.font = '10px ui-monospace, Menlo, monospace';
+          ctxTop.textAlign = 'right';
+          ctxTop.fillText(`j=${i}`, bx0 + 20, y + 14);
+          ctxTop.fillStyle = '#1A2433';
+          ctxTop.textAlign = 'left';
+          ctxTop.fillText(p.toFixed(3), bx0 + 28, y + 14);
+        }
+
+        // Phase colorwheel legend at bottom-left
+        ctxTop.fillStyle = '#5A6778';
+        ctxTop.font = '10px ui-monospace, Menlo, monospace';
+        ctxTop.textAlign = 'left';
+        ctxTop.fillText('Diag: ρ_jj  |  Off-diag: arrow = arg(ρ_jk)', gx0, H - 12);
+      }
+
+      // --- Right Panel: Floquet Superoperator Spectrum in CPTP Unit Disk ---
+      const cx = midX + (W - midX) * 0.52;
+      const cy = H * 0.53;
+      const R = 92;
+
+      ctxTop.fillStyle = '#162D4C';
+      ctxTop.font = '600 11px ui-monospace, Menlo, monospace';
+      ctxTop.textAlign = 'left';
+      ctxTop.fillText('Floquet Superoperator Spectrum {λ_k}', midX + 18, 16);
+
+      // Unit disk fill & border
+      ctxTop.fillStyle = '#F8FAFC';
+      ctxTop.beginPath();
+      ctxTop.arc(cx, cy, R, 0, Math.PI * 2);
+      ctxTop.fill();
+      ctxTop.strokeStyle = '#94A3B8';
+      ctxTop.lineWidth = 1.4;
+      ctxTop.stroke();
+
+      // Gap circle |lambda_1|
+      if (cache.lam1Abs > 0) {
+        ctxTop.save();
+        ctxTop.setLineDash([4, 3]);
+        ctxTop.strokeStyle = '#0F766E';
+        ctxTop.lineWidth = 1.2;
+        ctxTop.beginPath();
+        ctxTop.arc(cx, cy, R * cache.lam1Abs, 0, Math.PI * 2);
+        ctxTop.stroke();
+        ctxTop.restore();
+      }
+
+      // Real & Imaginary axes
+      ctxTop.strokeStyle = '#CBD5E1';
+      ctxTop.lineWidth = 1;
+      ctxTop.beginPath();
+      ctxTop.moveTo(cx - R - 12, cy);
+      ctxTop.lineTo(cx + R + 12, cy);
+      ctxTop.moveTo(cx, cy - R - 10);
+      ctxTop.lineTo(cx, cy + R + 10);
+      ctxTop.stroke();
+
+      ctxTop.fillStyle = '#64748B';
+      ctxTop.font = '10px ui-monospace, Menlo, monospace';
+      ctxTop.textAlign = 'left';
+      ctxTop.fillText('Re(λ)', cx + R + 15, cy + 3);
+      ctxTop.textAlign = 'center';
+      ctxTop.fillText('Im(λ)', cx, cy - R - 13);
+
+      // Plot all eigenvalues
+      for (let i = cache.eigs.length - 1; i >= 0; i--) {
+        const e = cache.eigs[i];
+        const px = cx + e.re * R;
+        const py = cy - e.im * R;
+        ctxTop.beginPath();
+        if (i === 0) {
+          ctxTop.fillStyle = '#9E2A2B';
+          ctxTop.arc(px, py, 5.2, 0, Math.PI * 2);
+          ctxTop.fill();
+          ctxTop.strokeStyle = '#FFFFFF';
+          ctxTop.lineWidth = 1.2;
+          ctxTop.stroke();
+        } else if (i === 1) {
+          ctxTop.fillStyle = '#0F766E';
+          ctxTop.arc(px, py, 4.5, 0, Math.PI * 2);
+          ctxTop.fill();
+        } else {
+          ctxTop.fillStyle = 'rgba(22, 45, 76, 0.78)';
+          ctxTop.arc(px, py, 3.3, 0, Math.PI * 2);
+          ctxTop.fill();
+        }
+      }
+
+      // Legend tags inside right panel
+      ctxTop.font = '10px ui-monospace, Menlo, monospace';
+      ctxTop.textAlign = 'left';
+      ctxTop.fillStyle = '#9E2A2B';
+      ctxTop.fillText('● λ₀ = 1 (NESS)', midX + 18, H - 12);
+      ctxTop.fillStyle = '#0F766E';
+      ctxTop.fillText('● |λ₁| (Gap ring)', midX + 128, H - 12);
+      ctxTop.fillStyle = '#475569';
+      ctxTop.fillText('|λ| ≤ 1 CPTP', midX + 245, H - 12);
+    }
+
+    // Geometry for interactive left panel of bottom canvas (CDT curve)
+    const cdtPlot = { x0: 50, y0: 22, w: 320, h: 152, alphaMax: 6.2 };
+
+    function drawBottomCanvas() {
+      const W = cdtRelaxCanvas.width;
+      const H = cdtRelaxCanvas.height;
+      ctxBot.clearRect(0, 0, W, H);
+      ctxBot.fillStyle = '#FFFFFF';
+      ctxBot.fillRect(0, 0, W, H);
+
+      const midX = 395;
+      ctxBot.strokeStyle = '#E5EAF0';
+      ctxBot.lineWidth = 1;
+      ctxBot.beginPath();
+      ctxBot.moveTo(midX, 10);
+      ctxBot.lineTo(midX, H - 10);
+      ctxBot.stroke();
+
+      // --- Left Panel: Bessel CDT Current Suppression I_NESS(alpha) ---
+      const { x0, y0, w, h, alphaMax } = cdtPlot;
+      ctxBot.fillStyle = '#162D4C';
+      ctxBot.font = '600 11px ui-monospace, Menlo, monospace';
+      ctxBot.textAlign = 'left';
+      ctxBot.fillText('Bessel CDT Current Suppression ⟨I_b⟩_T(α)', x0, 14);
+
+      const sweep = cache.cdtSweep;
+      let maxI = 1e-4;
+      for (const pt of sweep) {
+        if (pt.current > maxI) maxI = pt.current;
+      }
+      maxI *= 1.12;
+
+      const xMap = (a) => x0 + (a / alphaMax) * w;
+      const yMap = (val) => y0 + h - (Math.max(0, val) / maxI) * h;
+
+      // Grid lines
+      ctxBot.strokeStyle = '#F1F5F9';
+      ctxBot.lineWidth = 1;
+      for (let g = 0; g <= 4; g++) {
+        const yg = y0 + (g * h) / 4;
+        ctxBot.beginPath();
+        ctxBot.moveTo(x0, yg);
+        ctxBot.lineTo(x0 + w, yg);
+        ctxBot.stroke();
+      }
+
+      // Bessel J0 zeros vertical markers
+      for (const [z, lbl] of [[ALPHA_CDT_1, 'α₁=2.40'], [ALPHA_CDT_2, 'α₂=5.52']]) {
+        const xz = xMap(z);
+        ctxBot.save();
+        ctxBot.setLineDash([4, 3]);
+        ctxBot.strokeStyle = '#9E2A2B';
+        ctxBot.lineWidth = 1.2;
+        ctxBot.beginPath();
+        ctxBot.moveTo(xz, y0);
+        ctxBot.lineTo(xz, y0 + h);
+        ctxBot.stroke();
+        ctxBot.restore();
+        ctxBot.fillStyle = '#9E2A2B';
+        ctxBot.font = '9px ui-monospace, Menlo, monospace';
+        ctxBot.textAlign = 'center';
+        ctxBot.fillText(lbl, xz, y0 + 10);
+      }
+
+      // High-frequency J0(alpha) scaled envelope
+      if (sweep.length > 1) {
+        const i0 = sweep[0].current;
+        const hf0 = Math.max(1e-9, sweep[0].hfCurrent);
+        const scaleHF = i0 / hf0;
+        ctxBot.save();
+        ctxBot.setLineDash([5, 3]);
+        ctxBot.strokeStyle = '#0F766E';
+        ctxBot.lineWidth = 1.5;
+        ctxBot.beginPath();
+        sweep.forEach((pt, idx) => {
+          const px = xMap(pt.alpha);
+          const py = yMap(pt.hfCurrent * scaleHF);
+          if (idx === 0) ctxBot.moveTo(px, py); else ctxBot.lineTo(px, py);
+        });
+        ctxBot.stroke();
+        ctxBot.restore();
+
+        // Exact CPTP Floquet-Lindblad curve
+        ctxBot.strokeStyle = '#162D4C';
+        ctxBot.lineWidth = 2.2;
+        ctxBot.beginPath();
+        sweep.forEach((pt, idx) => {
+          const px = xMap(pt.alpha);
+          const py = yMap(pt.current);
+          if (idx === 0) ctxBot.moveTo(px, py); else ctxBot.lineTo(px, py);
+        });
+        ctxBot.stroke();
+      }
+
+      // Active working point cursor
+      const curAlpha = state.F0 / (state.hbar * state.omega);
+      if (curAlpha <= alphaMax) {
+        const cxPt = xMap(curAlpha);
+        const cyPt = yMap(cache.current);
+        ctxBot.strokeStyle = 'rgba(158, 42, 43, 0.35)';
+        ctxBot.lineWidth = 1;
+        ctxBot.beginPath();
+        ctxBot.moveTo(cxPt, y0);
+        ctxBot.lineTo(cxPt, y0 + h);
+        ctxBot.stroke();
+
+        ctxBot.fillStyle = '#9E2A2B';
+        ctxBot.beginPath();
+        ctxBot.arc(cxPt, cyPt, 4.8, 0, Math.PI * 2);
+        ctxBot.fill();
+        ctxBot.strokeStyle = '#FFFFFF';
+        ctxBot.lineWidth = 1.4;
+        ctxBot.stroke();
+      }
+
+      // Axes & labels
+      ctxBot.strokeStyle = '#475569';
+      ctxBot.lineWidth = 1.1;
+      ctxBot.beginPath();
+      ctxBot.moveTo(x0, y0);
+      ctxBot.lineTo(x0, y0 + h);
+      ctxBot.lineTo(x0 + w, y0 + h);
+      ctxBot.stroke();
+
+      ctxBot.fillStyle = '#5A6778';
+      ctxBot.font = '10px ui-monospace, Menlo, monospace';
+      ctxBot.textAlign = 'center';
+      ctxBot.fillText('Drive Ratio α = F₀ / (ħω)', x0 + w * 0.5, H - 6);
+      ctxBot.textAlign = 'right';
+      ctxBot.fillText(maxI.toFixed(2), x0 - 4, y0 + 8);
+      ctxBot.fillText('0.00', x0 - 4, y0 + h + 3);
+
+      // --- Right Panel: Stroboscopic Relaxation log10 ||rho(mT) - rho_ss|| ---
+      const rx0 = midX + 54;
+      const ry0 = 22;
+      const rw = W - rx0 - 18;
+      const rh = 152;
+      const M = state.nRelaxPeriods;
+
+      ctxBot.fillStyle = '#162D4C';
+      ctxBot.font = '600 11px ui-monospace, Menlo, monospace';
+      ctxBot.textAlign = 'left';
+      ctxBot.fillText('Stroboscopic Relaxation log₁₀ D(ρ(mT), ρ_ss)', rx0, 14);
+
+      const minLog = -6.0;
+      const maxLog = 0.2;
+      const rxMap = (m) => rx0 + (m / M) * rw;
+      const ryMap = (lg) => {
+        const clamped = Math.max(minLog, Math.min(maxLog, lg));
+        return ry0 + ((maxLog - clamped) / (maxLog - minLog)) * rh;
+      };
+
+      // Grid
+      ctxBot.strokeStyle = '#F1F5F9';
+      ctxBot.lineWidth = 1;
+      for (const lv of [0, -2, -4, -6]) {
+        const yv = ryMap(lv);
+        ctxBot.beginPath();
+        ctxBot.moveTo(rx0, yv);
+        ctxBot.lineTo(rx0 + rw, yv);
+        ctxBot.stroke();
+        ctxBot.fillStyle = '#5A6778';
+        ctxBot.font = '9px ui-monospace, Menlo, monospace';
+        ctxBot.textAlign = 'right';
+        ctxBot.fillText(`10^${lv}`, rx0 - 5, yv + 3);
+      }
+
+      // Asymptotic spectral-gap decay line: D0 * exp(-Delta_L * m * T)
+      if (cache.relaxDist.length > 1) {
+        const lg0 = Math.log10(Math.max(1e-10, cache.relaxDist[0]));
+        const slope = (-cache.gap * cache.T) / Math.LN10;
+        ctxBot.save();
+        ctxBot.setLineDash([5, 3]);
+        ctxBot.strokeStyle = '#0F766E';
+        ctxBot.lineWidth = 1.4;
+        ctxBot.beginPath();
+        for (let m = 0; m <= M; m++) {
+          const px = rxMap(m);
+          const py = ryMap(lg0 + slope * m);
+          if (m === 0) ctxBot.moveTo(px, py); else ctxBot.lineTo(px, py);
+        }
+        ctxBot.stroke();
+        ctxBot.restore();
+
+        // Exact relaxation trajectory
+        ctxBot.strokeStyle = '#162D4C';
+        ctxBot.lineWidth = 2.0;
+        ctxBot.beginPath();
+        cache.relaxDist.forEach((dVal, m) => {
+          const px = rxMap(m);
+          const py = ryMap(Math.log10(dVal));
+          if (m === 0) ctxBot.moveTo(px, py); else ctxBot.lineTo(px, py);
+        });
+        ctxBot.stroke();
+
+        // Animated period marker
+        const mCur = Math.min(M, Math.floor(state.animPeriod));
+        const pxCur = rxMap(mCur);
+        const pyCur = ryMap(Math.log10(cache.relaxDist[mCur]));
+        ctxBot.fillStyle = '#9E2A2B';
+        ctxBot.beginPath();
+        ctxBot.arc(pxCur, pyCur, 4.4, 0, Math.PI * 2);
+        ctxBot.fill();
+        ctxBot.strokeStyle = '#FFFFFF';
+        ctxBot.lineWidth = 1.2;
+        ctxBot.stroke();
+      }
+
+      // Axes
+      ctxBot.strokeStyle = '#475569';
+      ctxBot.lineWidth = 1.1;
+      ctxBot.beginPath();
+      ctxBot.moveTo(rx0, ry0);
+      ctxBot.lineTo(rx0, ry0 + rh);
+      ctxBot.lineTo(rx0 + rw, ry0 + rh);
+      ctxBot.stroke();
+
+      ctxBot.fillStyle = '#5A6778';
+      ctxBot.font = '10px ui-monospace, Menlo, monospace';
+      ctxBot.textAlign = 'center';
+      ctxBot.fillText(`Stroboscopic Period m  (0 → ${M}T)`, rx0 + rw * 0.5, H - 6);
+    }
+
+    // =========================================================================
+    // Telemetry, Controls & Schema-Valid experiment.yaml Export
+    // =========================================================================
+
+    function buildFloquetLindbladExperimentYAML() {
+      const f0Str = state.F0.toFixed(4);
+      const omegaStr = state.omega.toFixed(2);
+      const gPhiStr = state.gammaPhi.toFixed(2);
+      const gLStr = state.gammaL.toFixed(2);
+      const previewN = String(state.N);
+      const paperN = String(Math.max(6, state.N + 2));
+      return [
+        'schema_version: "1.0"',
+        'experiment_id: quantum_floquet_lindblad_1d',
+        'domain: quantum',
+        'solver: quantum.floquet_lindblad_1d',
+        'seed: 42',
+        '',
+        'physics:',
+        '  J: 1.0',
+        `  F0: ${f0Str}`,
+        `  omega: ${omegaStr}`,
+        `  gamma_phi: ${gPhiStr}`,
+        `  gamma_L: ${gLStr}`,
+        '  gamma_R: 0.0',
+        '  hbar: 1.0',
+        '',
+        'compute_profiles:',
+        '  web_preview:',
+        `    N: ${previewN}`,
+        '    n_steps_per_period: 24',
+        '    n_periods: 30',
+        '  paper_grade:',
+        `    N: ${paperN}`,
+        '    n_steps_per_period: 48',
+        '    n_periods: 60',
+        '',
+        'audit_thresholds:',
+        '  max_trace_error: 1.0e-10',
+        '  max_hermiticity_error: 1.0e-10',
+        '  max_positivity_violation: 1.0e-10',
+        '  max_fixed_point_residual: 1.0e-10',
+        '  max_spectral_radius_excess: 1.0e-9',
+        '',
+        'observables:',
+        '  - name: quantum.floquet_ness_current',
+        '  - name: quantum.floquet_liouvillian_gap',
+        '  - name: quantum.floquet_ness_purity',
+        '',
+        'sweep:',
+        '  physics.F0: [0.0, 6.0, 12.0, 19.23860446156618, 25.0, 32.0, 44.16062488229048]',
+        '',
+        'figures:',
+        '  - recipe: floquet_lindblad_1d_ness',
+        '    style: nature_double',
+        '    export_tex_macros: true',
+      ].join('\n') + '\n';
+    }
+
+    function updateTelemetryAndYAML() {
+      const alpha = state.F0 / (state.hbar * state.omega);
+      const j0 = besselJ0(alpha);
+      const jeff = state.J * j0;
+
+      document.getElementById('currVal').textContent = cache.current.toFixed(4);
+      document.getElementById('jeffVal').textContent = `J_eff = ${jeff.toFixed(3)}`;
+      document.getElementById('gapVal').textContent = cache.gap.toFixed(4);
+      document.getElementById('lam1Val').textContent = `|λ₁| = ${cache.lam1Abs.toFixed(4)}`;
+      document.getElementById('purityVal').textContent = cache.purity.toFixed(4);
+      document.getElementById('traceVal').textContent = `Tr(ρ) = ${cache.traceRe.toFixed(4)}`;
+      document.getElementById('alphaVal').textContent = alpha.toFixed(4);
+      document.getElementById('besselVal').textContent = `J₀(α) = ${j0.toFixed(4)}`;
+
+      const maxAbs = cache.eigs.length ? cache.eigs[0].abs : 1.0;
+      document.getElementById('specSummary').textContent =
+        `max|λ| = ${maxAbs.toFixed(6)} · |λ₁| = ${cache.lam1Abs.toFixed(4)}`;
+      document.getElementById('solveInfo').textContent =
+        `CPTP · N = ${state.N} (d = ${state.N * state.N})`;
+
+      const badge = document.getElementById('regimeBadge');
+      if (Math.abs(j0) < 0.12) {
+        badge.textContent = 'Bessel CDT Suppression (|J₀| ≈ 0)';
+        badge.className = 'regime-badge crit';
+      } else if (state.F0 < 0.15) {
+        badge.textContent = 'Static Driven Chain (F₀ = 0)';
+        badge.className = 'regime-badge';
+      } else {
+        badge.textContent = 'AC-Renormalized Transport';
+        badge.className = 'regime-badge';
+      }
+
+      document.getElementById('f0Val').textContent = state.F0.toFixed(2);
+      document.getElementById('omegaVal').textContent = state.omega.toFixed(2);
+      document.getElementById('gPhiVal').textContent = state.gammaPhi.toFixed(2);
+      document.getElementById('gLVal').textContent = state.gammaL.toFixed(2);
+      document.getElementById('nVal').textContent = `${state.N} (d=${state.N * state.N})`;
+      document.getElementById('yamlPreview').textContent = buildFloquetLindbladExperimentYAML();
+    }
+
+    // --- UI Wiring ---
+    const f0Slider = document.getElementById('f0Slider');
+    const omegaSlider = document.getElementById('omegaSlider');
+    const gPhiSlider = document.getElementById('gPhiSlider');
+    const gLSlider = document.getElementById('gLSlider');
+
+    f0Slider.addEventListener('input', () => {
+      state.F0 = parseFloat(f0Slider.value);
+      document.querySelectorAll('.f0-btn').forEach((b) => b.classList.remove('active'));
+      recomputeWorkingPoint();
+      drawTopCanvas();
+      drawBottomCanvas();
+    });
+
+    omegaSlider.addEventListener('input', () => {
+      state.omega = parseFloat(omegaSlider.value);
+      recomputeWorkingPoint();
+      drawTopCanvas();
+      drawBottomCanvas();
+    });
+
+    gPhiSlider.addEventListener('input', () => {
+      state.gammaPhi = parseFloat(gPhiSlider.value);
+      recomputeWorkingPoint();
+      drawTopCanvas();
+      drawBottomCanvas();
+    });
+
+    gLSlider.addEventListener('input', () => {
+      state.gammaL = parseFloat(gLSlider.value);
+      recomputeWorkingPoint();
+      drawTopCanvas();
+      drawBottomCanvas();
+    });
+
+    document.querySelectorAll('.f0-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const targetAlpha = parseFloat(btn.dataset.alpha);
+        state.F0 = Math.min(48.0, targetAlpha * state.hbar * state.omega);
+        f0Slider.value = state.F0.toFixed(2);
+        document.querySelectorAll('.f0-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        recomputeWorkingPoint();
+        drawTopCanvas();
+        drawBottomCanvas();
+      });
+    });
+
+    document.querySelectorAll('.n-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.N = parseInt(btn.dataset.n, 10);
+        document.querySelectorAll('.n-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        recomputeWorkingPoint();
+        drawTopCanvas();
+        drawBottomCanvas();
+      });
+    });
+
+    document.getElementById('btnToggle').addEventListener('click', (e) => {
+      state.running = !state.running;
+      e.target.textContent = state.running ? 'Pause Relaxation' : 'Resume Relaxation';
+    });
+
+    document.getElementById('btnRestart').addEventListener('click', () => {
+      state.animPeriod = 0;
+      drawBottomCanvas();
+    });
+
+    // Click/drag on left CDT plot to scrub F0 directly
+    function scrubCDTFromPointer(ev) {
+      const rect = cdtRelaxCanvas.getBoundingClientRect();
+      const x = ((ev.clientX - rect.left) / rect.width) * cdtRelaxCanvas.width;
+      if (x < cdtPlot.x0 - 8 || x > cdtPlot.x0 + cdtPlot.w + 8) return;
+      const frac = Math.max(0, Math.min(1, (x - cdtPlot.x0) / cdtPlot.w));
+      const alpha = frac * cdtPlot.alphaMax;
+      state.F0 = Math.min(48.0, alpha * state.hbar * state.omega);
+      f0Slider.value = state.F0.toFixed(2);
+      document.querySelectorAll('.f0-btn').forEach((b) => b.classList.remove('active'));
+      recomputeWorkingPoint();
+      drawTopCanvas();
+      drawBottomCanvas();
+    }
+
+    cdtRelaxCanvas.addEventListener('pointerdown', (ev) => {
+      state.draggingCDT = true;
+      scrubCDTFromPointer(ev);
+    });
+    window.addEventListener('pointermove', (ev) => {
+      if (state.draggingCDT) scrubCDTFromPointer(ev);
+    });
+    window.addEventListener('pointerup', () => {
+      state.draggingCDT = false;
+    });
+
+    // Copy & Download YAML
+    document.getElementById('btnCopyYaml').addEventListener('click', (e) => {
+      const text = buildFloquetLindbladExperimentYAML();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          e.target.textContent = 'Copied!';
+          setTimeout(() => { e.target.textContent = 'Copy YAML'; }, 1400);
+        });
+      }
+    });
+
+    document.getElementById('btnDownloadYaml').addEventListener('click', () => {
+      const blob = new Blob([buildFloquetLindbladExperimentYAML()], { type: 'text/yaml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'quantum_floquet_lindblad_1d_experiment.yaml';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    // Animation loop for stroboscopic relaxation marker
+    let lastTs = performance.now();
+    function tick(ts) {
+      const dtSec = Math.min(0.1, (ts - lastTs) / 1000);
+      lastTs = ts;
+      if (state.running) {
+        state.animPeriod = (state.animPeriod + dtSec * 6.0) % (state.nRelaxPeriods + 1);
+        drawBottomCanvas();
+      }
+      requestAnimationFrame(tick);
+    }
+
+    // Initial solve & render
+    recomputeWorkingPoint();
+    drawTopCanvas();
+    drawBottomCanvas();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

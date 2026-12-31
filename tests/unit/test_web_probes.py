@@ -45,6 +45,7 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         "gpe_vortex.html",
         "non_hermitian_skin.html",
         "chern_insulator.html",
+        "floquet_lindblad.html",
         "ising.html",
         "swendsen_wang.html",
         "wang_landau.html",
@@ -73,6 +74,7 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
     reset_html = (WEB_DIR / "stochastic_resetting.html").read_text(encoding="utf-8")
     abp_html = (WEB_DIR / "abp_mips.html").read_text(encoding="utf-8")
     demon_html = (WEB_DIR / "maxwell_demon.html").read_text(encoding="utf-8")
+    floquet_html = (WEB_DIR / "floquet_lindblad.html").read_text(encoding="utf-8")
 
     for html in (
         gpe_html,
@@ -86,6 +88,7 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         reset_html,
         abp_html,
         demon_html,
+        floquet_html,
     ):
         assert 'href="index.html"' in html
         assert 'href="gpe_vortex.html"' in html
@@ -100,6 +103,10 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         assert 'href="abp_mips.html"' in html
     assert 'href="hub.html"' in demon_html
     assert 'href="maxwell_demon.html"' in demon_html
+    assert 'href="hub.html"' in floquet_html
+    assert 'href="floquet_lindblad.html"' in floquet_html
+    assert not re.search(r'<script[^>]+src="https?://', floquet_html)
+    assert not re.search(r'<link[^>]+href="https?://', floquet_html)
 
     assert "quantum.gpe_2d_vortex" in gpe_html
     assert "gpe_2d_vortex_dynamics" in gpe_html
@@ -121,6 +128,8 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
     assert "abp_mips_2d_phase" in abp_html
     assert "thermo.maxwell_demon_1d" in demon_html
     assert "maxwell_demon_1d_info_engine" in demon_html
+    assert "quantum.floquet_lindblad_1d" in floquet_html
+    assert "floquet_lindblad_1d_ness" in floquet_html
 
 
 def test_swendsen_wang_probe_exported_yaml_is_schema_valid_and_runnable(
@@ -544,7 +553,41 @@ def test_maxwell_demon_probe_exported_yaml_is_schema_valid_and_runnable(
     assert "thermo.demon_info_efficiency" in artifact.observables
 
 
-def test_probe_hub_covers_all_twelve_probes_and_metadata() -> None:
+def test_floquet_lindblad_probe_exported_yaml_is_schema_valid_and_runnable(
+    tmp_path: Path,
+) -> None:
+    floquet_html = (WEB_DIR / "floquet_lindblad.html").read_text(encoding="utf-8")
+    yaml_text = _extract_js_yaml_template(
+        floquet_html,
+        "buildFloquetLindbladExperimentYAML",
+        {
+            "f0Str": "19.2386",
+            "omegaStr": "8.00",
+            "gPhiStr": "0.20",
+            "gLStr": "0.40",
+            "previewN": "4",
+            "paperN": "6",
+        },
+    )
+    spec_path = tmp_path / "quantum_floquet_lindblad_1d_experiment.yaml"
+    spec_path.write_text(yaml_text, encoding="utf-8")
+
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec = runner._load_and_validate(spec_path)
+    assert spec["solver"] == "quantum.floquet_lindblad_1d"
+    assert spec["domain"] == "quantum"
+    assert spec["figures"][0]["recipe"] == "floquet_lindblad_1d_ness"
+    recipe = get_recipe(spec["figures"][0]["recipe"])
+    assert recipe.name == "floquet_lindblad_1d_ness"
+
+    artifact = runner.run_single(spec_path, profile="web_preview")
+    assert artifact.audit.passed
+    assert "quantum.floquet_ness_current" in artifact.observables
+    assert "quantum.floquet_liouvillian_gap" in artifact.observables
+    assert "quantum.floquet_ness_purity" in artifact.observables
+
+
+def test_probe_hub_covers_all_thirteen_probes_and_metadata() -> None:
     registered_solvers = set(DefaultExperimentRunner()._solvers.keys())
 
     hub_path = WEB_DIR / "hub.html"
@@ -562,6 +605,7 @@ def test_probe_hub_covers_all_twelve_probes_and_metadata() -> None:
         ("gpe_vortex.html", "quantum.gpe_2d_vortex", "gpe_2d_vortex_dynamics"),
         ("non_hermitian_skin.html", "quantum.non_hermitian_skin_1d", "non_hermitian_skin_1d_spectrum"),
         ("chern_insulator.html", "quantum.chern_insulator_2d", "chern_insulator_2d_topology"),
+        ("floquet_lindblad.html", "quantum.floquet_lindblad_1d", "floquet_lindblad_1d_ness"),
         ("ising.html", "statphys.ising_2d_mc", "ising_2d_order_parameter"),
         ("swendsen_wang.html", "statphys.swendsen_wang_2d", "swendsen_wang_2d_cluster_dynamics"),
         ("wang_landau.html", "statphys.wang_landau_ising_2d", "wang_landau_2d_dos"),
@@ -582,6 +626,6 @@ def test_probe_hub_covers_all_twelve_probes_and_metadata() -> None:
     for domain in ("all", "quantum", "statphys", "thermo"):
         assert f'data-domain="{domain}"' in html
     cli_paths = re.findall(r'data-cli="phasebench run (reproductions/[^"]+)"', html)
-    assert len(cli_paths) == 12, f"Expected 12 CLI paths in hub.html, found {len(cli_paths)}"
+    assert len(cli_paths) == 13, f"Expected 13 CLI paths in hub.html, found {len(cli_paths)}"
     for rel_spec in cli_paths:
         assert (REPO_ROOT / rel_spec).is_file(), f"Missing reproduction spec referenced by hub: {rel_spec}"
