@@ -23,6 +23,8 @@ def test_journal_styles_contract_and_widths() -> None:
         "aps_prl_double": 178.0,
         "nature_single": 89.0,
         "nature_double": 183.0,
+        "ieee_single": 88.9,
+        "ieee_double": 181.864,
     }
     assert set(expected).issubset(JOURNAL_STYLES)
     for key, width_mm in expected.items():
@@ -32,6 +34,9 @@ def test_journal_styles_contract_and_widths() -> None:
         assert style.width_mm == width_mm
         assert len(style.palette) >= 4
         assert np.isclose(mm_to_inches(width_mm), width_mm / 25.4)
+
+    assert np.isclose(mm_to_inches(JOURNAL_STYLES["ieee_single"].width_mm), 3.5)
+    assert np.isclose(mm_to_inches(JOURNAL_STYLES["ieee_double"].width_mm), 7.16)
 
 
 def test_apply_journal_style_sets_rcparams() -> None:
@@ -45,6 +50,14 @@ def test_apply_journal_style_sets_rcparams() -> None:
     assert matplotlib.rcParams["font.size"] == aps.font_size_pt
     assert matplotlib.rcParams["axes.spines.top"] is True
     assert matplotlib.rcParams["xtick.direction"] == "in"
+
+    ieee = apply_journal_style("ieee_single")
+    assert ieee == JOURNAL_STYLES["ieee_single"]
+    assert matplotlib.rcParams["font.size"] == ieee.font_size_pt
+    assert matplotlib.rcParams["axes.spines.top"] is True
+    assert matplotlib.rcParams["axes.spines.right"] is True
+    assert matplotlib.rcParams["xtick.direction"] == "in"
+    assert matplotlib.rcParams["pdf.fonttype"] == 42
 
 
 def test_export_tex_macros(tmp_path: Path) -> None:

@@ -1,8 +1,17 @@
-"""Publication-grade figure styling, recipes, LaTeX macro export, and visual QC."""
+"""Publication-grade figure styling, recipes, FSS collapse, LaTeX macro export, and visual QC."""
 
 from phasebench.viz.abp_mips_2d_recipe import ABPMIPS2DPhaseRecipe
 from phasebench.viz.chern_insulator_2d_recipe import ChernInsulator2DTopologyRecipe
 from phasebench.viz.floquet_1d_recipe import Floquet1DLocalizationRecipe
+from phasebench.viz.fss import (
+    FSSCollapseResult,
+    FSSCurve,
+    bootstrap_curve_band,
+    collapse_residual,
+    fit_fss_collapse,
+    plot_fss_collapse,
+    scale_curve,
+)
 from phasebench.viz.gpe_2d_vortex_recipe import GPE2DVortexRecipe
 from phasebench.viz.macros import export_tex_macros
 from phasebench.viz.non_hermitian_skin_1d_recipe import NonHermitianSkin1DSpectrumRecipe
@@ -50,6 +59,8 @@ RECIPES.setdefault(SpinGlass2DPTOverlapRecipe.name, SpinGlass2DPTOverlapRecipe()
 
 __all__ = [
     "DEFAULT_PALETTE",
+    "FSSCollapseResult",
+    "FSSCurve",
     "JOURNAL_STYLES",
     "RECIPES",
     "ABPMIPS2DPhaseRecipe",
@@ -80,9 +91,14 @@ __all__ = [
     "WangLandau2DDOSRecipe",
     "XY2DHelicityRecipe",
     "apply_journal_style",
+    "bootstrap_curve_band",
+    "collapse_residual",
     "export_tex_macros",
+    "fit_fss_collapse",
     "get_recipe",
     "inspect_figure",
     "mm_to_inches",
+    "plot_fss_collapse",
     "resolve_style",
+    "scale_curve",
 ]

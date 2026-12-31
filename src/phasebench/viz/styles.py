@@ -41,6 +41,18 @@ JOURNAL_STYLES: dict[str, JournalStyle] = {
         font_size_pt=8.0,
         palette=DEFAULT_PALETTE,
     ),
+    "ieee_single": JournalStyle(
+        name="ieee_single",
+        width_mm=88.9,  # 3.50 in (IEEE Transactions single-column)
+        font_size_pt=8.0,
+        palette=DEFAULT_PALETTE,
+    ),
+    "ieee_double": JournalStyle(
+        name="ieee_double",
+        width_mm=181.864,  # 7.16 in (IEEE Transactions double-column)
+        font_size_pt=8.5,
+        palette=DEFAULT_PALETTE,
+    ),
 }
 
 
@@ -64,7 +76,7 @@ def apply_journal_style(style: JournalStyle | str) -> JournalStyle:
     """
     resolved = JOURNAL_STYLES[style] if isinstance(style, str) else style
     fs = resolved.font_size_pt
-    is_aps = resolved.name.startswith("aps_")
+    is_boxed = resolved.name.startswith("aps_") or resolved.name.startswith("ieee_")
 
     mpl.rcParams.update(
         {
@@ -90,20 +102,20 @@ def apply_journal_style(style: JournalStyle | str) -> JournalStyle:
             "savefig.dpi": 300,
             "axes.edgecolor": "#334155",
             "axes.linewidth": 0.75,
-            "axes.spines.top": is_aps,
-            "axes.spines.right": is_aps,
+            "axes.spines.top": is_boxed,
+            "axes.spines.right": is_boxed,
             "axes.grid": False,
             # Ticks
-            "xtick.direction": "in" if is_aps else "out",
-            "ytick.direction": "in" if is_aps else "out",
+            "xtick.direction": "in" if is_boxed else "out",
+            "ytick.direction": "in" if is_boxed else "out",
             "xtick.major.width": 0.65,
             "ytick.major.width": 0.65,
             "xtick.minor.width": 0.45,
             "ytick.minor.width": 0.45,
             "xtick.major.size": 3.0,
             "ytick.major.size": 3.0,
-            "xtick.top": is_aps,
-            "ytick.right": is_aps,
+            "xtick.top": is_boxed,
+            "ytick.right": is_boxed,
             # Lines & legend
             "lines.linewidth": 1.35,
             "lines.markersize": 4.0,

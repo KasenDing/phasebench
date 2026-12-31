@@ -4,7 +4,7 @@ PhaseBench is organized around **four parallel capability pillars** rather than 
 
 ## Pillar 1: Audited Physics Solvers & Analytical Benchmarks (`domains/`)
 
-Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.6.0** symmetric **9 × 3** matrix is complete (**27 solvers**, **57 typed observables**, **27 recipes**, **27 reference reproductions**, **11 zero-backend browser probes**, and **241 passing tests**).
+Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.6.0** symmetric **9 × 3** matrix is complete (**27 solvers**, **57 typed observables**, **27 recipes**, **27 reference reproductions**, **11 zero-backend browser probes**, and **247 tests**).
 
 - **Quantum Mechanics (9 complete)**
   - [x] 1D Time-Dependent Schrödinger Equation (`quantum.tdse_1d_split_step`)
@@ -42,14 +42,13 @@ Every solver ships with physical invariant audits (`AuditReport`) and analytical
 
 Goal: zero post-processing in Illustrator or Inkscape between simulation output and manuscript submission.
 
-- [x] Journal-exact physical sizing (`aps_prl_single`, `aps_prl_double`, `nature_single`, `nature_double`)
+- [x] Journal-exact physical sizing (`aps_prl_single`, `aps_prl_double`, `nature_single`, `nature_double`, `ieee_single` at 3.5 in, `ieee_double` at 7.16 in)
 - [x] Automated post-render layout QC (`qc.py`) and LaTeX numerical macro export (`macros.py`)
 - [x] Built-in 1:1 `FigureRecipe` library covering all 27 v0.6.0 solvers (`tunneling_1d_multipanel`, `tdse_2d_probability_map`, `lindblad_qubit_decoherence`, `spin_chain_qpt_scaling`, `gpe_1d_soliton_dynamics`, `floquet_1d_localization`, `gpe_2d_vortex_dynamics`, `non_hermitian_skin_1d_spectrum`, `chern_insulator_2d_topology`, `ising_2d_order_parameter`, `ising_2d_binder_crossing`, `xy_2d_helicity_modulus`, `potts_2d_phase_transition`, `ising_3d_binder_susceptibility`, `percolation_2d_critical`, `swendsen_wang_2d_cluster_dynamics`, `wang_landau_2d_dos`, `spin_glass_2d_pt_overlap`, `jarzynski_work_distribution`, `crooks_work_overlap`, `baoab_equipartition_convergence`, `kramers_escape_arrhenius`, `flashing_ratchet_transport`, `brownian_heat_engine_tradeoff`, `tur_ring_1d_precision_bound`, `stochastic_resetting_1d_mfpt`, `abp_mips_2d_phase`)
 - [x] Multi-lattice $L$ finite-size scaling Binder crossing plots (`ising_2d_binder_crossing`, `ising_3d_binder_susceptibility`)
+- [x] Unified finite-size scaling (FSS) data-collapse & bootstrap confidence-band helper (`viz/fss.py`)
 - [x] CLI figure pipeline (`phasebench plot <run_dir> --recipe <name> --style aps_prl_single`)
-- [ ] **(v0.6.x / v0.7.0)** Additional journal presets (`ieee_single` at 3.5 in, `ieee_double` at 7.16 in)
 - [ ] **(v0.6.x / v0.7.0)** Shared complex amplitude-phase dual-encoding primitive (`plot_complex_field` with cyclic phase hue, magnitude luminance, and color-wheel inset) reused across `tdse_2d`, `gpe_2d_vortex`, and `chern_insulator_2d`
-- [ ] **(v0.6.x / v0.7.0)** Unified finite-size scaling (FSS) data-collapse & bootstrap confidence-band helper (`viz/fss.py`)
 
 ## Pillar 3: Browser-Native Interactive Probes (`web/`)
 
@@ -85,5 +84,5 @@ Goal: resilient high-throughput sweeps, reproducible audit-gated autonomous para
 ## v0.6.0 Delivery Summary & Next Engineering Wave
 
 - [x] **9 × 3 Physics Core**: Landed `quantum.chern_insulator_2d`, `statphys.spin_glass_2d_pt`, and `thermo.abp_mips_2d` with analytical tests, reference reproductions, and 1:1 `FigureRecipe`s.
-- [x] **Interactive Probes & Release Sync**: Landed `web/chern_insulator.html`, `web/spin_glass_pt.html`, `web/abp_mips.html`, and unified `web/hub.html`, upgraded `docs/assets/hero_plate.svg` to the 9 × 3 matrix, and verified 241 passing tests.
-- [ ] **Next Wave (v0.6.x / v0.7.0 Infrastructure)**: Commit `.github/workflows/pages.yml` for GitHub Pages, ship `ieee_single`/`ieee_double` & `viz/fss.py`, content-addressed `run_sweep` resume, and `phasebench_plot` / `phasebench_inspect_ledger` MCP tools.
+- [x] **Interactive Probes, IEEE Presets & FSS Helper**: Landed `web/chern_insulator.html`, `web/spin_glass_pt.html`, `web/abp_mips.html`, unified `web/hub.html`, `ieee_single`/`ieee_double` presets, and `viz/fss.py`, plus `docs/assets/hero_plate.svg` 9 × 3 matrix upgrade.
+- [ ] **Next Wave (v0.6.x / v0.7.0 Infrastructure)**: Commit `.github/workflows/pages.yml` for GitHub Pages, ship `plot_complex_field`, content-addressed `run_sweep` resume, and `phasebench_plot` / `phasebench_inspect_ledger` MCP tools.
