@@ -1,5 +1,6 @@
 schema_version: "1.0"
 experiment_id: statphys_percolation_2d
+arxiv_doi: "10.1103/PhysRevB.14.3438"
 domain: statphys
 solver: statphys.percolation_2d
 seed: 42

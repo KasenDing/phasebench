@@ -1,5 +1,6 @@
 schema_version: "1.0"
 experiment_id: crooks_1d_bar
+arxiv_doi: "10.1103/PhysRevE.60.2721"
 domain: thermo
 solver: thermo.crooks_bar
 seed: 42

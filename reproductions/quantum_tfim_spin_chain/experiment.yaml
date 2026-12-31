@@ -1,5 +1,6 @@
 schema_version: "1.0"
 experiment_id: quantum_tfim_spin_chain
+arxiv_doi: "10.1016/0003-4916(70)90270-8"
 domain: quantum
 solver: quantum.spin_chain_ed
 seed: 42

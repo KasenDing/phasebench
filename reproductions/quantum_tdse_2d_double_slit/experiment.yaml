@@ -1,5 +1,6 @@
 schema_version: "1.0"
 experiment_id: quantum_tdse_2d_double_slit
+arxiv_doi: "10.1016/0021-9991(82)90091-2"
 domain: quantum
 solver: quantum.tdse_2d_split_step
 seed: 42

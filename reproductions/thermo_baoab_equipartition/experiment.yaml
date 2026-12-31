@@ -1,5 +1,6 @@
 schema_version: "1.0"
 experiment_id: thermo_baoab_equipartition
+arxiv_doi: "10.1093/amrx/abs010"
 domain: thermo
 solver: thermo.langevin_baoab_1d
 seed: 42

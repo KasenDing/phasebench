@@ -1,5 +1,6 @@
 schema_version: "1.0"
 experiment_id: quantum_non_hermitian_skin_1d
+arxiv_doi: "10.1103/PhysRevLett.121.086803"
 domain: quantum
 solver: quantum.non_hermitian_skin_1d
 seed: 42

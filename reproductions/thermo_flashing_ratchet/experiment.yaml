@@ -1,5 +1,6 @@
 schema_version: "1.0"
 experiment_id: thermo_flashing_ratchet
+arxiv_doi: "10.1103/PhysRevLett.72.1766"
 domain: thermo
 solver: thermo.flashing_ratchet_1d
 seed: 42

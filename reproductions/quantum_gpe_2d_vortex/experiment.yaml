@@ -1,5 +1,6 @@
 schema_version: "1.0"
 experiment_id: quantum_gpe_2d_vortex
+arxiv_doi: "10.1103/RevModPhys.81.647"
 domain: quantum
 solver: quantum.gpe_2d_vortex
 seed: 42

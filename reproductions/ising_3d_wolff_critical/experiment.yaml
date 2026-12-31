@@ -1,5 +1,6 @@
 schema_version: "1.0"
 experiment_id: ising_3d_wolff_critical
+arxiv_doi: "10.1103/PhysRevE.97.043301"
 domain: statphys
 solver: statphys.ising_3d_wolff
 seed: 42

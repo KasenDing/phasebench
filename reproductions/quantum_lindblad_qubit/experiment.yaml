@@ -1,5 +1,6 @@
 schema_version: "1.0"
 experiment_id: quantum_lindblad_qubit
+arxiv_doi: "10.1007/BF01608499"
 domain: quantum
 solver: quantum.lindblad_rk4
 seed: 42

@@ -1,5 +1,6 @@
 schema_version: "1.0"
 experiment_id: jarzynski_1d_work
+arxiv_doi: "10.1103/PhysRevLett.78.2690"
 domain: thermo
 solver: thermo.langevin_jarzynski_1d
 seed: 42

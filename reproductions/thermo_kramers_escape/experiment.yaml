@@ -1,5 +1,6 @@
 schema_version: "1.0"
 experiment_id: thermo_kramers_escape
+arxiv_doi: "10.1016/S0031-8914(40)90098-2"
 domain: thermo
 solver: thermo.kramers_escape_1d
 seed: 42

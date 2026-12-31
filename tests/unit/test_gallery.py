@@ -41,6 +41,14 @@ def test_badge_formatters_escape_and_render_valid_svg() -> None:
     assert "0305--4470" in md_badge
     assert "](https://doi.org/10.1088/0305-4470/26/7/011)" in md_badge
 
+    paren_badge = format_shields_badge(
+        "DOI",
+        "10.1016/S0031-8914(40)90098-2",
+        "#162D4C",
+        link="https://doi.org/10.1016/S0031-8914(40)90098-2",
+    )
+    assert "](https://doi.org/10.1016/S0031-8914%2840%2990098-2)" in paren_badge
+
     svg = render_svg_badge("PhaseBench", "PASS · 10.1103/PhysRevLett.104.090602", "#0F766E")
     assert svg.startswith("<svg ")
     assert "</svg>" in svg
@@ -61,7 +69,7 @@ def test_collect_gallery_entries_covers_all_thirty_reproductions() -> None:
     assert domains.count("thermo") == 10
 
     with_doi = [e for e in entries if e.arxiv_doi]
-    assert len(with_doi) >= 11
+    assert len(with_doi) == 30
     for entry in with_doi:
         assert entry.reference_url is not None
         assert entry.reference_url.startswith("https://")
@@ -142,3 +150,5 @@ def test_docs_gallery_md_is_present_and_covers_all_thirty_benchmarks() -> None:
     assert "10.1088/0305-4470/26/7/011" in text
     assert "10.1103/PhysRevLett.104.090602" in text
     assert "10.1209/0295-5075/81/20003" in text
+    assert "![Provenance: 30/30 arxiv_doi]" in text
+    assert "Reference: none" not in text

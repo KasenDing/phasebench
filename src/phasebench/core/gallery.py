@@ -98,7 +98,8 @@ def format_shields_badge(
     url = f"https://img.shields.io/badge/{_shields_escape(label)}-{_shields_escape(message)}-{color_clean}.svg"
     img = f"![{label}: {message}]({url})"
     if link:
-        return f"[{img}]({link})"
+        link_safe = link.replace("(", "%28").replace(")", "%29")
+        return f"[{img}]({link_safe})"
     return img
 
 

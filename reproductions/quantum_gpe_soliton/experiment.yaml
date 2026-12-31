@@ -1,5 +1,6 @@
 schema_version: "1.0"
 experiment_id: quantum_gpe_soliton
+arxiv_doi: "10.1126/science.1071021"
 domain: quantum
 solver: quantum.gpe_1d_split_step
 seed: 42
