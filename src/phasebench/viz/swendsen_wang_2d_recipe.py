@@ -18,6 +18,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
 from phasebench.core.contracts import FigureArtifact, JournalStyle, RunArtifact
+from phasebench.core.storage import load_run_data
 from phasebench.domains.statphys.swendsen_wang_2d import ONSAGER_TC, integrated_autocorr_time
 from phasebench.viz.recipes import _save_and_qc
 from phasebench.viz.styles import apply_journal_style, mm_to_inches
@@ -104,7 +105,7 @@ class SwendsenWang2DClusterRecipe:
             tc = ONSAGER_TC * coupling_j / k_b
             t_ratio = temp / tc if tc > 0.0 else temp
 
-            data = np.load(run.data_h5_path)
+            data = load_run_data(run.data_h5_path)
             labels = np.asarray(data["final_cluster_labels"], dtype=np.int32)
             sizes = np.asarray(data["final_cluster_sizes"], dtype=np.int64)
             lattice_size = int(grid.get("L", labels.shape[0]))

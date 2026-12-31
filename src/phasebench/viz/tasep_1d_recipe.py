@@ -10,6 +10,7 @@ import numpy as np
 from matplotlib.colors import LinearSegmentedColormap, ListedColormap
 
 from phasebench.core.contracts import FigureArtifact, JournalStyle, RunArtifact
+from phasebench.core.storage import load_run_data
 from phasebench.domains.statphys.tasep_1d import dehp_exact_finite_size, dehp_thermodynamic_phase
 from phasebench.viz.macros import export_tex_macros
 from phasebench.viz.qc import inspect_figure
@@ -46,8 +47,7 @@ class TASEP1DPhaseDiagramRecipe:
 
         loaded = []
         for run in runs:
-            with np.load(run.data_h5_path) as npz:
-                d = {k: npz[k] for k in npz.files}
+            d = load_run_data(run.data_h5_path)
             loaded.append((run, d))
 
         loaded.sort(key=lambda item: (float(item[1]["alpha"]), float(item[1]["beta"])))

@@ -16,6 +16,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
 from phasebench.core.contracts import FigureArtifact, JournalStyle, RunArtifact
+from phasebench.core.storage import load_run_data
 from phasebench.domains.thermo.tur_ring_1d import critical_tilt_force, solve_exact_tur_ring
 from phasebench.viz.recipes import _save_and_qc
 from phasebench.viz.styles import apply_journal_style, mm_to_inches
@@ -82,7 +83,7 @@ class TURRing1DPrecisionBoundRecipe:
             ref_gamma = gamma
             ref_L = period
 
-            data = np.load(run.data_h5_path)
+            data = load_run_data(run.data_h5_path)
             t_trace = np.asarray(data["t_trace"], dtype=np.float64)
             var_trace = np.asarray(data["var_dx_trace"], dtype=np.float64)
             t_meas = float(t_trace[-1]) if t_trace.size > 0 else 1.0

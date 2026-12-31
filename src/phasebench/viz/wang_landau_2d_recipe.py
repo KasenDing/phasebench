@@ -17,6 +17,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
 from phasebench.core.contracts import FigureArtifact, JournalStyle, RunArtifact
+from phasebench.core.storage import load_run_data
 from phasebench.domains.statphys.wang_landau_ising_2d import (
     EXACT_BEALE_L4_DOS,
     ONSAGER_TC,
@@ -75,7 +76,7 @@ class WangLandau2DDOSRecipe:
             J = float(phys.get("J", 1.0))
             flat_target = float(grid.get("flatness_target", 0.80))
 
-            data = np.load(run.data_h5_path)
+            data = load_run_data(run.data_h5_path)
             energies = np.asarray(data["energies"], dtype=np.float64)
             log_g = np.asarray(data["log_g"], dtype=np.float64)
             temps = np.asarray(data["temperatures"], dtype=np.float64)
