@@ -2,8 +2,8 @@ cff-version: 1.2.0
 title: "PhaseBench: Closed-Loop Computational Physics Workbench"
 message: "If you use PhaseBench in academic work, please cite it using the metadata below."
 type: software
-version: "0.6.0"
-date-released: "2026-12-30"
+version: "0.7.0"
+date-released: "2026-12-31"
 license: MIT
 repository-code: "https://github.com/KasenDing/phasebench"
 url: "https://github.com/KasenDing/phasebench"
@@ -13,11 +13,13 @@ authors:
     alias: KasenDing
 abstract: >-
   PhaseBench is a schema-first, closed-loop computational physics workbench spanning
-  quantum mechanics, statistical physics, and stochastic thermodynamics. Version 0.6.0
-  provides 27 physics-audited numerical solvers across a symmetric 9 x 3 domain matrix,
-  57 typed observables, 27 paired 1:1 journal-width publication figure recipes with
-  automated layout quality control, reproducible experiment ledgers, 11 zero-backend
-  browser probes, and an MCP server interface.
+  quantum mechanics, statistical physics, and stochastic thermodynamics. Version 0.7.0
+  provides 30 physics-audited numerical solvers across a symmetric 10 x 3 domain matrix,
+  66 typed observables, 30 paired 1:1 journal-width publication figure recipes supporting
+  both .npz and native HDF5 (.h5) storage backends with automated layout quality control,
+  an automated Community Reproduction Gallery with 30/30 verified arXiv/DOI provenance
+  badges, reproducible experiment ledgers, 15 zero-backend browser probes, and an MCP
+  server interface.
 keywords:
   - computational physics
   - quantum mechanics
@@ -25,6 +27,9 @@ keywords:
   - thermodynamics
   - reproducible science
   - scientific visualization
+  - floquet-lindblad
+  - tasep
+  - maxwell demon
   - chern insulator
   - berry curvature
   - spin glass

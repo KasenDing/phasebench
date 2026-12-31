@@ -7,7 +7,7 @@ PhaseBench avoids linear, waterfall-style phases. All development is organized i
 
 Any contributor or maintainer can pick up work on an open track without blocking on others.
 
-## Track A — Core Engine & Schema (`core/`, `schemas/`) — Complete (v0.6.0) · v0.6.x Open
+## Track A — Core Engine & Schema (`core/`, `schemas/`) — Complete (v0.7.0)
 
 **Goal**: Provide a minimal, rock-solid execution, provenance, and closed-loop iteration substrate.
 
@@ -58,7 +58,7 @@ Any contributor or maintainer can pick up work on an open track without blocking
   - [x] 2D Active Brownian Particles & Motility-Induced Phase Separation (`thermo.abp_mips_2d`) with WCA steric repulsion and dilute-limit ABP MSD audit (`thermo.mips_density_bimodality`, `thermo.swim_pressure`, `thermo.giant_number_fluct_exp`)
   - [x] **(v0.7.0)** 1D feedback-controlled Brownian Maxwell's demon (`thermo.maxwell_demon_1d`) with Sagawa–Ueda GJE & generalized second law benchmarks (`thermo.demon_extracted_work`, `thermo.demon_mutual_info`, `thermo.demon_info_efficiency`)
 
-## Track C — Publication Figures & Visual QC (`viz/`) — Complete (v0.6.0) · v0.6.x Open
+## Track C — Publication Figures & Visual QC (`viz/`) — Complete (v0.7.0)
 
 **Goal**: Turn audited `RunArtifact` outputs directly into journal-ready vector plates with zero manual touch-ups.
 
@@ -70,7 +70,7 @@ Any contributor or maintainer can pick up work on an open track without blocking
 - [x] CLI figure pipeline (`phasebench plot`)
 - [x] Shared complex amplitude-phase dual-encoding primitive (`viz/complex_field.py`: `plot_complex_field`, `complex_to_rgb`, `add_complex_colorwheel`)
 
-## Track D — Interactive Web Probes (`web/`) — Complete (v0.6.0) · v0.6.x Open
+## Track D — Interactive Web Probes (`web/`) — Complete (v0.7.0)
 
 **Goal**: Provide zero-backend, 60 fps browser sandboxes across all three domains for fast parameter intuition that export directly to `experiment.yaml`.
 
@@ -90,8 +90,8 @@ Any contributor or maintainer can pick up work on an open track without blocking
 - [x] **(v0.7.0)** Interactive 1D open-boundary TASEP probe (`web/tasep.html`) with live exclusion hopping, kymograph, clickable `(α, β)` phase diagram, exact finite-`L` DEHP density profile, and YAML export
 - [x] **(v0.7.0)** Interactive 1D Brownian heat engine probe (`web/brownian_heat_engine.html`) with live breathing optical trap, `(κ, ⟨x²⟩)` work loop, Carnot/Stirling `P(τ)`–`η(τ)` trade-off, and YAML export (completing 5 × 3 = 15 probe hub)
 - [x] Unified three-domain probe hub (`web/hub.html`) with live domain filtering, instant search, and CLI copy
-- [ ] **(v0.6.x)** Enable live GitHub Pages deployment (`.github/workflows/pages.yml`, requires `workflow` scope)
-- [ ] **(v0.7.0+)** WebGL2 / WebGPU solver option for `512x512` lattices and large active-matter swarms
+- [ ] **(v0.7.x)** Enable live GitHub Pages deployment (`.github/workflows/pages.yml`, requires `workflow` scope)
+- [ ] **(v0.8.0+)** WebGL2 / WebGPU solver option for `512x512` lattices and large active-matter swarms
 
 ## Track E — Agentic Loop & Paper Reproductions (`agent/`, `reproductions/`) — Active
 

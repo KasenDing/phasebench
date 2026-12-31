@@ -4,6 +4,50 @@ All notable changes to PhaseBench are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.7.0] - 2026-12-31
+
+Expanded PhaseBench to a symmetric **10 × 3 audited physics matrix** (**30 solvers**, **66 typed observables**, **30 built-in 1:1 `FigureRecipe` classes**, **30 reference reproductions** with 30/30 verified `arxiv_doi` provenance badges, **15 zero-backend browser probes** forming a symmetric **5 × 3** hub, optional native **HDF5 (`.h5`)** storage, and **329 passing tests**).
+
+### Added
+
+- **Physics Domains (`src/phasebench/domains/`) — +3 Solvers & +9 Observables (30 Solvers / 66 Observables Total)**
+  - *Quantum*:
+    - `quantum.floquet_lindblad_1d` — 1D driven-dissipative Floquet–Lindblad CPTP superoperator non-equilibrium steady-state (NESS) solver with Bessel coherent destruction of tunneling (CDT) current suppression and Floquet Liouvillian spectral gap audits (`quantum.floquet_ness_current`, `quantum.floquet_liouvillian_gap`, `quantum.floquet_ness_purity`).
+  - *Statistical Physics*:
+    - `statphys.tasep_1d` — 1D open-boundary Totally Asymmetric Simple Exclusion Process (TASEP) solver audited against exact finite-$L$ Derrida–Evans–Hakim–Pasquier (DEHP) Matrix Product Ansatz currents and density profiles across low-density (LD), high-density (HD), maximal-current (MC), and shock coexistence regimes (`statphys.tasep_current`, `statphys.tasep_bulk_density`, `statphys.tasep_density_gradient`).
+  - *Thermodynamics*:
+    - `thermo.maxwell_demon_1d` — 1D feedback-controlled Brownian Maxwell's demon solver benchmarking the Sagawa–Ueda generalized second law $\langle W_{\text{ext}} \rangle \le k_B T \langle I \rangle$, generalized Jarzynski equality $\langle e^{-\beta W - I} \rangle = 1$, feedback efficacy $\gamma > 1$, and Murashita–Funo–Ueda absolute irreversibility at $\varepsilon = 0$ (`thermo.demon_extracted_work`, `thermo.demon_mutual_info`, `thermo.demon_info_efficiency`).
+- **1:1 Publication Figure Pipeline (`src/phasebench/viz/`) — +3 Modular Recipes (30 Total) & Unified `.npz`/`.h5` Loading**
+  - `floquet_lindblad_1d_ness` (`src/phasebench/viz/floquet_lindblad_1d_recipe.py`) — NESS density matrix $|\rho_{\text{ss}}|$, Floquet superoperator eigenvalue spectrum inside the unit disk, and Bessel CDT current suppression curve.
+  - `tasep_1d_phase_diagram` (`src/phasebench/viz/tasep_1d_recipe.py`) — $(\alpha, \beta)$ phase diagram (LD/HD/MC/shock), exact finite-$L$ DEHP vs. Monte Carlo density profile $\rho_i$, and steady-state current $J(\alpha, \beta)$.
+  - `maxwell_demon_1d_info_engine` (`src/phasebench/viz/maxwell_demon_1d_recipe.py`) — Extracted work distribution $P(W_{\text{ext}})$, Sagawa–Ueda mutual information bound & efficiency $\eta_{\text{info}}$, and generalized Jarzynski equality vs. feedback efficacy $\gamma$.
+  - Shared complex amplitude-phase dual-encoding primitive (`src/phasebench/viz/complex_field.py`: `plot_complex_field`, `complex_to_rgb`, `add_complex_colorwheel`).
+  - Unified all 30 built-in `FigureRecipe` classes onto `load_run_data` so every recipe renders directly from both `.npz` and native `.h5` run artifacts.
+- **Optional Native HDF5 Storage Backend (`src/phasebench/core/storage.py`)**
+  - Added parallel native HDF5 persistence (`save_run_data`, `load_run_data`, `infer_storage_backend`, `is_hdf5_available`) compatible with the default compressed `.npz` archive format.
+  - Added `DefaultExperimentRunner(storage_backend="hdf5")`, CLI `--storage {npz,hdf5}`, MCP `storage_backend` parameter, backend-isolated `ledger.jsonl` caching, and the `hdf5` optional dependency extra in `pyproject.toml`.
+- **Zero-Backend Interactive Browser Probes (`web/`) — +4 New Probes (15 Total, Symmetric 5 × 3 Matrix)**
+  - `web/floquet_lindblad.html` — Live 1D Floquet–Lindblad CPTP superoperator sandbox visualizing NESS density matrix $\rho_{\text{ss}}$, Floquet spectrum, Bessel CDT current suppression, stroboscopic relaxation, and schema-valid YAML export.
+  - `web/tasep.html` — Live 1D open-boundary TASEP sandbox visualizing particle exclusion hopping, spacetime kymograph, clickable $(\alpha, \beta)$ phase diagram, exact finite-$L$ DEHP density profile, and schema-valid YAML export.
+  - `web/maxwell_demon.html` — Live 1D Brownian Maxwell's demon sandbox with interactive feedback trap, $P(W_{\text{ext}})$ histogram, Sagawa–Ueda GJE vs. efficacy telemetry, and schema-valid YAML export.
+  - `web/brownian_heat_engine.html` — Live 1D Brownian stochastic heat engine sandbox with breathing optical trap, $(\kappa, \langle x^2 \rangle)$ work loop, Carnot/Stirling $P(\tau)$–$\eta(\tau)$ trade-off, and schema-valid YAML export.
+  - Integrated all 15 probes (5 Quantum, 5 Statistical Physics, 5 Thermodynamics) into `web/hub.html`.
+- **Automated Community Reproduction Gallery & Provenance Badges**
+  - Added optional `arxiv_doi` provenance metadata to `schemas/experiment.schema.json`, `DefaultExperimentRunner`, CLI `validate`, and MCP `phasebench_inspect_ledger`.
+  - Added `src/phasebench/core/gallery.py` and `phasebench gallery` CLI subcommand to audit every `reproductions/*/experiment.yaml` and generate `docs/GALLERY.md` with Shields.io audit and arXiv/DOI provenance badges.
+  - Verified and populated canonical `arxiv_doi` identifiers across all **30/30** reference reproductions.
+- **Documentation, Visual Overview & Verification**
+  - Added beginner-friendly English guide `docs/GUIDE.md` explaining PhaseBench architecture, terminology, CLI commands, storage backends, and extension workflows.
+  - Added three new reference reproductions under `reproductions/`: `quantum_floquet_lindblad_1d/`, `statphys_tasep_1d/`, and `thermo_maxwell_demon_1d/`.
+  - Upgraded `docs/assets/hero_plate.svg` (via `scripts/build_compact_hero_svg.py`) to showcase the symmetric 10 × 3 v0.7.0 audited physics matrix, 15 browser probes, `.npz`/`.h5` ledger, and 329 passing tests.
+  - Expanded automated test suite from 240 to **329 passing tests**, covering all 30 solvers, 30 figure recipes (`.npz` and `.h5`), 15 cross-linked browser probes, 30/30 gallery provenance checks, and repository contract checks.
+
+### Changed
+
+- Refactored core modules (`src/phasebench/core/contracts.py`, `registry.py`, `storage.py`, `gallery.py`, `runner.py`, and `src/phasebench/cli.py`) for readability, explicit naming, and comprehensive docstrings without altering public interfaces.
+- Restored top-level `PluginRegistry` re-export in `src/phasebench/__init__.py`.
+- Bumped package version (`pyproject.toml`, `phasebench.__version__`, `phasebench-mcp` `SERVER_INFO`, and `CITATION.cff`) to `0.7.0`.
+
 ## [0.6.0] - 2026-12-30
 
 Expanded PhaseBench to a symmetric **9 × 3 audited physics matrix** (**27 solvers**, **57 typed observables**, **27 built-in 1:1 `FigureRecipe` classes**, **27 reference reproductions**, **11 zero-backend browser probes**, and **240 passing tests**).

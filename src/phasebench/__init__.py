@@ -1,4 +1,6 @@
 """PhaseBench: reproducible physics simulation and auditing framework."""
 
-__all__ = ["__version__"]
-__version__ = "0.6.0"
+from phasebench.core.registry import PluginRegistry
+
+__all__ = ["PluginRegistry", "__version__"]
+__version__ = "0.7.0"
