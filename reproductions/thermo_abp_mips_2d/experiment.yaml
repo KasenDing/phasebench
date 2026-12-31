@@ -1,0 +1,50 @@
+schema_version: "1.0"
+experiment_id: thermo_abp_mips_2d
+domain: thermo
+solver: thermo.abp_mips_2d
+seed: 42
+
+physics:
+  phi: 0.45
+  v0: 20.0
+  Dt: 0.05
+  Dr: 0.20
+  eps: 1.0
+  sigma: 1.0
+  mobility: 1.0
+
+compute_profiles:
+  web_preview:
+    N: 120
+    dt: 5.0e-4
+    n_steps: 4500
+    warmup_frac: 0.55
+    sample_every: 25
+    field_grid: 20
+  paper_grade:
+    N: 225
+    dt: 4.0e-4
+    n_steps: 12000
+    warmup_frac: 0.60
+    sample_every: 25
+    field_grid: 28
+
+audit_thresholds:
+  max_newton_residual: 1.0e-10
+  max_orient_autocorr_mae: 0.18
+  max_virial_neg_violation: 1.0e-12
+  max_swim_pressure_err: 0.05
+  max_clamp_frac: 0.05
+
+observables:
+  - name: thermo.mips_density_bimodality
+  - name: thermo.swim_pressure
+  - name: thermo.giant_number_fluct_exp
+
+sweep:
+  physics.v0: [0.0, 4.0, 10.0, 16.0, 22.0, 28.0]
+
+figures:
+  - recipe: abp_mips_2d_phase
+    style: nature_double
+    export_tex_macros: true

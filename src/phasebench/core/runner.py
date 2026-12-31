@@ -139,6 +139,12 @@ from phasebench.domains.thermo.stochastic_resetting_1d import (
     ResettingNESSVarianceObservable,
     StochasticResetting1DSolver,
 )
+from phasebench.domains.thermo.abp_mips_2d import (
+    ABPMIPS2DSolver,
+    GiantNumberFluctExpObservable,
+    MIPSDensityBimodalityObservable,
+    SwimPressureObservable,
+)
 
 
 def _repo_root() -> Path:
@@ -172,6 +178,7 @@ def _default_solvers() -> dict[str, Solver]:
         BrownianHeatEngine1DSolver(),
         TURRing1DSolver(),
         StochasticResetting1DSolver(),
+        ABPMIPS2DSolver(),
     ]
     return {solver.name: solver for solver in solvers}
 
@@ -229,6 +236,9 @@ def _default_observables() -> dict[str, Observable]:
         ResettingMFPTObservable(),
         ResettingCVObservable(),
         ResettingNESSVarianceObservable(),
+        MIPSDensityBimodalityObservable(),
+        SwimPressureObservable(),
+        GiantNumberFluctExpObservable(),
     ]
     return {obs.name: obs for obs in obs_list}
 
