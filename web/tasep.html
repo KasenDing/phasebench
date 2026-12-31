@@ -1,0 +1,1040 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhaseBench — 1D Open-Boundary TASEP (DEHP Matrix Product Ansatz) Probe</title>
+  <style>
+    :root {
+      --navy: #162D4C;
+      --teal: #0F766E;
+      --teal-soft: #E6F4F2;
+      --burgundy: #9E2A2B;
+      --slate: #475569;
+      --bg: #FAFBFC;
+      --surface: #FFFFFF;
+      --border: #DCE2E8;
+      --text: #1A2433;
+      --muted: #5A6778;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.45; }
+    header {
+      border-bottom: 1px solid var(--border); background: var(--surface);
+      padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 18px; color: var(--navy); }
+    .brand span { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .nav-links { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .nav-pill {
+      font-size: 11px; font-family: var(--mono); padding: 4px 8px; border-radius: 4px;
+      border: 1px solid var(--border); text-decoration: none; color: var(--navy); background: var(--bg);
+    }
+    .nav-pill.active { background: var(--teal); color: #FFF; border-color: var(--teal); }
+    main {
+      max-width: 1180px; margin: 20px auto; padding: 0 20px 32px;
+      display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      font-family: var(--sans); font-size: 12px; font-weight: 600; padding: 6px 11px;
+      border-radius: 4px; border: 1px solid var(--border); background: var(--surface); color: var(--navy); cursor: pointer;
+    }
+    .btn.primary { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .btn.teal { background: var(--teal); color: #FFF; border-color: var(--teal); }
+    .btn:hover { opacity: 0.9; }
+    .regime-badge {
+      font-family: var(--mono); font-size: 11px; font-weight: 600; padding: 3px 8px;
+      border-radius: 3px; background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal);
+    }
+    .regime-badge.crit { background: #FDF2F2; color: var(--burgundy); border-color: var(--burgundy); }
+    .regime-badge.navy { background: #EAF0F7; color: var(--navy); border-color: var(--navy); }
+    .stage-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+      padding: 8px 10px; margin-bottom: 10px;
+    }
+    .stage-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap;
+    }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+    canvas { width: 100%; display: block; border-radius: 3px; }
+    #trackKymoCanvas { height: 245px; background: #FFFFFF; border: 1px solid #E5EAF0; }
+    #phaseProfileCanvas { height: 215px; background: #FFFFFF; border: 1px solid #E5EAF0; cursor: crosshair; }
+    .telemetry {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px;
+      font-family: var(--mono); font-size: 12px;
+    }
+    @media (max-width: 560px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 8px 6px; text-align: center; }
+    .metric .label { display: block; font-size: 10px; color: var(--muted); }
+    .metric .val { font-size: 14px; font-weight: 700; color: var(--navy); }
+    .metric .sub { display: block; font-size: 10px; color: var(--teal); margin-top: 2px; }
+    .control-group { margin-bottom: 14px; }
+    .control-group label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    .control-group input[type="range"] { width: 100%; accent-color: var(--teal); }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .preset-btn {
+      flex: 1; font-size: 11px; font-family: var(--mono); padding: 4px 6px;
+      border: 1px solid var(--border); border-radius: 3px; background: var(--bg); color: var(--navy); cursor: pointer;
+    }
+    .preset-btn.active { background: var(--teal); color: #FFF; border-color: var(--teal); }
+    .preset-btn.crit { border-color: var(--burgundy); color: var(--burgundy); }
+    .preset-btn.crit.active { background: var(--burgundy); color: #FFF; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    pre.yaml-preview {
+      margin: 10px 0 0; padding: 10px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 4px; font-family: var(--mono); font-size: 11px; max-height: 220px; overflow: auto; white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PhaseBench</h1>
+      <span>1D Open-Boundary TASEP (DEHP MPA) Probe · statphys.tasep_1d</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-pill" href="hub.html">Hub</a>
+      <a class="nav-pill" href="index.html">Quantum · 2D Wavepacket</a>
+      <a class="nav-pill" href="gpe_vortex.html">Quantum · 2D GPE Vortex</a>
+      <a class="nav-pill" href="non_hermitian_skin.html">Quantum · 1D NH Skin</a>
+      <a class="nav-pill" href="chern_insulator.html">Quantum · 2D Chern Insulator</a>
+      <a class="nav-pill" href="floquet_lindblad.html">Quantum · 1D Floquet–Lindblad</a>
+      <a class="nav-pill" href="ising.html">StatPhys · 2D Ising</a>
+      <a class="nav-pill" href="swendsen_wang.html">StatPhys · 2D Swendsen–Wang</a>
+      <a class="nav-pill" href="wang_landau.html">StatPhys · 2D Wang–Landau</a>
+      <a class="nav-pill" href="spin_glass_pt.html">StatPhys · 2D Spin Glass PT</a>
+      <a class="nav-pill active" href="tasep.html">StatPhys · 1D TASEP</a>
+      <a class="nav-pill" href="tur_ring.html">Thermo · 1D TUR Ring</a>
+      <a class="nav-pill" href="stochastic_resetting.html">Thermo · 1D Resetting</a>
+      <a class="nav-pill" href="abp_mips.html">Thermo · 2D ABP MIPS</a>
+      <a class="nav-pill" href="maxwell_demon.html">Thermo · 1D Maxwell Demon</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <div class="btn-row">
+          <button id="btnToggle" class="btn primary">Pause</button>
+          <button id="btnStep" class="btn">Step 1 MCS</button>
+          <button id="btnReset" class="btn">Reset Stats</button>
+          <span id="regimeBadge" class="regime-badge crit">Shock Coexistence (α = β &lt; 0.5)</span>
+        </div>
+        <span id="mcsBadge" style="font-family:var(--mono);font-size:11px;color:var(--teal);">MCS: 0 · 24 replicas</span>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>Top: Live 1D Exclusion Track (α inject → bulk hop → β exit) &nbsp;|&nbsp; Bottom: Space-Time Kymograph</span>
+          <span id="trackSummary">Occupied: 0 / 28 · Hop highlights active</span>
+        </div>
+        <canvas id="trackKymoCanvas" width="760" height="245"></canvas>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>
+            <span class="legend-dot" style="background:#0F766E"></span>Live MC ρ̄(x)
+            &nbsp;
+            <span class="legend-dot" style="background:#162D4C"></span>Exact Finite-L DEHP MPA
+            &nbsp;
+            <span class="legend-dot" style="background:#9E2A2B"></span>Shock Line (α = β)
+          </span>
+          <span id="phaseHint">Click/drag left (α, β) phase diagram to move regime</span>
+        </div>
+        <canvas id="phaseProfileCanvas" width="760" height="215"></canvas>
+      </div>
+
+      <div class="telemetry">
+        <div class="metric">
+          <span class="label">Steady Current J</span>
+          <span id="currVal" class="val">0.0000</span>
+          <span id="currExactVal" class="sub">DEHP: 0.0000</span>
+        </div>
+        <div class="metric">
+          <span class="label">Bulk Density ρ_bulk</span>
+          <span id="rhoVal" class="val">0.000</span>
+          <span id="rhoThermoVal" class="sub">thermo: 0.500</span>
+        </div>
+        <div class="metric">
+          <span class="label">Density Slope ∂ρ/∂x</span>
+          <span id="gradVal" class="val">0.000</span>
+          <span id="gradExactVal" class="sub">DEHP: 0.000</span>
+        </div>
+        <div class="metric">
+          <span class="label">Boundary Balance</span>
+          <span id="balVal" class="val">0.000</span>
+          <span id="exclVal" class="sub">excl viol: 0</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="control-group">
+        <label><span>Left Injection Rate α</span><span id="alphaVal" style="font-family:var(--mono);">0.25</span></label>
+        <input id="alphaSlider" type="range" min="0.05" max="1.00" step="0.01" value="0.25" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Right Extraction Rate β</span><span id="betaVal" style="font-family:var(--mono);">0.25</span></label>
+        <input id="betaSlider" type="range" min="0.05" max="1.00" step="0.01" value="0.25" />
+        <div class="preset-row">
+          <button class="preset-btn regime-btn crit active" data-a="0.25" data-b="0.25">Shock</button>
+          <button class="preset-btn regime-btn" data-a="0.20" data-b="0.80">LD</button>
+          <button class="preset-btn regime-btn" data-a="0.80" data-b="0.20">HD</button>
+          <button class="preset-btn regime-btn" data-a="0.80" data-b="0.80">MC</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label><span>Lattice Length L</span><span id="lVal" style="font-family:var(--mono);">28 sites</span></label>
+        <div class="preset-row">
+          <button class="preset-btn l-btn" data-l="16">L = 16</button>
+          <button class="preset-btn l-btn active" data-l="28">L = 28</button>
+          <button class="preset-btn l-btn" data-l="40">L = 40</button>
+          <button class="preset-btn l-btn" data-l="56">L = 56</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label><span>Simulation Speed (MCS / frame)</span><span id="spdVal" style="font-family:var(--mono);">2</span></label>
+        <input id="spdSlider" type="range" min="1" max="8" step="1" value="2" />
+      </div>
+
+      <div class="btn-row" style="margin-top:8px;">
+        <button id="btnCopyYaml" class="btn teal" style="flex:1;">Copy YAML</button>
+        <button id="btnDownloadYaml" class="btn primary" style="flex:1;">Download experiment.yaml</button>
+      </div>
+      <div class="hint">
+        Exports a schema-valid <code>statphys.tasep_1d</code> spec (DOI <code>10.1088/0305-4470/26/7/011</code>) runnable via <code>phasebench run</code> and rendered with <code>tasep_1d_phase_diagram</code>.
+      </div>
+      <pre id="yamlPreview" class="yaml-preview"></pre>
+    </aside>
+  </main>
+
+  <script>
+    // =========================================================================
+    // PhaseBench Zero-Backend 1D Open-Boundary TASEP + Exact DEHP MPA Engine
+    // Matches src/phasebench/domains/statphys/tasep_1d.py
+    // =========================================================================
+
+    const state = {
+      alpha: 0.25,
+      beta: 0.25,
+      L: 28,
+      nReplicas: 24,
+      mcsPerFrame: 2,
+      kymoRows: 84,
+      running: true,
+      draggingPhase: false,
+    };
+
+    const sim = {
+      occ: null,         // Uint8Array(nReplicas * L)
+      lastHop: null,     // Uint8Array(L) flash indicators for replica 0
+      siteSums: null,    // Float64Array(L) accumulated across all replicas
+      bondJumps: null,   // Float64Array(L + 1) accumulated across all replicas
+      kymo: [],          // Array of Uint8Array(L) snapshots of replica 0
+      mcs: 0,
+      dehpJ: 0,
+      dehpRho: null,     // Float64Array(L)
+      dehpGrad: 0,
+      thermoPhase: 'shock',
+      thermoJ: 0,
+      thermoRho: 0.5,
+    };
+
+    // Exact thermodynamic-limit phase classifier
+    function dehpThermodynamicPhase(alpha, beta) {
+      if (alpha >= 0.5 && beta >= 0.5) {
+        return { phase: 'MC', J: 0.25, rho: 0.5 };
+      }
+      if (Math.abs(alpha - beta) < 0.015 && alpha < 0.5) {
+        return { phase: 'shock', J: alpha * (1.0 - alpha), rho: 0.5 };
+      }
+      if (alpha < beta && alpha < 0.5) {
+        return { phase: 'LD', J: alpha * (1.0 - alpha), rho: alpha };
+      }
+      return { phase: 'HD', J: beta * (1.0 - beta), rho: 1.0 - beta };
+    }
+
+    // Exact finite-L DEHP (1993) Matrix Product Ansatz current & site density profile
+    function dehpExactFiniteSize(L, alpha, beta) {
+      const a = 1.0 / alpha;
+      const b = 1.0 / beta;
+      const dim = L + 1;
+
+      function stepCLeft(c) {
+        const out = new Float64Array(dim);
+        for (let i = 1; i < dim; i++) out[i] += c[i - 1];
+        const suffix = new Float64Array(dim);
+        let acc = 0;
+        for (let i = dim - 1; i >= 0; i--) {
+          acc += c[i];
+          suffix[i] = acc;
+        }
+        out[0] += a * suffix[0];
+        for (let i = 1; i < dim; i++) out[i] += suffix[i];
+        return out;
+      }
+
+      function stepCRight(v) {
+        const out = new Float64Array(dim);
+        for (let i = 0; i < dim - 1; i++) out[i] += v[i + 1];
+        let pref = 0;
+        const v0 = v[0];
+        for (let i = 0; i < dim; i++) {
+          pref += v[i];
+          out[i] += a * v0;
+          if (i >= 1) out[i] += pref - v0;
+        }
+        return out;
+      }
+
+      function maxAbs(arr) {
+        let m = 0;
+        for (let i = 0; i < arr.length; i++) {
+          const av = Math.abs(arr[i]);
+          if (av > m) m = av;
+        }
+        return m > 0 ? m : 1.0;
+      }
+
+      function dot(u, v) {
+        let s = 0;
+        for (let i = 0; i < u.length; i++) s += u[i] * v[i];
+        return s;
+      }
+
+      const c0 = new Float64Array(dim);
+      c0[0] = 1.0;
+      const leftVecs = [c0];
+      const leftLogs = [0.0];
+      for (let step = 0; step < L; step++) {
+        const nxt = stepCLeft(leftVecs[leftVecs.length - 1]);
+        const sc = maxAbs(nxt);
+        for (let i = 0; i < dim; i++) nxt[i] /= sc;
+        leftVecs.push(nxt);
+        leftLogs.push(leftLogs[leftLogs.length - 1] + Math.log(sc));
+      }
+
+      const logB = Math.log(b);
+      let v0Shift = -Infinity;
+      const logV0 = new Float64Array(dim);
+      for (let q = 0; q < dim; q++) {
+        logV0[q] = q * logB;
+        if (logV0[q] > v0Shift) v0Shift = logV0[q];
+      }
+      const v0 = new Float64Array(dim);
+      for (let q = 0; q < dim; q++) v0[q] = Math.exp(logV0[q] - v0Shift);
+
+      const rightVecs = [v0];
+      const rightLogs = [v0Shift];
+      for (let step = 0; step < L; step++) {
+        const nxt = stepCRight(rightVecs[rightVecs.length - 1]);
+        const sc = maxAbs(nxt);
+        for (let i = 0; i < dim; i++) nxt[i] /= sc;
+        rightVecs.push(nxt);
+        rightLogs.push(rightLogs[rightLogs.length - 1] + Math.log(sc));
+      }
+
+      const logZL = Math.log(dot(leftVecs[L], rightVecs[0])) + leftLogs[L] + rightLogs[0];
+      const logZLm1 = Math.log(dot(leftVecs[L - 1], rightVecs[0])) + leftLogs[L - 1] + rightLogs[0];
+      const jExact = Math.exp(logZLm1 - logZL);
+
+      const rho = new Float64Array(L);
+      const dRight = new Float64Array(dim);
+      for (let i = 0; i < L; i++) {
+        const rv = rightVecs[L - 1 - i];
+        for (let q = 0; q < dim - 1; q++) dRight[q] = rv[q + 1];
+        dRight[dim - 1] = 0.0;
+        const num = dot(leftVecs[i], dRight);
+        rho[i] = Math.exp(Math.log(Math.max(1e-300, num)) + leftLogs[i] + rightLogs[L - 1 - i] - logZL);
+      }
+
+      return { J: jExact, rho };
+    }
+
+    function linearSlopeInterior(profile) {
+      const L = profile.length;
+      const start = L > 4 ? 1 : 0;
+      const end = L > 4 ? L - 1 : L;
+      const m = end - start;
+      let xMean = 0, yMean = 0;
+      for (let i = start; i < end; i++) {
+        xMean += i / (L - 1);
+        yMean += profile[i];
+      }
+      xMean /= m;
+      yMean /= m;
+      let num = 0, den = 0;
+      for (let i = start; i < end; i++) {
+        const dx = i / (L - 1) - xMean;
+        num += dx * (profile[i] - yMean);
+        den += dx * dx;
+      }
+      return den > 0 ? num / den : 0;
+    }
+
+    function recomputeDEHP() {
+      const tp = dehpThermodynamicPhase(state.alpha, state.beta);
+      sim.thermoPhase = tp.phase;
+      sim.thermoJ = tp.J;
+      sim.thermoRho = tp.rho;
+      const exact = dehpExactFiniteSize(state.L, state.alpha, state.beta);
+      sim.dehpJ = exact.J;
+      sim.dehpRho = exact.rho;
+      sim.dehpGrad = linearSlopeInterior(exact.rho);
+    }
+
+    function resetSimulation(keepBurnIn = true) {
+      recomputeDEHP();
+      const L = state.L;
+      const R = state.nReplicas;
+      sim.occ = new Uint8Array(R * L);
+      sim.lastHop = new Uint8Array(L);
+      sim.siteSums = new Float64Array(L);
+      sim.bondJumps = new Float64Array(L + 1);
+      sim.kymo = [];
+      sim.mcs = 0;
+
+      // Initialize replicas from DEHP profile for immediate physical steady-state feel
+      for (let r = 0; r < R; r++) {
+        const off = r * L;
+        for (let i = 0; i < L; i++) {
+          sim.occ[off + i] = Math.random() < sim.dehpRho[i] ? 1 : 0;
+        }
+      }
+
+      // Short burn-in so correlations establish before stats start
+      if (keepBurnIn) {
+        for (let b = 0; b < 40; b++) stepOneMCS(false);
+        sim.kymo = [];
+        for (let k = 0; k < 24; k++) stepOneMCS(true);
+      }
+      updateUIAndYAML();
+    }
+
+    // One uniformized random-sequential Monte Carlo sweep across all replicas
+    function stepOneMCS(recordStats = true) {
+      const L = state.L;
+      const R = state.nReplicas;
+      const nChan = L + 1;
+      const alpha = state.alpha;
+      const beta = state.beta;
+      const occ = sim.occ;
+      sim.lastHop.fill(0);
+
+      for (let r = 0; r < R; r++) {
+        const off = r * L;
+        for (let s = 0; s < nChan; s++) {
+          const k = (Math.random() * nChan) | 0;
+          if (k === 0) {
+            if (occ[off] === 0 && Math.random() < alpha) {
+              occ[off] = 1;
+              if (r === 0) sim.lastHop[0] = 1;
+              if (recordStats) sim.bondJumps[0] += 1;
+            }
+          } else if (k === L) {
+            if (occ[off + L - 1] === 1 && Math.random() < beta) {
+              occ[off + L - 1] = 0;
+              if (r === 0) sim.lastHop[L - 1] = 2;
+              if (recordStats) sim.bondJumps[L] += 1;
+            }
+          } else {
+            if (occ[off + k - 1] === 1 && occ[off + k] === 0) {
+              occ[off + k - 1] = 0;
+              occ[off + k] = 1;
+              if (r === 0) sim.lastHop[k] = 1;
+              if (recordStats) sim.bondJumps[k] += 1;
+            }
+          }
+        }
+        if (recordStats) {
+          for (let i = 0; i < L; i++) {
+            sim.siteSums[i] += occ[off + i];
+          }
+        }
+      }
+
+      if (recordStats) {
+        sim.mcs += 1;
+        const snap = new Uint8Array(L);
+        for (let i = 0; i < L; i++) snap[i] = occ[i];
+        sim.kymo.push(snap);
+        if (sim.kymo.length > state.kymoRows) sim.kymo.shift();
+      }
+    }
+
+    // =========================================================================
+    // Canvas Rendering (PhaseBench Publication Palette)
+    // =========================================================================
+
+    const trackCanvas = document.getElementById('trackKymoCanvas');
+    const ctxTop = trackCanvas.getContext('2d');
+    const phaseCanvas = document.getElementById('phaseProfileCanvas');
+    const ctxBot = phaseCanvas.getContext('2d');
+
+    function drawTopCanvas() {
+      const W = trackCanvas.width;
+      const H = trackCanvas.height;
+      ctxTop.clearRect(0, 0, W, H);
+      ctxTop.fillStyle = '#FFFFFF';
+      ctxTop.fillRect(0, 0, W, H);
+
+      const L = state.L;
+      const padL = 56;
+      const padR = 56;
+      const trackW = W - padL - padR;
+      const cellW = trackW / L;
+
+      // --- Top Strip: 1D Particle Exclusion Track ---
+      const trackY = 38;
+      ctxTop.strokeStyle = '#CBD5E1';
+      ctxTop.lineWidth = 2;
+      ctxTop.beginPath();
+      ctxTop.moveTo(padL, trackY);
+      ctxTop.lineTo(padL + trackW, trackY);
+      ctxTop.stroke();
+
+      // Left injection reservoir badge
+      ctxTop.fillStyle = '#E6F4F2';
+      ctxTop.strokeStyle = '#0F766E';
+      ctxTop.lineWidth = 1.3;
+      ctxTop.fillRect(8, trackY - 16, 40, 32);
+      ctxTop.strokeRect(8, trackY - 16, 40, 32);
+      ctxTop.fillStyle = '#0F766E';
+      ctxTop.font = '700 10px ui-monospace, Menlo, monospace';
+      ctxTop.textAlign = 'center';
+      ctxTop.fillText(`α=${state.alpha.toFixed(2)}`, 28, trackY + 3);
+
+      // Right extraction reservoir badge
+      ctxTop.fillStyle = '#FDF2F2';
+      ctxTop.strokeStyle = '#9E2A2B';
+      ctxTop.fillRect(W - 48, trackY - 16, 40, 32);
+      ctxTop.strokeRect(W - 48, trackY - 16, 40, 32);
+      ctxTop.fillStyle = '#9E2A2B';
+      ctxTop.fillText(`β=${state.beta.toFixed(2)}`, W - 28, trackY + 3);
+
+      let occCount = 0;
+      const rRad = Math.max(3.4, Math.min(8.5, cellW * 0.36));
+      for (let i = 0; i < L; i++) {
+        const cx = padL + (i + 0.5) * cellW;
+        const occVal = sim.occ[i];
+        occCount += occVal;
+
+        // Site slot
+        ctxTop.fillStyle = '#F8FAFC';
+        ctxTop.strokeStyle = '#CBD5E1';
+        ctxTop.lineWidth = 1;
+        ctxTop.beginPath();
+        ctxTop.arc(cx, trackY, rRad + 1.5, 0, Math.PI * 2);
+        ctxTop.fill();
+        ctxTop.stroke();
+
+        if (occVal === 1) {
+          ctxTop.fillStyle = sim.lastHop[i] === 1 ? '#0F766E' : '#162D4C';
+          ctxTop.beginPath();
+          ctxTop.arc(cx, trackY, rRad, 0, Math.PI * 2);
+          ctxTop.fill();
+        } else if (sim.lastHop[i] === 2) {
+          // Extracted particle ring
+          ctxTop.strokeStyle = '#9E2A2B';
+          ctxTop.lineWidth = 1.6;
+          ctxTop.beginPath();
+          ctxTop.arc(cx, trackY, rRad, 0, Math.PI * 2);
+          ctxTop.stroke();
+        }
+      }
+
+      document.getElementById('trackSummary').textContent =
+        `Occupied: ${occCount} / ${L} (${(occCount / L).toFixed(2)}) · Teal = active hop`;
+
+      // --- Bottom Strip: Space-Time Kymograph ---
+      const kyY0 = 76;
+      const kyH = H - kyY0 - 18;
+      ctxTop.fillStyle = '#162D4C';
+      ctxTop.font = '600 10px ui-monospace, Menlo, monospace';
+      ctxTop.textAlign = 'left';
+      ctxTop.fillText('Space-Time Kymograph (Replica 0, time flows downward ↓)', padL, kyY0 - 6);
+
+      ctxTop.fillStyle = '#F8FAFC';
+      ctxTop.fillRect(padL, kyY0, trackW, kyH);
+
+      const rows = sim.kymo.length;
+      const rowH = kyH / state.kymoRows;
+      for (let t = 0; t < rows; t++) {
+        const snap = sim.kymo[t];
+        const y = kyY0 + t * rowH;
+        for (let i = 0; i < L; i++) {
+          if (snap[i] === 1) {
+            ctxTop.fillStyle = '#162D4C';
+            ctxTop.fillRect(padL + i * cellW + 0.4, y, Math.max(1, cellW - 0.8), Math.ceil(rowH));
+          }
+        }
+      }
+
+      ctxTop.strokeStyle = '#94A3B8';
+      ctxTop.lineWidth = 1;
+      ctxTop.strokeRect(padL, kyY0, trackW, kyH);
+
+      // Axis labels
+      ctxTop.fillStyle = '#5A6778';
+      ctxTop.font = '9px ui-monospace, Menlo, monospace';
+      ctxTop.textAlign = 'center';
+      ctxTop.fillText('Site i = 1', padL + 22, H - 5);
+      ctxTop.fillText(`Site i = ${L}`, padL + trackW - 24, H - 5);
+      ctxTop.textAlign = 'right';
+      ctxTop.fillText('t', padL - 8, kyY0 + kyH * 0.5);
+    }
+
+    // Interactive Phase Diagram geometry on left side of bottom canvas
+    const phaseBox = { x0: 46, y0: 24, size: 162 };
+
+    function drawBottomCanvas() {
+      const W = phaseCanvas.width;
+      const H = phaseCanvas.height;
+      ctxBot.clearRect(0, 0, W, H);
+      ctxBot.fillStyle = '#FFFFFF';
+      ctxBot.fillRect(0, 0, W, H);
+
+      const midX = 248;
+      ctxBot.strokeStyle = '#E5EAF0';
+      ctxBot.lineWidth = 1;
+      ctxBot.beginPath();
+      ctxBot.moveTo(midX, 10);
+      ctxBot.lineTo(midX, H - 10);
+      ctxBot.stroke();
+
+      // --- Left Panel: (alpha, beta) LD / HD / MC Phase Diagram ---
+      const { x0, y0, size } = phaseBox;
+      ctxBot.fillStyle = '#162D4C';
+      ctxBot.font = '600 11px ui-monospace, Menlo, monospace';
+      ctxBot.textAlign = 'left';
+      ctxBot.fillText('Phase Diagram (α, β)', x0, 15);
+
+      const xA = (a) => x0 + a * size;
+      const yB = (b) => y0 + (1 - b) * size;
+
+      // Fill LD region: alpha < 0.5, beta > alpha
+      ctxBot.fillStyle = 'rgba(15, 118, 110, 0.11)';
+      ctxBot.beginPath();
+      ctxBot.moveTo(xA(0), yB(0));
+      ctxBot.lineTo(xA(0.5), yB(0.5));
+      ctxBot.lineTo(xA(0.5), yB(1.0));
+      ctxBot.lineTo(xA(0), yB(1.0));
+      ctxBot.closePath();
+      ctxBot.fill();
+
+      // Fill HD region: beta < 0.5, alpha > beta
+      ctxBot.fillStyle = 'rgba(22, 45, 76, 0.10)';
+      ctxBot.beginPath();
+      ctxBot.moveTo(xA(0), yB(0));
+      ctxBot.lineTo(xA(1.0), yB(0));
+      ctxBot.lineTo(xA(1.0), yB(0.5));
+      ctxBot.lineTo(xA(0.5), yB(0.5));
+      ctxBot.closePath();
+      ctxBot.fill();
+
+      // Fill MC region: alpha >= 0.5, beta >= 0.5
+      ctxBot.fillStyle = 'rgba(158, 42, 43, 0.08)';
+      ctxBot.fillRect(xA(0.5), yB(1.0), size * 0.5, size * 0.5);
+
+      // Phase boundaries
+      // 1st-order Shock coexistence line (alpha = beta < 0.5)
+      ctxBot.strokeStyle = '#9E2A2B';
+      ctxBot.lineWidth = 2.2;
+      ctxBot.beginPath();
+      ctxBot.moveTo(xA(0), yB(0));
+      ctxBot.lineTo(xA(0.5), yB(0.5));
+      ctxBot.stroke();
+
+      // 2nd-order boundaries to MC
+      ctxBot.save();
+      ctxBot.setLineDash([4, 3]);
+      ctxBot.strokeStyle = '#475569';
+      ctxBot.lineWidth = 1.3;
+      ctxBot.beginPath();
+      ctxBot.moveTo(xA(0.5), yB(0.5));
+      ctxBot.lineTo(xA(0.5), yB(1.0));
+      ctxBot.moveTo(xA(0.5), yB(0.5));
+      ctxBot.lineTo(xA(1.0), yB(0.5));
+      ctxBot.stroke();
+      ctxBot.restore();
+
+      // Phase labels
+      ctxBot.font = '700 10px ui-monospace, Menlo, monospace';
+      ctxBot.textAlign = 'center';
+      ctxBot.fillStyle = '#0F766E';
+      ctxBot.fillText('LD', xA(0.22), yB(0.75));
+      ctxBot.fillStyle = '#162D4C';
+      ctxBot.fillText('HD', xA(0.75), yB(0.22));
+      ctxBot.fillStyle = '#9E2A2B';
+      ctxBot.fillText('MC', xA(0.75), yB(0.75));
+      ctxBot.font = '9px ui-monospace, Menlo, monospace';
+      ctxBot.fillText('J=1/4', xA(0.75), yB(0.64));
+
+      // Frame
+      ctxBot.strokeStyle = '#475569';
+      ctxBot.lineWidth = 1.1;
+      ctxBot.strokeRect(x0, y0, size, size);
+
+      // Active (alpha, beta) cursor
+      const px = xA(state.alpha);
+      const py = yB(state.beta);
+      ctxBot.fillStyle = '#9E2A2B';
+      ctxBot.beginPath();
+      ctxBot.arc(px, py, 5.2, 0, Math.PI * 2);
+      ctxBot.fill();
+      ctxBot.strokeStyle = '#FFFFFF';
+      ctxBot.lineWidth = 1.5;
+      ctxBot.stroke();
+
+      // Axis ticks
+      ctxBot.fillStyle = '#5A6778';
+      ctxBot.font = '9px ui-monospace, Menlo, monospace';
+      ctxBot.textAlign = 'center';
+      ctxBot.fillText('0', x0, y0 + size + 12);
+      ctxBot.fillText('0.5', x0 + size * 0.5, y0 + size + 12);
+      ctxBot.fillText('1.0', x0 + size, y0 + size + 12);
+      ctxBot.fillText('α (inject)', x0 + size * 0.5, H - 4);
+      ctxBot.textAlign = 'right';
+      ctxBot.fillText('1.0', x0 - 4, y0 + 6);
+      ctxBot.fillText('0.5', x0 - 4, y0 + size * 0.5 + 3);
+      ctxBot.fillText('0', x0 - 4, y0 + size + 2);
+
+      // --- Right Panel: Density Profile rho(x) & Exact DEHP MPA ---
+      const rx0 = midX + 48;
+      const ry0 = 24;
+      const rw = W - rx0 - 18;
+      const rh = 162;
+      const L = state.L;
+
+      ctxBot.fillStyle = '#162D4C';
+      ctxBot.font = '600 11px ui-monospace, Menlo, monospace';
+      ctxBot.textAlign = 'left';
+      ctxBot.fillText(`Site Density Profile ρ(x) vs. Exact Finite-L DEHP (L = ${L})`, rx0, 15);
+
+      const mapX = (i) => rx0 + (i / (L - 1)) * rw;
+      const mapY = (val) => ry0 + (1 - Math.max(0, Math.min(1, val))) * rh;
+
+      // Grid lines
+      ctxBot.strokeStyle = '#F1F5F9';
+      ctxBot.lineWidth = 1;
+      for (const gv of [0, 0.25, 0.5, 0.75, 1.0]) {
+        const yg = mapY(gv);
+        ctxBot.beginPath();
+        ctxBot.moveTo(rx0, yg);
+        ctxBot.lineTo(rx0 + rw, yg);
+        ctxBot.stroke();
+        ctxBot.fillStyle = '#5A6778';
+        ctxBot.font = '9px ui-monospace, Menlo, monospace';
+        ctxBot.textAlign = 'right';
+        ctxBot.fillText(gv.toFixed(2), rx0 - 5, yg + 3);
+      }
+
+      // Thermodynamic bulk density reference line
+      ctxBot.save();
+      ctxBot.setLineDash([4, 3]);
+      ctxBot.strokeStyle = '#94A3B8';
+      ctxBot.lineWidth = 1.2;
+      ctxBot.beginPath();
+      ctxBot.moveTo(rx0, mapY(sim.thermoRho));
+      ctxBot.lineTo(rx0 + rw, mapY(sim.thermoRho));
+      ctxBot.stroke();
+      ctxBot.restore();
+
+      // Exact finite-L DEHP density curve
+      if (sim.dehpRho) {
+        ctxBot.strokeStyle = '#162D4C';
+        ctxBot.lineWidth = 2.2;
+        ctxBot.beginPath();
+        for (let i = 0; i < L; i++) {
+          const x = mapX(i), y = mapY(sim.dehpRho[i]);
+          if (i === 0) ctxBot.moveTo(x, y); else ctxBot.lineTo(x, y);
+        }
+        ctxBot.stroke();
+      }
+
+      // Live Monte Carlo ensemble-averaged density profile
+      if (sim.mcs > 0) {
+        const denom = sim.mcs * state.nReplicas;
+        ctxBot.strokeStyle = 'rgba(15, 118, 110, 0.55)';
+        ctxBot.lineWidth = 1.5;
+        ctxBot.beginPath();
+        for (let i = 0; i < L; i++) {
+          const x = mapX(i), y = mapY(sim.siteSums[i] / denom);
+          if (i === 0) ctxBot.moveTo(x, y); else ctxBot.lineTo(x, y);
+        }
+        ctxBot.stroke();
+
+        ctxBot.fillStyle = '#0F766E';
+        for (let i = 0; i < L; i++) {
+          const x = mapX(i), y = mapY(sim.siteSums[i] / denom);
+          ctxBot.beginPath();
+          ctxBot.arc(x, y, L > 40 ? 2.1 : 2.9, 0, Math.PI * 2);
+          ctxBot.fill();
+        }
+      }
+
+      // Axes
+      ctxBot.strokeStyle = '#475569';
+      ctxBot.lineWidth = 1.1;
+      ctxBot.beginPath();
+      ctxBot.moveTo(rx0, ry0);
+      ctxBot.lineTo(rx0, ry0 + rh);
+      ctxBot.lineTo(rx0 + rw, ry0 + rh);
+      ctxBot.stroke();
+
+      ctxBot.fillStyle = '#5A6778';
+      ctxBot.font = '10px ui-monospace, Menlo, monospace';
+      ctxBot.textAlign = 'center';
+      ctxBot.fillText('Normalized Chain Position x = (i − 1) / (L − 1)', rx0 + rw * 0.5, H - 4);
+    }
+
+    // =========================================================================
+    // Telemetry & Schema-Valid experiment.yaml Export
+    // =========================================================================
+
+    function buildTASEPExperimentYAML() {
+      const aStr = state.alpha.toFixed(2);
+      const bStr = state.beta.toFixed(2);
+      const previewL = String(state.L);
+      const paperL = String(Math.max(48, state.L + 16));
+      return [
+        'schema_version: "1.0"',
+        'experiment_id: statphys_tasep_1d',
+        'arxiv_doi: "10.1088/0305-4470/26/7/011"',
+        'domain: statphys',
+        'solver: statphys.tasep_1d',
+        'seed: 42',
+        'physics:',
+        `  alpha: ${aStr}`,
+        `  beta: ${bStr}`,
+        'compute_profiles:',
+        '  web_preview:',
+        `    L: ${previewL}`,
+        '    n_replicas: 32',
+        '    n_burn: 500',
+        '    n_measure: 800',
+        '    kymograph_steps: 100',
+        '  paper_grade:',
+        `    L: ${paperL}`,
+        '    n_replicas: 64',
+        '    n_burn: 1200',
+        '    n_measure: 2000',
+        '    kymograph_steps: 160',
+        'audit_thresholds:',
+        '  exclusion_violation: 0.0',
+        '  current_continuity_error: 0.06',
+        '  boundary_current_balance: 0.06',
+        '  dehp_current_rel_error: 0.04',
+        'observables:',
+        '  - name: statphys.tasep_current',
+        '  - name: statphys.tasep_bulk_density',
+        '  - name: statphys.tasep_density_gradient',
+        'figures:',
+        '  - recipe: tasep_1d_phase_diagram',
+        '    style: nature_double',
+        '    export_tex_macros: true',
+        'sweep:',
+        '  physics.alpha: [0.15, 0.25, 0.45, 0.75]',
+      ].join('\n') + '\n';
+    }
+
+    function updateTelemetry() {
+      const L = state.L;
+      const denom = Math.max(1, sim.mcs * state.nReplicas);
+      let jSum = 0;
+      for (let b = 0; b <= L; b++) jSum += sim.bondJumps[b] / denom;
+      const jMean = jSum / (L + 1);
+      const jIn = sim.bondJumps[0] / denom;
+      const jOut = sim.bondJumps[L] / denom;
+
+      const lo = Math.max(1, Math.floor(L / 3));
+      const hi = Math.max(lo + 1, Math.floor((2 * L) / 3));
+      let bulkSum = 0;
+      const mcProf = new Float64Array(L);
+      for (let i = 0; i < L; i++) {
+        mcProf[i] = sim.siteSums[i] / denom;
+        if (i >= lo && i < hi) bulkSum += mcProf[i];
+      }
+      const bulkRho = bulkSum / (hi - lo);
+      const mcGrad = linearSlopeInterior(mcProf);
+
+      document.getElementById('currVal').textContent = jMean.toFixed(4);
+      document.getElementById('currExactVal').textContent = `DEHP: ${sim.dehpJ.toFixed(4)}`;
+      document.getElementById('rhoVal').textContent = bulkRho.toFixed(3);
+      document.getElementById('rhoThermoVal').textContent = `thermo: ${sim.thermoRho.toFixed(3)}`;
+      document.getElementById('gradVal').textContent = (mcGrad >= 0 ? '+' : '') + mcGrad.toFixed(3);
+      document.getElementById('gradExactVal').textContent =
+        `DEHP: ${(sim.dehpGrad >= 0 ? '+' : '') + sim.dehpGrad.toFixed(3)}`;
+      document.getElementById('balVal').textContent = `|ΔJ|=${Math.abs(jIn - jOut).toFixed(3)}`;
+      document.getElementById('mcsBadge').textContent = `MCS: ${sim.mcs} · ${state.nReplicas} replicas`;
+    }
+
+    function updateUIAndYAML() {
+      document.getElementById('alphaVal').textContent = state.alpha.toFixed(2);
+      document.getElementById('betaVal').textContent = state.beta.toFixed(2);
+      document.getElementById('lVal').textContent = `${state.L} sites`;
+      document.getElementById('spdVal').textContent = String(state.mcsPerFrame);
+
+      const badge = document.getElementById('regimeBadge');
+      if (sim.thermoPhase === 'shock') {
+        badge.textContent = 'Shock Coexistence (α = β < 0.5)';
+        badge.className = 'regime-badge crit';
+      } else if (sim.thermoPhase === 'LD') {
+        badge.textContent = 'Low-Density Phase (LD: ρ = α)';
+        badge.className = 'regime-badge';
+      } else if (sim.thermoPhase === 'HD') {
+        badge.textContent = 'High-Density Phase (HD: ρ = 1 − β)';
+        badge.className = 'regime-badge navy';
+      } else {
+        badge.textContent = 'Maximal-Current Phase (MC: J = 1/4)';
+        badge.className = 'regime-badge crit';
+      }
+
+      document.getElementById('yamlPreview').textContent = buildTASEPExperimentYAML();
+      updateTelemetry();
+    }
+
+    // --- UI Wiring ---
+    const alphaSlider = document.getElementById('alphaSlider');
+    const betaSlider = document.getElementById('betaSlider');
+    const spdSlider = document.getElementById('spdSlider');
+
+    alphaSlider.addEventListener('input', () => {
+      state.alpha = parseFloat(alphaSlider.value);
+      document.querySelectorAll('.regime-btn').forEach((b) => b.classList.remove('active'));
+      resetSimulation(true);
+    });
+
+    betaSlider.addEventListener('input', () => {
+      state.beta = parseFloat(betaSlider.value);
+      document.querySelectorAll('.regime-btn').forEach((b) => b.classList.remove('active'));
+      resetSimulation(true);
+    });
+
+    spdSlider.addEventListener('input', () => {
+      state.mcsPerFrame = parseInt(spdSlider.value, 10);
+      document.getElementById('spdVal').textContent = String(state.mcsPerFrame);
+    });
+
+    document.querySelectorAll('.regime-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.alpha = parseFloat(btn.dataset.a);
+        state.beta = parseFloat(btn.dataset.b);
+        alphaSlider.value = state.alpha.toFixed(2);
+        betaSlider.value = state.beta.toFixed(2);
+        document.querySelectorAll('.regime-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        resetSimulation(true);
+      });
+    });
+
+    document.querySelectorAll('.l-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.L = parseInt(btn.dataset.l, 10);
+        document.querySelectorAll('.l-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        resetSimulation(true);
+      });
+    });
+
+    document.getElementById('btnToggle').addEventListener('click', (e) => {
+      state.running = !state.running;
+      e.target.textContent = state.running ? 'Pause' : 'Resume';
+    });
+
+    document.getElementById('btnStep').addEventListener('click', () => {
+      stepOneMCS(true);
+      updateTelemetry();
+      drawTopCanvas();
+      drawBottomCanvas();
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      resetSimulation(true);
+      drawTopCanvas();
+      drawBottomCanvas();
+    });
+
+    // Click/drag on left phase diagram to scrub (alpha, beta) directly
+    function scrubPhaseFromPointer(ev) {
+      const rect = phaseCanvas.getBoundingClientRect();
+      const x = ((ev.clientX - rect.left) / rect.width) * phaseCanvas.width;
+      const y = ((ev.clientY - rect.top) / rect.height) * phaseCanvas.height;
+      if (x < phaseBox.x0 - 8 || x > phaseBox.x0 + phaseBox.size + 8) return;
+      if (y < phaseBox.y0 - 8 || y > phaseBox.y0 + phaseBox.size + 8) return;
+      const a = Math.max(0.05, Math.min(1.0, (x - phaseBox.x0) / phaseBox.size));
+      const b = Math.max(0.05, Math.min(1.0, 1.0 - (y - phaseBox.y0) / phaseBox.size));
+      state.alpha = Math.round(a * 100) / 100;
+      state.beta = Math.round(b * 100) / 100;
+      alphaSlider.value = state.alpha.toFixed(2);
+      betaSlider.value = state.beta.toFixed(2);
+      document.querySelectorAll('.regime-btn').forEach((btn) => btn.classList.remove('active'));
+      resetSimulation(true);
+      drawTopCanvas();
+      drawBottomCanvas();
+    }
+
+    phaseCanvas.addEventListener('pointerdown', (ev) => {
+      state.draggingPhase = true;
+      scrubPhaseFromPointer(ev);
+    });
+    window.addEventListener('pointermove', (ev) => {
+      if (state.draggingPhase) scrubPhaseFromPointer(ev);
+    });
+    window.addEventListener('pointerup', () => {
+      state.draggingPhase = false;
+    });
+
+    document.getElementById('btnCopyYaml').addEventListener('click', (e) => {
+      const text = buildTASEPExperimentYAML();
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => {
+          e.target.textContent = 'Copied!';
+          setTimeout(() => { e.target.textContent = 'Copy YAML'; }, 1400);
+        });
+      }
+    });
+
+    document.getElementById('btnDownloadYaml').addEventListener('click', () => {
+      const blob = new Blob([buildTASEPExperimentYAML()], { type: 'text/yaml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'statphys_tasep_1d_experiment.yaml';
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    });
+
+    function animate() {
+      if (state.running) {
+        for (let k = 0; k < state.mcsPerFrame; k++) {
+          stepOneMCS(true);
+        }
+        updateTelemetry();
+        drawTopCanvas();
+        drawBottomCanvas();
+      }
+      requestAnimationFrame(animate);
+    }
+
+    resetSimulation(true);
+    drawTopCanvas();
+    drawBottomCanvas();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>

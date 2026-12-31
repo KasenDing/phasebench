@@ -50,6 +50,7 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         "swendsen_wang.html",
         "wang_landau.html",
         "spin_glass_pt.html",
+        "tasep.html",
         "tur_ring.html",
         "stochastic_resetting.html",
         "abp_mips.html",
@@ -75,6 +76,7 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
     abp_html = (WEB_DIR / "abp_mips.html").read_text(encoding="utf-8")
     demon_html = (WEB_DIR / "maxwell_demon.html").read_text(encoding="utf-8")
     floquet_html = (WEB_DIR / "floquet_lindblad.html").read_text(encoding="utf-8")
+    tasep_html = (WEB_DIR / "tasep.html").read_text(encoding="utf-8")
 
     for html in (
         gpe_html,
@@ -89,6 +91,7 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         abp_html,
         demon_html,
         floquet_html,
+        tasep_html,
     ):
         assert 'href="index.html"' in html
         assert 'href="gpe_vortex.html"' in html
@@ -105,6 +108,10 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
     assert 'href="maxwell_demon.html"' in demon_html
     assert 'href="hub.html"' in floquet_html
     assert 'href="floquet_lindblad.html"' in floquet_html
+    assert 'href="hub.html"' in tasep_html
+    assert 'href="tasep.html"' in tasep_html
+    assert not re.search(r'<script[^>]+src="https?://', tasep_html)
+    assert not re.search(r'<link[^>]+href="https?://', tasep_html)
     assert not re.search(r'<script[^>]+src="https?://', floquet_html)
     assert not re.search(r'<link[^>]+href="https?://', floquet_html)
 
@@ -130,6 +137,8 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
     assert "maxwell_demon_1d_info_engine" in demon_html
     assert "quantum.floquet_lindblad_1d" in floquet_html
     assert "floquet_lindblad_1d_ness" in floquet_html
+    assert "statphys.tasep_1d" in tasep_html
+    assert "tasep_1d_phase_diagram" in tasep_html
 
 
 def test_swendsen_wang_probe_exported_yaml_is_schema_valid_and_runnable(
@@ -587,7 +596,53 @@ def test_floquet_lindblad_probe_exported_yaml_is_schema_valid_and_runnable(
     assert "quantum.floquet_ness_purity" in artifact.observables
 
 
-def test_probe_hub_covers_all_thirteen_probes_and_metadata() -> None:
+def test_tasep_probe_exported_yaml_is_schema_valid_and_runnable(
+    tmp_path: Path,
+) -> None:
+    tasep_html = (WEB_DIR / "tasep.html").read_text(encoding="utf-8")
+    yaml_text = _extract_js_yaml_template(
+        tasep_html,
+        "buildTASEPExperimentYAML",
+        {
+            "aStr": "0.25",
+            "bStr": "0.25",
+            "previewL": "28",
+            "paperL": "48",
+        },
+    )
+    spec_path = tmp_path / "statphys_tasep_1d_experiment.yaml"
+    spec_path.write_text(yaml_text, encoding="utf-8")
+
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec = runner._load_and_validate(spec_path)
+    assert spec["solver"] == "statphys.tasep_1d"
+    assert spec["domain"] == "statphys"
+    assert spec["arxiv_doi"] == "10.1088/0305-4470/26/7/011"
+    assert spec["figures"][0]["recipe"] == "tasep_1d_phase_diagram"
+    recipe = get_recipe(spec["figures"][0]["recipe"])
+    assert recipe.name == "tasep_1d_phase_diagram"
+
+    fast_spec = dict(spec)
+    fast_spec["compute_profiles"] = {
+        "web_preview": {
+            "L": 20,
+            "n_replicas": 24,
+            "n_burn": 250,
+            "n_measure": 400,
+            "kymograph_steps": 60,
+        },
+        "paper_grade": spec["compute_profiles"]["paper_grade"],
+    }
+    fast_path = tmp_path / "fast_tasep.yaml"
+    fast_path.write_text(yaml.safe_dump(fast_spec, sort_keys=False), encoding="utf-8")
+    artifact = runner.run_single(fast_path, profile="web_preview")
+    assert artifact.audit.passed
+    assert "statphys.tasep_current" in artifact.observables
+    assert "statphys.tasep_bulk_density" in artifact.observables
+    assert "statphys.tasep_density_gradient" in artifact.observables
+
+
+def test_probe_hub_covers_all_fourteen_probes_and_metadata() -> None:
     registered_solvers = set(DefaultExperimentRunner()._solvers.keys())
 
     hub_path = WEB_DIR / "hub.html"
@@ -610,6 +665,7 @@ def test_probe_hub_covers_all_thirteen_probes_and_metadata() -> None:
         ("swendsen_wang.html", "statphys.swendsen_wang_2d", "swendsen_wang_2d_cluster_dynamics"),
         ("wang_landau.html", "statphys.wang_landau_ising_2d", "wang_landau_2d_dos"),
         ("spin_glass_pt.html", "statphys.spin_glass_2d_pt", "spin_glass_2d_pt_overlap"),
+        ("tasep.html", "statphys.tasep_1d", "tasep_1d_phase_diagram"),
         ("tur_ring.html", "thermo.tur_ring_1d", "tur_ring_1d_precision_bound"),
         ("stochastic_resetting.html", "thermo.stochastic_resetting_1d", "stochastic_resetting_1d_mfpt"),
         ("abp_mips.html", "thermo.abp_mips_2d", "abp_mips_2d_phase"),
@@ -626,6 +682,6 @@ def test_probe_hub_covers_all_thirteen_probes_and_metadata() -> None:
     for domain in ("all", "quantum", "statphys", "thermo"):
         assert f'data-domain="{domain}"' in html
     cli_paths = re.findall(r'data-cli="phasebench run (reproductions/[^"]+)"', html)
-    assert len(cli_paths) == 13, f"Expected 13 CLI paths in hub.html, found {len(cli_paths)}"
+    assert len(cli_paths) == 14, f"Expected 14 CLI paths in hub.html, found {len(cli_paths)}"
     for rel_spec in cli_paths:
         assert (REPO_ROOT / rel_spec).is_file(), f"Missing reproduction spec referenced by hub: {rel_spec}"

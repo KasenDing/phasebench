@@ -4,7 +4,7 @@ PhaseBench is organized around **four parallel capability pillars** rather than 
 
 ## Pillar 1: Audited Physics Solvers & Analytical Benchmarks (`domains/`)
 
-Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.7.0** symmetric **10 × 3** matrix is complete (**30 solvers**, **66 typed observables**, **30 recipes**, **30 reference reproductions**, **13 zero-backend browser probes**, and **318 tests**).
+Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.7.0** symmetric **10 × 3** matrix is complete (**30 solvers**, **66 typed observables**, **30 recipes**, **30 reference reproductions**, **14 zero-backend browser probes**, and **319 tests**).
 
 - **Quantum Mechanics (10 complete)**
   - [x] 1D Time-Dependent Schrödinger Equation (`quantum.tdse_1d_split_step`)
@@ -69,6 +69,7 @@ Goal: instant physical intuition with zero install, exporting schema-valid `expe
 - [x] Interactive 2D Active Brownian Particles (MIPS) probe (`web/abp_mips.html`) with live WCA dynamics, Otsu $P(\phi_{\text{loc}})$ bimodality, rolling swim-pressure ratio & GNF scaling, click-to-stir perturbation, and schema-valid YAML export
 - [x] **(v0.7.0)** Interactive 1D Brownian Maxwell's demon probe (`web/maxwell_demon.html`) with live feedback harmonic trap, stacked `P(W_ext)` PDF, Sagawa–Ueda GJE vs. efficacy `γ`, and schema-valid YAML export
 - [x] **(v0.7.0)** Interactive 1D Floquet–Lindblad NESS probe (`web/floquet_lindblad.html`) with exact CPTP superoperator unit-disk spectrum, complex density matrix `ρ_ss`, clickable Bessel CDT suppression curve, stroboscopic relaxation, and schema-valid YAML export
+- [x] **(v0.7.0)** Interactive 1D open-boundary TASEP probe (`web/tasep.html`) with live exclusion hopping track, space-time kymograph, clickable `(α, β)` LD/HD/MC phase diagram, exact finite-`L` DEHP shock density profiles, and schema-valid YAML export
 - [x] Unified three-domain probe hub (`web/hub.html`) with live domain filtering, instant search, and CLI copy
 - [ ] **(v0.6.x)** Enable automated GitHub Pages deployment (`.github/workflows/pages.yml`, requires `workflow` scope)
 - [ ] **(v0.7.0+)** Optional WebGL2 / WebGPU solver path for high-resolution 2D lattices (`512x512`) and large active-matter swarms
@@ -91,4 +92,4 @@ Goal: resilient high-throughput sweeps, reproducible audit-gated autonomous para
 - [x] **9 × 3 Physics Core**: Landed `quantum.chern_insulator_2d`, `statphys.spin_glass_2d_pt`, and `thermo.abp_mips_2d` with analytical tests, reference reproductions, and 1:1 `FigureRecipe`s.
 - [x] **Interactive Probes, IEEE Presets, FSS Helper & 7-Tool MCP**: Landed `web/chern_insulator.html`, `web/spin_glass_pt.html`, `web/abp_mips.html`, unified `web/hub.html`, `ieee_single`/`ieee_double` presets, `viz/fss.py`, and `phasebench_plot` / `phasebench_inspect_ledger` MCP tools, plus `docs/assets/hero_plate.svg` 9 × 3 matrix upgrade.
 - [x] **v0.7.0 10 × 3 Symmetric Physics Matrix**: Completed with `quantum.floquet_lindblad_1d`, `statphys.tasep_1d`, and `thermo.maxwell_demon_1d`, each paired with analytical benchmarks, `arxiv_doi` provenance, and 1:1 `FigureRecipe`s.
-- [ ] **Next Wave (v0.7.0 Infrastructure)**: Commit `.github/workflows/pages.yml` for GitHub Pages and build the 1D TASEP browser probe (`web/tasep.html`).
+- [ ] **Next Wave (v0.7.0 Infrastructure)**: Commit `.github/workflows/pages.yml` for GitHub Pages and build the Community Reproduction Gallery with `arxiv_doi` audit badges.

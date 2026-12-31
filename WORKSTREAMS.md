@@ -87,6 +87,7 @@ Any contributor or maintainer can pick up work on an open track without blocking
 - [x] Interactive 2D Active Brownian Particles (MIPS) probe (`web/abp_mips.html`) with Otsu $P(\phi_{\text{loc}})$ bimodality, swim-pressure ratio, and GNF scaling
 - [x] **(v0.7.0)** Interactive 1D Brownian Maxwell's demon probe (`web/maxwell_demon.html`) with live feedback trap, `P(W_ext)` histogram, Sagawa–Ueda GJE vs. efficacy, and YAML export
 - [x] **(v0.7.0)** Interactive 1D Floquet–Lindblad NESS probe (`web/floquet_lindblad.html`) with exact CPTP superoperator spectrum, NESS density matrix `ρ_ss`, Bessel CDT suppression, stroboscopic relaxation, and YAML export
+- [x] **(v0.7.0)** Interactive 1D open-boundary TASEP probe (`web/tasep.html`) with live exclusion hopping, kymograph, clickable `(α, β)` phase diagram, exact finite-`L` DEHP density profile, and YAML export
 - [x] Unified three-domain probe hub (`web/hub.html`) with live domain filtering, instant search, and CLI copy
 - [ ] **(v0.6.x)** Enable live GitHub Pages deployment (`.github/workflows/pages.yml`, requires `workflow` scope)
 - [ ] **(v0.7.0+)** WebGL2 / WebGPU solver option for `512x512` lattices and large active-matter swarms
