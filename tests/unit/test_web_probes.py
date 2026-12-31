@@ -50,6 +50,7 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         "wang_landau.html",
         "tur_ring.html",
         "stochastic_resetting.html",
+        "abp_mips.html",
     ]
     for name in expected:
         path = WEB_DIR / name
@@ -67,8 +68,19 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
     wl_html = (WEB_DIR / "wang_landau.html").read_text(encoding="utf-8")
     tur_html = (WEB_DIR / "tur_ring.html").read_text(encoding="utf-8")
     reset_html = (WEB_DIR / "stochastic_resetting.html").read_text(encoding="utf-8")
+    abp_html = (WEB_DIR / "abp_mips.html").read_text(encoding="utf-8")
 
-    for html in (gpe_html, skin_html, chern_html, ising_html, sw_html, wl_html, tur_html, reset_html):
+    for html in (
+        gpe_html,
+        skin_html,
+        chern_html,
+        ising_html,
+        sw_html,
+        wl_html,
+        tur_html,
+        reset_html,
+        abp_html,
+    ):
         assert 'href="index.html"' in html
         assert 'href="gpe_vortex.html"' in html
         assert 'href="non_hermitian_skin.html"' in html
@@ -78,6 +90,7 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         assert 'href="wang_landau.html"' in html
         assert 'href="tur_ring.html"' in html
         assert 'href="stochastic_resetting.html"' in html
+        assert 'href="abp_mips.html"' in html
 
     assert "quantum.gpe_2d_vortex" in gpe_html
     assert "gpe_2d_vortex_dynamics" in gpe_html
@@ -93,6 +106,8 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
     assert "tur_ring_1d_precision_bound" in tur_html
     assert "thermo.stochastic_resetting_1d" in reset_html
     assert "stochastic_resetting_1d_mfpt" in reset_html
+    assert "thermo.abp_mips_2d" in abp_html
+    assert "abp_mips_2d_phase" in abp_html
 
 
 def test_swendsen_wang_probe_exported_yaml_is_schema_valid_and_runnable(
@@ -301,6 +316,8 @@ def test_non_hermitian_skin_probe_exported_yaml_is_schema_valid_and_runnable(
     assert "quantum.skin_mean_ipr" in artifact.observables
     assert "quantum.skin_gbz_beta" in artifact.observables
     assert "quantum.skin_spectral_winding" in artifact.observables
+
+
 def test_wang_landau_probe_exported_yaml_is_schema_valid_and_runnable(
     tmp_path: Path,
 ) -> None:
@@ -379,3 +396,50 @@ def test_chern_insulator_probe_exported_yaml_is_schema_valid_and_runnable(
     assert "quantum.bulk_gap" in artifact.observables
     assert "quantum.edge_localization_weight" in artifact.observables
     assert artifact.observables["quantum.chern_number"].value == 1.0
+
+
+def test_abp_mips_probe_exported_yaml_is_schema_valid_and_runnable(
+    tmp_path: Path,
+) -> None:
+    abp_html = (WEB_DIR / "abp_mips.html").read_text(encoding="utf-8")
+    yaml_text = _extract_js_yaml_template(
+        abp_html,
+        "buildABPMIPSExperimentYAML",
+        {
+            "phiStr": "0.45",
+            "v0Str": "20.0",
+            "drStr": "0.20",
+            "previewN": "120",
+            "paperN": "225",
+        },
+    )
+    spec_path = tmp_path / "abp_mips_2d_experiment.yaml"
+    spec_path.write_text(yaml_text, encoding="utf-8")
+
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec = runner._load_and_validate(spec_path)
+    assert spec["solver"] == "thermo.abp_mips_2d"
+    assert spec["domain"] == "thermo"
+    assert spec["figures"][0]["recipe"] == "abp_mips_2d_phase"
+    recipe = get_recipe(spec["figures"][0]["recipe"])
+    assert recipe.name == "abp_mips_2d_phase"
+
+    fast_spec = dict(spec)
+    fast_spec["compute_profiles"] = {
+        "web_preview": {
+            "N": 64,
+            "dt": 5.0e-4,
+            "n_steps": 1000,
+            "warmup_frac": 0.55,
+            "sample_every": 25,
+            "field_grid": 16,
+        },
+        "paper_grade": spec["compute_profiles"]["paper_grade"],
+    }
+    fast_path = tmp_path / "fast_abp_mips.yaml"
+    fast_path.write_text(yaml.safe_dump(fast_spec, sort_keys=False), encoding="utf-8")
+    artifact = runner.run_single(fast_path, profile="web_preview")
+    assert artifact.audit.passed
+    assert "thermo.mips_density_bimodality" in artifact.observables
+    assert "thermo.swim_pressure" in artifact.observables
+    assert "thermo.giant_number_fluct_exp" in artifact.observables
