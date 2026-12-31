@@ -17,6 +17,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
 from phasebench.core.contracts import FigureArtifact, JournalStyle, RunArtifact
+from phasebench.core.storage import load_run_data
 from phasebench.viz.recipes import _save_and_qc
 from phasebench.viz.styles import apply_journal_style, mm_to_inches
 
@@ -66,8 +67,8 @@ class SpinGlass2DPTOverlapRecipe:
             phys, grid = _load_physics_and_grid_cfg(run)
             p_afm = float(phys.get("p_afm", 0.5))
             bond_mode = str(phys.get("bond_mode", "bimodal"))
-            data = np.load(run.data_h5_path)
-            arrs = {k: np.asarray(data[k], dtype=np.float64) for k in data.files}
+            data = load_run_data(run.data_h5_path)
+            arrs = {k: np.asarray(data[k], dtype=np.float64) for k in data}
             frust_map = arrs["last_frustration_map"]
             frust_frac = float(np.mean(frust_map))
 

@@ -17,6 +17,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
 from phasebench.core.contracts import FigureArtifact, JournalStyle, RunArtifact
+from phasebench.core.storage import load_run_data
 from phasebench.domains.thermo.stochastic_resetting_1d import (
     laplace_ness_pdf,
     optimal_resetting_rate,
@@ -84,7 +85,7 @@ class StochasticResetting1DMFPTRecipe:
             ref_D = D
             ref_x0 = x0
 
-            data = np.load(run.data_h5_path)
+            data = load_run_data(run.data_h5_path)
             fpt = np.asarray(data["fpt_samples"], dtype=np.float64)
 
             obs_mfpt = run.observables.get("thermo.resetting_mfpt")

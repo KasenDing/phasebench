@@ -16,6 +16,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
 from phasebench.core.contracts import FigureArtifact, JournalStyle, RunArtifact
+from phasebench.core.storage import load_run_data
 from phasebench.domains.statphys.percolation_2d import (
     CARDY_SQUARE_CROSSING_PROB,
     PERCOLATION_2D_DF,
@@ -52,7 +53,7 @@ class Percolation2DCriticalRecipe:
         p_c = SITE_PERCOLATION_2D_PC
 
         for run in runs:
-            data = np.load(run.data_h5_path)
+            data = load_run_data(run.data_h5_path)
             p_val = float(data["p"])
             lattice_size = int(data["L"])
             if "exact_pc" in data:

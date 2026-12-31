@@ -17,6 +17,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
 from phasebench.core.contracts import FigureArtifact, JournalStyle, RunArtifact
+from phasebench.core.storage import load_run_data
 from phasebench.domains.quantum.non_hermitian_skin_1d import exact_gbz_beta
 from phasebench.viz.recipes import _save_and_qc
 from phasebench.viz.styles import apply_journal_style, mm_to_inches
@@ -94,7 +95,7 @@ class NonHermitianSkin1DSpectrumRecipe:
             dimer = float(phys.get("dimerization", 0.0))
             g_ratio = gamma / t if t > 0.0 else gamma
 
-            data = np.load(run.data_h5_path)
+            data = load_run_data(run.data_h5_path)
             site_idx = np.asarray(data["site_indices"], dtype=np.float64)
             n_sites = int(site_idx.size)
 
@@ -124,7 +125,7 @@ class NonHermitianSkin1DSpectrumRecipe:
             score = abs(abs(g_ratio) - 0.45) + (2.0 if abs(g_ratio) < 1e-6 else 0.0)
             if best_snap_score is None or score < best_snap_score:
                 best_snap_score = score
-                snap_data = {k: np.asarray(data[k], dtype=np.float64) for k in data.files}
+                snap_data = {k: np.asarray(data[k], dtype=np.float64) for k in data}
                 snap_t = t
                 snap_gamma = gamma
                 snap_model = model

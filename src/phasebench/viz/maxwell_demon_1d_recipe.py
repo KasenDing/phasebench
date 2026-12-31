@@ -9,6 +9,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 
 from phasebench.core.contracts import FigureArtifact, JournalStyle, RunArtifact
+from phasebench.core.storage import load_run_data
 from phasebench.domains.thermo.maxwell_demon_1d import (
     sagawa_ueda_exact_efficacy,
     sagawa_ueda_exact_mutual_info,
@@ -43,8 +44,7 @@ class MaxwellDemon1DInfoEngineRecipe:
 
         loaded = []
         for run in runs:
-            with np.load(run.data_h5_path) as npz:
-                d = {k: npz[k] for k in npz.files}
+            d = load_run_data(run.data_h5_path)
             loaded.append((run, d))
 
         is_wide = style.width_mm >= 130.0
