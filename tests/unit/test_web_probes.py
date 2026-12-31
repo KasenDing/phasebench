@@ -48,6 +48,7 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         "ising.html",
         "swendsen_wang.html",
         "wang_landau.html",
+        "spin_glass_pt.html",
         "tur_ring.html",
         "stochastic_resetting.html",
         "abp_mips.html",
@@ -66,6 +67,7 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
     ising_html = (WEB_DIR / "ising.html").read_text(encoding="utf-8")
     sw_html = (WEB_DIR / "swendsen_wang.html").read_text(encoding="utf-8")
     wl_html = (WEB_DIR / "wang_landau.html").read_text(encoding="utf-8")
+    sg_html = (WEB_DIR / "spin_glass_pt.html").read_text(encoding="utf-8")
     tur_html = (WEB_DIR / "tur_ring.html").read_text(encoding="utf-8")
     reset_html = (WEB_DIR / "stochastic_resetting.html").read_text(encoding="utf-8")
     abp_html = (WEB_DIR / "abp_mips.html").read_text(encoding="utf-8")
@@ -77,6 +79,7 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         ising_html,
         sw_html,
         wl_html,
+        sg_html,
         tur_html,
         reset_html,
         abp_html,
@@ -88,6 +91,7 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         assert 'href="ising.html"' in html
         assert 'href="swendsen_wang.html"' in html
         assert 'href="wang_landau.html"' in html
+        assert 'href="spin_glass_pt.html"' in html
         assert 'href="tur_ring.html"' in html
         assert 'href="stochastic_resetting.html"' in html
         assert 'href="abp_mips.html"' in html
@@ -102,6 +106,8 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
     assert "swendsen_wang_2d_cluster_dynamics" in sw_html
     assert "statphys.wang_landau_ising_2d" in wl_html
     assert "wang_landau_2d_dos" in wl_html
+    assert "statphys.spin_glass_2d_pt" in sg_html
+    assert "spin_glass_2d_pt_overlap" in sg_html
     assert "thermo.tur_ring_1d" in tur_html
     assert "tur_ring_1d_precision_bound" in tur_html
     assert "thermo.stochastic_resetting_1d" in reset_html
@@ -443,3 +449,54 @@ def test_abp_mips_probe_exported_yaml_is_schema_valid_and_runnable(
     assert "thermo.mips_density_bimodality" in artifact.observables
     assert "thermo.swim_pressure" in artifact.observables
     assert "thermo.giant_number_fluct_exp" in artifact.observables
+
+
+def test_spin_glass_pt_probe_exported_yaml_is_schema_valid_and_runnable(
+    tmp_path: Path,
+) -> None:
+    sg_html = (WEB_DIR / "spin_glass_pt.html").read_text(encoding="utf-8")
+    yaml_text = _extract_js_yaml_template(
+        sg_html,
+        "buildSpinGlassExperimentYAML",
+        {
+            "bondMode": "bimodal",
+            "pAfmStr": "0.50",
+            "tMinStr": "0.50",
+            "tMaxStr": "3.20",
+            "previewL": "6",
+            "paperL": "8",
+            "previewM": "12",
+            "paperM": "16",
+        },
+    )
+    spec_path = tmp_path / "statphys_spin_glass_2d_pt_experiment.yaml"
+    spec_path.write_text(yaml_text, encoding="utf-8")
+
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec = runner._load_and_validate(spec_path)
+    assert spec["solver"] == "statphys.spin_glass_2d_pt"
+    assert spec["domain"] == "statphys"
+    assert spec["figures"][0]["recipe"] == "spin_glass_2d_pt_overlap"
+    recipe = get_recipe(spec["figures"][0]["recipe"])
+    assert recipe.name == "spin_glass_2d_pt_overlap"
+
+    fast_spec = dict(spec)
+    fast_spec["compute_profiles"] = {
+        "web_preview": {
+            "L": 6,
+            "n_temps": 10,
+            "n_disorder": 4,
+            "n_therm": 120,
+            "n_measure": 240,
+            "swap_interval": 2,
+            "measure_interval": 2,
+        },
+        "paper_grade": spec["compute_profiles"]["paper_grade"],
+    }
+    fast_path = tmp_path / "fast_spin_glass.yaml"
+    fast_path.write_text(yaml.safe_dump(fast_spec, sort_keys=False), encoding="utf-8")
+    artifact = runner.run_single(fast_path, profile="web_preview")
+    assert artifact.audit.passed
+    assert "statphys.ea_order_parameter" in artifact.observables
+    assert "statphys.sg_susceptibility" in artifact.observables
+    assert "statphys.pt_swap_acceptance" in artifact.observables
