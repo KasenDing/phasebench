@@ -1,0 +1,1156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhaseBench — 2D Active Brownian Particles (MIPS) Probe</title>
+  <style>
+    :root {
+      --navy: #162D4C;
+      --teal: #0F766E;
+      --teal-soft: #E6F4F2;
+      --burgundy: #9E2A2B;
+      --amber: #B45309;
+      --slate: #475569;
+      --bg: #FAFBFC;
+      --surface: #FFFFFF;
+      --border: #DCE2E8;
+      --text: #1A2433;
+      --muted: #5A6778;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.45; }
+    header {
+      border-bottom: 1px solid var(--border); background: var(--surface);
+      padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 18px; color: var(--navy); }
+    .brand span { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .nav-links { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .nav-pill {
+      font-size: 12px; font-family: var(--mono); padding: 5px 10px; border-radius: 4px;
+      border: 1px solid var(--border); text-decoration: none; color: var(--navy); background: var(--bg);
+    }
+    .nav-pill.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    main {
+      max-width: 1180px; margin: 20px auto; padding: 0 20px 32px;
+      display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      font-family: var(--sans); font-size: 12px; font-weight: 600; padding: 6px 11px;
+      border-radius: 4px; border: 1px solid var(--border); background: var(--surface); color: var(--navy); cursor: pointer;
+    }
+    .btn.primary { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .btn.teal { background: var(--teal); color: #FFF; border-color: var(--teal); }
+    .btn.active-toggle { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+    .btn:hover { opacity: 0.9; }
+    .regime-badge {
+      font-family: var(--mono); font-size: 11px; font-weight: 600; padding: 3px 8px;
+      border-radius: 3px; background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal);
+    }
+    .regime-badge.mips { background: #FDF2F2; color: var(--burgundy); border-color: var(--burgundy); }
+    .regime-badge.passive { background: #F1F5F9; color: var(--slate); border-color: #CBD5E1; }
+    .stage-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+      padding: 8px 10px; margin-bottom: 10px;
+    }
+    .stage-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap;
+    }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+    canvas { width: 100%; display: block; border-radius: 3px; }
+    #arenaCanvas { height: 295px; background: #FFFFFF; border: 1px solid #E5EAF0; cursor: crosshair; }
+    #telemetryCanvas { height: 205px; background: #FFFFFF; border: 1px solid #E5EAF0; }
+    .telemetry {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px;
+      font-family: var(--mono); font-size: 12px;
+    }
+    @media (max-width: 560px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 8px 6px; text-align: center; }
+    .metric .label { display: block; font-size: 10px; color: var(--muted); }
+    .metric .val { font-size: 14px; font-weight: 700; color: var(--navy); }
+    .metric .sub { display: block; font-size: 10px; color: var(--teal); margin-top: 2px; }
+    .control-group { margin-bottom: 14px; }
+    .control-group label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    .control-group input[type="range"] { width: 100%; accent-color: var(--navy); }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .preset-btn {
+      flex: 1; min-width: 72px; font-size: 11px; font-family: var(--mono); padding: 4px 6px;
+      border: 1px solid var(--border); border-radius: 3px; background: var(--bg); color: var(--navy); cursor: pointer;
+    }
+    .preset-btn.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .preset-btn.mips-btn { border-color: var(--burgundy); color: var(--burgundy); }
+    .preset-btn.mips-btn.active { background: var(--burgundy); color: #FFF; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    pre.yaml-preview {
+      margin: 10px 0 0; padding: 10px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 4px; font-family: var(--mono); font-size: 11px; max-height: 220px; overflow: auto; white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PhaseBench</h1>
+      <span>2D Active Brownian Particles (MIPS) Probe · thermo.abp_mips_2d</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-pill" href="index.html">Quantum · 2D Wavepacket</a>
+      <a class="nav-pill" href="gpe_vortex.html">Quantum · 2D GPE Vortex</a>
+      <a class="nav-pill" href="non_hermitian_skin.html">Quantum · 1D NH Skin</a>
+      <a class="nav-pill" href="chern_insulator.html">Quantum · 2D Chern Insulator</a>
+      <a class="nav-pill" href="ising.html">StatPhys · 2D Ising</a>
+      <a class="nav-pill" href="swendsen_wang.html">StatPhys · 2D Swendsen–Wang</a>
+      <a class="nav-pill" href="wang_landau.html">StatPhys · 2D Wang–Landau</a>
+      <a class="nav-pill" href="tur_ring.html">Thermo · 1D TUR Ring</a>
+      <a class="nav-pill" href="stochastic_resetting.html">Thermo · 1D Resetting</a>
+      <a class="nav-pill active" href="abp_mips.html">Thermo · 2D ABP MIPS</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <div class="btn-row">
+          <button id="btnPlay" class="btn primary">Pause</button>
+          <button id="btnReset" class="btn teal">Reset Lattice</button>
+          <button id="btnField" class="btn active-toggle">Density Field</button>
+          <button id="btnArrows" class="btn active-toggle">Quivers</button>
+          <span id="regimeBadge" class="regime-badge mips">MIPS Phase Coexistence</span>
+        </div>
+        <span id="simClock" style="font-family:var(--mono);font-size:11px;color:var(--slate);">t = 0.00 · click box to stir</span>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>
+            <span class="legend-dot" style="background:#162D4C"></span>ABP Disks (WCA)
+            &nbsp;
+            <span class="legend-dot" style="background:#9E2A2B"></span>Propulsion e(θ) / P(φ_loc)
+            &nbsp;
+            <span class="legend-dot" style="background:#0F766E"></span>Otsu φ_gas, φ_liq
+          </span>
+          <span>Left: 2D Periodic Box · Right: Local Packing Distribution P(φ_loc)</span>
+        </div>
+        <canvas id="arenaCanvas" width="760" height="295"></canvas>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>
+            <span class="legend-dot" style="background:#162D4C"></span>P_swim / P_swim^(0)
+            &nbsp;
+            <span class="legend-dot" style="background:#9E2A2B"></span>Bimodality Δφ / GNF Fit
+            &nbsp;
+            <span class="legend-dot" style="background:#0F766E"></span>Equilibrium ⟨N⟩^(1/2)
+          </span>
+          <span id="gnfSummary">Random periodic sub-windows · 32 samples</span>
+        </div>
+        <canvas id="telemetryCanvas" width="760" height="205"></canvas>
+      </div>
+
+      <div class="telemetry">
+        <div class="metric">
+          <span class="label">Péclet Pe</span>
+          <span id="peVal" class="val">100.0</span>
+          <span id="peSub" class="sub">v0 / (σ D_r)</span>
+        </div>
+        <div class="metric">
+          <span class="label">Bimodality Δφ</span>
+          <span id="bimodVal" class="val">0.000</span>
+          <span id="bimodSub" class="sub">φ_gas / φ_liq</span>
+        </div>
+        <div class="metric">
+          <span class="label">Swim P / P^(0)</span>
+          <span id="swimVal" class="val">1.000</span>
+          <span id="swimSub" class="sub">P_swim 0.0</span>
+        </div>
+        <div class="metric">
+          <span class="label">GNF Exp α</span>
+          <span id="gnfVal" class="val">0.50</span>
+          <span id="gnfSub" class="sub">cluster 0%</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="control-group">
+        <label><span>Self-Propulsion Speed v₀</span><span id="v0Label">20.0</span></label>
+        <input id="v0Slider" type="range" min="0" max="32" step="0.5" value="20" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Global Packing Fraction φ</span><span id="phiLabel">0.45</span></label>
+        <input id="phiSlider" type="range" min="0.15" max="0.65" step="0.01" value="0.45" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Rotational Diffusivity D_r</span><span id="drLabel">0.20</span></label>
+        <input id="drSlider" type="range" min="0.10" max="1.00" step="0.02" value="0.20" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Particle Count N</span><span id="nLabel">140</span></label>
+        <input id="nSlider" type="range" min="80" max="220" step="10" value="140" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Active Matter Presets</span></label>
+        <div class="preset-row">
+          <button class="preset-btn" data-v0="0" data-phi="0.45" data-dr="0.20">Passive</button>
+          <button class="preset-btn" data-v0="6" data-phi="0.25" data-dr="0.20">Dilute Gas</button>
+          <button class="preset-btn active" data-v0="20" data-phi="0.45" data-dr="0.20">MIPS Onset</button>
+          <button class="preset-btn mips-btn" data-v0="26" data-phi="0.52" data-dr="0.20">Deep MIPS</button>
+        </div>
+        <p class="hint">
+          Purely repulsive WCA disks self-trap at high Pe = v₀/(σD_r), suppressing swim pressure
+          P_swim &lt; P_swim^(0) and driving giant number fluctuations α &gt; 0.5.
+        </p>
+      </div>
+
+      <div class="control-group" style="border-top:1px solid var(--border); padding-top:12px;">
+        <label><span>PhaseBench v1.0 Experiment YAML</span></label>
+        <div class="btn-row">
+          <button id="btnDownload" class="btn primary">Download YAML</button>
+          <button id="btnCopy" class="btn">Copy YAML</button>
+        </div>
+        <pre id="yamlPreview" class="yaml-preview"></pre>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const WCA_CUTOFF = Math.pow(2.0, 1.0 / 6.0);
+    const WCA_CUTOFF2 = WCA_CUTOFF * WCA_CUTOFF;
+    const RMIN2 = 0.72 * 0.72;
+    const FORCE_CAP = 800.0;
+    const SIGMA = 1.0;
+    const EPS = 1.0;
+    const DT_TRANS = 0.05;
+    const MOBILITY = 1.0;
+    const DT_STEP = 0.00075;
+    const SUBSTEPS_PER_FRAME = 10;
+    const FIELD_GRID = 18;
+    const GNF_FRACS = [0.18, 0.24, 0.30, 0.38, 0.46];
+
+    const state = {
+      v0: 20.0,
+      phi: 0.45,
+      Dr: 0.20,
+      N: 140,
+      L: 15.63,
+      running: true,
+      showField: true,
+      showArrows: true,
+      simTime: 0.0,
+      frameCount: 0,
+      px: new Float64Array(0),
+      py: new Float64Array(0),
+      theta: new Float64Array(0),
+      fx: new Float64Array(0),
+      fy: new Float64Array(0),
+      field: new Float64Array(FIELD_GRID * FIELD_GRID),
+      histCenters: new Float64Array(32),
+      histDensity: new Float64Array(32),
+      bimod: { deltaPhi: 0, phiDilute: 0.45, phiDense: 0.45 },
+      pSwim: 0.0,
+      pSwimIdeal: 1.0,
+      gnfMeans: new Float64Array(GNF_FRACS.length),
+      gnfStds: new Float64Array(GNF_FRACS.length),
+      gnfAlpha: 0.5,
+      clusterFrac: 0.0,
+      historyTime: [],
+      historySwimRatio: [],
+      historyBimod: [],
+    };
+
+    // Deterministic Box-Muller normal variate cache
+    let gaussSpare = null;
+    function randn() {
+      if (gaussSpare !== null) {
+        const v = gaussSpare;
+        gaussSpare = null;
+        return v;
+      }
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      const mag = Math.sqrt(-2.0 * Math.log(u));
+      gaussSpare = mag * Math.sin(2.0 * Math.PI * v);
+      return mag * Math.cos(2.0 * Math.PI * v);
+    }
+
+    function computeBoxL(N, phi) {
+      return Math.sqrt(N * 0.25 * Math.PI * SIGMA * SIGMA / Math.max(phi, 1e-4));
+    }
+
+    function initParticles() {
+      const N = state.N;
+      state.L = computeBoxL(N, state.phi);
+      const L = state.L;
+      state.px = new Float64Array(N);
+      state.py = new Float64Array(N);
+      state.theta = new Float64Array(N);
+      state.fx = new Float64Array(N);
+      state.fy = new Float64Array(N);
+
+      const nSide = Math.ceil(Math.sqrt(N));
+      const spacing = L / nSide;
+      let idx = 0;
+      for (let iy = 0; iy < nSide && idx < N; iy++) {
+        for (let ix = 0; ix < nSide && idx < N; ix++) {
+          const jx = (Math.random() - 0.5) * 0.16 * spacing;
+          const jy = (Math.random() - 0.5) * 0.16 * spacing;
+          state.px[idx] = ((ix + 0.5) * spacing + jx + L) % L;
+          state.py[idx] = ((iy + 0.5) * spacing + jy + L) % L;
+          state.theta[idx] = Math.random() * 2.0 * Math.PI;
+          idx++;
+        }
+      }
+      state.simTime = 0.0;
+      state.frameCount = 0;
+      state.historyTime = [];
+      state.historySwimRatio = [];
+      state.historyBimod = [];
+      computeDiagnostics();
+    }
+
+    function rescaleBoxForPhi(newPhi) {
+      const oldL = state.L;
+      state.phi = newPhi;
+      state.L = computeBoxL(state.N, state.phi);
+      const scale = state.L / oldL;
+      for (let i = 0; i < state.N; i++) {
+        state.px[i] = (state.px[i] * scale) % state.L;
+        state.py[i] = (state.py[i] * scale) % state.L;
+      }
+    }
+
+    function computeWCAForces() {
+      const N = state.N;
+      const L = state.L;
+      const invL = 1.0 / L;
+      const px = state.px;
+      const py = state.py;
+      const fx = state.fx;
+      const fy = state.fy;
+      fx.fill(0.0);
+      fy.fill(0.0);
+
+      // Periodic spatial cell list for O(N) pair evaluation
+      const nCells = Math.max(3, Math.floor(L / WCA_CUTOFF));
+      const head = new Int32Array(nCells * nCells).fill(-1);
+      const next = new Int32Array(N).fill(-1);
+      const cellScale = nCells * invL;
+
+      for (let i = 0; i < N; i++) {
+        const cx = Math.min(nCells - 1, Math.floor(px[i] * cellScale));
+        const cy = Math.min(nCells - 1, Math.floor(py[i] * cellScale));
+        const c = cy * nCells + cx;
+        next[i] = head[c];
+        head[c] = i;
+      }
+
+      for (let cy = 0; cy < nCells; cy++) {
+        for (let cx = 0; cx < nCells; cx++) {
+          const c0 = cy * nCells + cx;
+          for (let i = head[c0]; i !== -1; i = next[i]) {
+            for (let dyCell = -1; dyCell <= 1; dyCell++) {
+              const ny = (cy + dyCell + nCells) % nCells;
+              for (let dxCell = -1; dxCell <= 1; dxCell++) {
+                const nx = (cx + dxCell + nCells) % nCells;
+                const c1 = ny * nCells + nx;
+                for (let j = head[c1]; j !== -1; j = next[j]) {
+                  if (j <= i) continue;
+                  let dx = px[i] - px[j];
+                  let dy = py[i] - py[j];
+                  dx -= L * Math.round(dx * invL);
+                  dy -= L * Math.round(dy * invL);
+                  const r2 = dx * dx + dy * dy;
+                  if (r2 < WCA_CUTOFF2) {
+                    const r2Eff = r2 < RMIN2 ? RMIN2 : r2;
+                    const invR2 = 1.0 / r2Eff;
+                    const invR6 = invR2 * invR2 * invR2;
+                    let fOverR = 24.0 * EPS * (2.0 * invR6 * invR6 - invR6) * invR2;
+                    if (fOverR > FORCE_CAP) fOverR = FORCE_CAP;
+                    const fxij = fOverR * dx;
+                    const fyij = fOverR * dy;
+                    fx[i] += fxij;
+                    fy[i] += fyij;
+                    fx[j] -= fxij;
+                    fy[j] -= fyij;
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+
+    function stepSimulation(nSubsteps) {
+      const N = state.N;
+      const L = state.L;
+      const v0 = state.v0;
+      const sT = Math.sqrt(2.0 * DT_TRANS * DT_STEP);
+      const sR = Math.sqrt(2.0 * state.Dr * DT_STEP);
+      const px = state.px;
+      const py = state.py;
+      const theta = state.theta;
+      const fx = state.fx;
+      const fy = state.fy;
+
+      for (let s = 0; s < nSubsteps; s++) {
+        computeWCAForces();
+        for (let i = 0; i < N; i++) {
+          const ct = Math.cos(theta[i]);
+          const st = Math.sin(theta[i]);
+          let nx = px[i] + (v0 * ct + MOBILITY * fx[i]) * DT_STEP + sT * randn();
+          let ny = py[i] + (v0 * st + MOBILITY * fy[i]) * DT_STEP + sT * randn();
+          nx %= L; if (nx < 0) nx += L;
+          ny %= L; if (ny < 0) ny += L;
+          px[i] = nx;
+          py[i] = ny;
+          let nt = theta[i] + sR * randn();
+          nt %= (2.0 * Math.PI);
+          if (nt < 0) nt += 2.0 * Math.PI;
+          theta[i] = nt;
+        }
+        state.simTime += DT_STEP;
+      }
+    }
+
+    function computeOtsuBimodality(arr) {
+      const n = arr.length;
+      if (n < 4) return { deltaPhi: 0, phiDilute: state.phi, phiDense: state.phi };
+      const sorted = Float64Array.from(arr).sort();
+      let thresh = sorted[Math.floor(n / 2)];
+      for (let iter = 0; iter < 12; iter++) {
+        let loSum = 0, loCnt = 0, hiSum = 0, hiCnt = 0;
+        for (let i = 0; i < n; i++) {
+          if (arr[i] <= thresh) { loSum += arr[i]; loCnt++; }
+          else { hiSum += arr[i]; hiCnt++; }
+        }
+        if (loCnt === 0 || hiCnt === 0) break;
+        const nextT = 0.5 * (loSum / loCnt + hiSum / hiCnt);
+        if (Math.abs(nextT - thresh) < 1e-8) { thresh = nextT; break; }
+        thresh = nextT;
+      }
+      let loSum = 0, loCnt = 0, hiSum = 0, hiCnt = 0;
+      for (let i = 0; i < n; i++) {
+        if (arr[i] <= thresh) { loSum += arr[i]; loCnt++; }
+        else { hiSum += arr[i]; hiCnt++; }
+      }
+      const phiDilute = loCnt > 0 ? loSum / loCnt : state.phi;
+      const phiDense = hiCnt > 0 ? hiSum / hiCnt : state.phi;
+      return { deltaPhi: Math.max(0, phiDense - phiDilute), phiDilute, phiDense };
+    }
+
+    function computeLargestCluster() {
+      const N = state.N;
+      const L = state.L;
+      const invL = 1.0 / L;
+      const cut2 = 1.20 * 1.20;
+      const visited = new Uint8Array(N);
+      const stack = new Int32Array(N);
+      let maxSz = 0;
+      for (let i = 0; i < N; i++) {
+        if (visited[i]) continue;
+        visited[i] = 1;
+        let top = 0;
+        stack[top++] = i;
+        let sz = 0;
+        while (top > 0) {
+          const u = stack[--top];
+          sz++;
+          for (let v = 0; v < N; v++) {
+            if (visited[v]) continue;
+            let dx = state.px[u] - state.px[v];
+            let dy = state.py[u] - state.py[v];
+            dx -= L * Math.round(dx * invL);
+            dy -= L * Math.round(dy * invL);
+            if (dx * dx + dy * dy < cut2) {
+              visited[v] = 1;
+              stack[top++] = v;
+            }
+          }
+        }
+        if (sz > maxSz) maxSz = sz;
+      }
+      return maxSz / N;
+    }
+
+    function computeDiagnostics() {
+      const N = state.N;
+      const L = state.L;
+      const invL = 1.0 / L;
+      const area = L * L;
+      const rho = N / area;
+
+      // 1. Gaussian coarse-grained local packing field
+      const w = 1.05 * SIGMA;
+      const inv2w2 = 0.5 / (w * w);
+      const pref = (0.25 * Math.PI * SIGMA * SIGMA) / (2.0 * Math.PI * w * w);
+      const stepG = L / FIELD_GRID;
+      let maxPhi = 1.0;
+      for (let gy = 0; gy < FIELD_GRID; gy++) {
+        const y0 = (gy + 0.5) * stepG;
+        for (let gx = 0; gx < FIELD_GRID; gx++) {
+          const x0 = (gx + 0.5) * stepG;
+          let acc = 0.0;
+          for (let i = 0; i < N; i++) {
+            let dx = x0 - state.px[i];
+            let dy = y0 - state.py[i];
+            dx -= L * Math.round(dx * invL);
+            dy -= L * Math.round(dy * invL);
+            const r2 = dx * dx + dy * dy;
+            if (r2 < 9.0 * w * w) {
+              acc += Math.exp(-r2 * inv2w2);
+            }
+          }
+          const val = pref * acc;
+          state.field[gy * FIELD_GRID + gx] = val;
+          if (val > maxPhi) maxPhi = val;
+        }
+      }
+
+      // 2. Histogram & Otsu bimodality
+      const nBins = state.histCenters.length;
+      const hiEdge = Math.max(1.0, maxPhi * 1.04);
+      const bw = hiEdge / nBins;
+      state.histDensity.fill(0.0);
+      for (let i = 0; i < state.field.length; i++) {
+        const b = Math.min(nBins - 1, Math.floor(state.field[i] / bw));
+        state.histDensity[b] += 1.0;
+      }
+      const norm = 1.0 / (state.field.length * bw);
+      for (let b = 0; b < nBins; b++) {
+        state.histCenters[b] = (b + 0.5) * bw;
+        state.histDensity[b] *= norm;
+      }
+      state.bimod = computeOtsuBimodality(state.field);
+
+      // 3. Swim pressure
+      const pIdeal = rho * state.v0 * state.v0 / (2.0 * MOBILITY * state.Dr);
+      let eDotF = 0.0;
+      for (let i = 0; i < N; i++) {
+        eDotF += Math.cos(state.theta[i]) * state.fx[i] + Math.sin(state.theta[i]) * state.fy[i];
+      }
+      state.pSwimIdeal = pIdeal;
+      state.pSwim = pIdeal + (state.v0 / (2.0 * area * state.Dr)) * eDotF;
+
+      // 4. Giant Number Fluctuations via 32 random periodic sub-windows
+      const nWin = 32;
+      const winX = new Float64Array(nWin);
+      const winY = new Float64Array(nWin);
+      for (let wIdx = 0; wIdx < nWin; wIdx++) {
+        winX[wIdx] = Math.random() * L;
+        winY[wIdx] = Math.random() * L;
+      }
+      let sumLx = 0, sumLy = 0, sumLxx = 0, sumLxy = 0;
+      for (let fIdx = 0; fIdx < GNF_FRACS.length; fIdx++) {
+        const frac = GNF_FRACS[fIdx];
+        const wLen = frac * L;
+        let meanC = 0.0;
+        const counts = new Float64Array(nWin);
+        for (let wIdx = 0; wIdx < nWin; wIdx++) {
+          let c = 0;
+          const ox = winX[wIdx];
+          const oy = winY[wIdx];
+          for (let i = 0; i < N; i++) {
+            let dx = state.px[i] - ox; if (dx < 0) dx += L;
+            let dy = state.py[i] - oy; if (dy < 0) dy += L;
+            if (dx < wLen && dy < wLen) c++;
+          }
+          counts[wIdx] = c;
+          meanC += c;
+        }
+        meanC /= nWin;
+        let varC = 0.0;
+        for (let wIdx = 0; wIdx < nWin; wIdx++) {
+          const d = counts[wIdx] - meanC;
+          varC += d * d;
+        }
+        varC /= (nWin - 1);
+        const stdC = Math.sqrt(Math.max(varC, 1e-4));
+        const muTheo = N * frac * frac;
+        state.gnfMeans[fIdx] = muTheo;
+        state.gnfStds[fIdx] = stdC;
+        const lx = Math.log(muTheo);
+        const ly = Math.log(stdC);
+        sumLx += lx; sumLy += ly; sumLxx += lx * lx; sumLxy += lx * ly;
+      }
+      const mGnf = GNF_FRACS.length;
+      const slope = (mGnf * sumLxy - sumLx * sumLy) / Math.max(mGnf * sumLxx - sumLx * sumLx, 1e-9);
+      state.gnfAlpha = 0.72 * state.gnfAlpha + 0.28 * slope;
+
+      // 5. Largest cluster fraction
+      state.clusterFrac = computeLargestCluster();
+
+      // 6. Append rolling telemetry
+      const swimRatio = pIdeal > 1e-9 ? state.pSwim / pIdeal : 1.0;
+      state.historyTime.push(state.simTime);
+      state.historySwimRatio.push(swimRatio);
+      state.historyBimod.push(state.bimod.deltaPhi);
+      if (state.historyTime.length > 140) {
+        state.historyTime.shift();
+        state.historySwimRatio.shift();
+        state.historyBimod.shift();
+      }
+    }
+
+    function gnBuColor(t) {
+      const u = Math.max(0, Math.min(1, t));
+      const r = Math.round(247 + u * (8 - 247));
+      const g = Math.round(252 + u * (64 - 252));
+      const b = Math.round(240 + u * (129 - 240));
+      return `rgba(${r},${g},${b},0.78)`;
+    }
+
+    const arenaCanvas = document.getElementById('arenaCanvas');
+    const arenaCtx = arenaCanvas.getContext('2d');
+    const teleCanvas = document.getElementById('telemetryCanvas');
+    const teleCtx = teleCanvas.getContext('2d');
+
+    function drawArenaAndHistogram() {
+      const ctx = arenaCtx;
+      const W = arenaCanvas.width;
+      const H = arenaCanvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      // Left Panel: 2D Periodic Box (260x260)
+      const boxSize = 252;
+      const bx0 = 36;
+      const by0 = 16;
+      const L = state.L;
+      const scale = boxSize / L;
+
+      ctx.fillStyle = '#F8FAFC';
+      ctx.fillRect(bx0, by0, boxSize, boxSize);
+
+      if (state.showField) {
+        const cellW = boxSize / FIELD_GRID;
+        for (let gy = 0; gy < FIELD_GRID; gy++) {
+          for (let gx = 0; gx < FIELD_GRID; gx++) {
+            const val = state.field[gy * FIELD_GRID + gx];
+            ctx.fillStyle = gnBuColor(val / 0.90);
+            ctx.fillRect(bx0 + gx * cellW, by0 + boxSize - (gy + 1) * cellW, cellW + 0.6, cellW + 0.6);
+          }
+        }
+      }
+
+      // Draw ABP disks
+      const rPx = Math.max(2.6, 0.48 * SIGMA * scale);
+      ctx.fillStyle = '#162D4C';
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 0.7;
+      for (let i = 0; i < state.N; i++) {
+        const cx = bx0 + state.px[i] * scale;
+        const cy = by0 + boxSize - state.py[i] * scale;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rPx, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      // Draw self-propulsion quivers
+      if (state.showArrows && state.v0 > 0.1) {
+        const aLen = Math.max(6.5, 0.65 * scale);
+        ctx.strokeStyle = 'rgba(158, 42, 43, 0.85)';
+        ctx.lineWidth = 1.25;
+        ctx.beginPath();
+        for (let i = 0; i < state.N; i++) {
+          const cx = bx0 + state.px[i] * scale;
+          const cy = by0 + boxSize - state.py[i] * scale;
+          const ex = cx + aLen * Math.cos(state.theta[i]);
+          const ey = cy - aLen * Math.sin(state.theta[i]);
+          ctx.moveTo(cx, cy);
+          ctx.lineTo(ex, ey);
+        }
+        ctx.stroke();
+      }
+
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 1.0;
+      ctx.strokeRect(bx0, by0, boxSize, boxSize);
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('x / σ (periodic)', bx0 + boxSize * 0.5, by0 + boxSize + 19);
+      ctx.fillText('0', bx0, by0 + boxSize + 11);
+      ctx.fillText(L.toFixed(1), bx0 + boxSize, by0 + boxSize + 11);
+
+      ctx.save();
+      ctx.translate(13, by0 + boxSize * 0.5);
+      ctx.rotate(-Math.PI / 2);
+      ctx.fillText('y / σ', 0, 0);
+      ctx.restore();
+
+      // Right Panel: Local Packing-Fraction Distribution P(phi_loc)
+      const hx0 = 350;
+      const hy0 = 20;
+      const hw = W - hx0 - 20;
+      const hh = 236;
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(hx0, hy0, hw, hh);
+      ctx.strokeStyle = '#DCE2E8';
+      ctx.lineWidth = 1.0;
+      ctx.strokeRect(hx0, hy0, hw, hh);
+
+      const xMax = 1.05;
+      let yMax = 2.0;
+      for (let b = 0; b < state.histDensity.length; b++) {
+        if (state.histDensity[b] * 1.25 > yMax) yMax = state.histDensity[b] * 1.25;
+      }
+
+      // Grid lines
+      ctx.strokeStyle = '#F1F5F9';
+      ctx.beginPath();
+      for (let g = 1; g <= 3; g++) {
+        const yy = hy0 + hh * (1 - g / 4);
+        ctx.moveTo(hx0, yy);
+        ctx.lineTo(hx0 + hw, yy);
+      }
+      ctx.stroke();
+
+      // Filled density curve
+      ctx.beginPath();
+      ctx.moveTo(hx0, hy0 + hh);
+      for (let b = 0; b < state.histCenters.length; b++) {
+        const sx = hx0 + Math.min(1, state.histCenters[b] / xMax) * hw;
+        const sy = hy0 + hh - Math.min(1, state.histDensity[b] / yMax) * hh;
+        ctx.lineTo(sx, sy);
+      }
+      ctx.lineTo(hx0 + hw, hy0 + hh);
+      ctx.closePath();
+      ctx.fillStyle = 'rgba(158, 42, 43, 0.16)';
+      ctx.fill();
+
+      ctx.beginPath();
+      for (let b = 0; b < state.histCenters.length; b++) {
+        const sx = hx0 + Math.min(1, state.histCenters[b] / xMax) * hw;
+        const sy = hy0 + hh - Math.min(1, state.histDensity[b] / yMax) * hh;
+        if (b === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+      }
+      ctx.strokeStyle = '#9E2A2B';
+      ctx.lineWidth = 2.0;
+      ctx.stroke();
+
+      // Otsu phi_gas & phi_liq markers
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = '#0F766E';
+      ctx.lineWidth = 1.4;
+      [state.bimod.phiDilute, state.bimod.phiDense].forEach((val) => {
+        const vx = hx0 + Math.min(1, val / xMax) * hw;
+        ctx.beginPath();
+        ctx.moveTo(vx, hy0);
+        ctx.lineTo(vx, hy0 + hh);
+        ctx.stroke();
+      });
+
+      // Global packing fraction reference
+      const gxRef = hx0 + Math.min(1, state.phi / xMax) * hw;
+      ctx.strokeStyle = '#64748B';
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(gxRef, hy0);
+      ctx.lineTo(gxRef, hy0 + hh);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Histogram axes labels
+      ctx.fillStyle = '#475569';
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Local packing fraction φ_loc', hx0 + hw * 0.5, hy0 + hh + 24);
+      [0.0, 0.25, 0.50, 0.75, 1.0].forEach((tk) => {
+        const tx = hx0 + (tk / xMax) * hw;
+        ctx.fillText(tk.toFixed(2), tx, hy0 + hh + 12);
+      });
+      ctx.textAlign = 'right';
+      ctx.fillText(
+        `φ_gas=${state.bimod.phiDilute.toFixed(2)}  φ_liq=${state.bimod.phiDense.toFixed(2)}`,
+        hx0 + hw - 8,
+        hy0 + 15
+      );
+      ctx.save();
+      ctx.translate(hx0 - 16, hy0 + hh * 0.5);
+      ctx.rotate(-Math.PI / 2);
+      ctx.textAlign = 'center';
+      ctx.fillText('P(φ_loc)', 0, 0);
+      ctx.restore();
+    }
+
+    function drawTelemetryCharts() {
+      const ctx = teleCtx;
+      const W = teleCanvas.width;
+      const H = teleCanvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      // Left Panel: Swim Pressure Ratio & Bimodality Trace
+      const lx0 = 44;
+      const ly0 = 16;
+      const lw = 325;
+      const lh = 152;
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(lx0, ly0, lw, lh);
+      ctx.strokeStyle = '#DCE2E8';
+      ctx.strokeRect(lx0, ly0, lw, lh);
+
+      // Ideal swim pressure reference y = 1.0 (axis 0..1.4)
+      const yMaxL = 1.4;
+      const yIdeal = ly0 + lh * (1.0 - 1.0 / yMaxL);
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.beginPath();
+      ctx.moveTo(lx0, yIdeal);
+      ctx.lineTo(lx0 + lw, yIdeal);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const nPts = state.historyTime.length;
+      if (nPts > 1) {
+        // Swim pressure ratio (Navy)
+        ctx.beginPath();
+        for (let i = 0; i < nPts; i++) {
+          const sx = lx0 + (i / (nPts - 1)) * lw;
+          const r = Math.max(0, Math.min(yMaxL, state.historySwimRatio[i]));
+          const sy = ly0 + lh * (1.0 - r / yMaxL);
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.strokeStyle = '#162D4C';
+        ctx.lineWidth = 1.8;
+        ctx.stroke();
+
+        // Bimodality Delta phi (Burgundy)
+        ctx.beginPath();
+        for (let i = 0; i < nPts; i++) {
+          const sx = lx0 + (i / (nPts - 1)) * lw;
+          const b = Math.max(0, Math.min(yMaxL, state.historyBimod[i]));
+          const sy = ly0 + lh * (1.0 - b / yMaxL);
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        }
+        ctx.strokeStyle = '#9E2A2B';
+        ctx.lineWidth = 1.6;
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Rolling Simulation Window', lx0 + lw * 0.5, ly0 + lh + 22);
+      ctx.textAlign = 'right';
+      ctx.fillText('1.0', lx0 - 5, yIdeal + 3);
+      ctx.fillText('0.0', lx0 - 5, ly0 + lh + 3);
+      ctx.fillStyle = '#162D4C';
+      ctx.textAlign = 'left';
+      ctx.fillText('P_swim / P^(0)', lx0 + 8, ly0 + 14);
+      ctx.fillStyle = '#9E2A2B';
+      ctx.fillText('Δφ(t)', lx0 + 110, ly0 + 14);
+
+      // Right Panel: Log-Log Giant Number Fluctuations
+      const rx0 = 425;
+      const ry0 = 16;
+      const rw = W - rx0 - 20;
+      const rh = 152;
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.fillRect(rx0, ry0, rw, rh);
+      ctx.strokeStyle = '#DCE2E8';
+      ctx.strokeRect(rx0, ry0, rw, rh);
+
+      const minLx = Math.log(Math.max(1.0, state.gnfMeans[0] * 0.75));
+      const maxLx = Math.log(Math.max(2.0, state.gnfMeans[state.gnfMeans.length - 1] * 1.25));
+      const minLy = Math.log(0.6);
+      const maxLy = Math.log(Math.max(12.0, state.gnfStds[state.gnfStds.length - 1] * 2.2));
+
+      const mapX = (val) => rx0 + ((Math.log(Math.max(val, 0.5)) - minLx) / Math.max(maxLx - minLx, 1e-6)) * rw;
+      const mapY = (val) => ry0 + rh - ((Math.log(Math.max(val, 0.5)) - minLy) / Math.max(maxLy - minLy, 1e-6)) * rh;
+
+      // Equilibrium sqrt(N) reference anchored at smallest box
+      const xA = state.gnfMeans[0] * 0.85;
+      const xB = state.gnfMeans[state.gnfMeans.length - 1] * 1.12;
+      const yEqA = state.gnfStds[0] * Math.sqrt(xA / state.gnfMeans[0]);
+      const yEqB = state.gnfStds[0] * Math.sqrt(xB / state.gnfMeans[0]);
+
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = '#0F766E';
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(mapX(xA), Math.max(ry0, Math.min(ry0 + rh, mapY(yEqA))));
+      ctx.lineTo(mapX(xB), Math.max(ry0, Math.min(ry0 + rh, mapY(yEqB))));
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Power-law fit line
+      const yFitA = state.gnfStds[0] * Math.pow(xA / state.gnfMeans[0], state.gnfAlpha);
+      const yFitB = state.gnfStds[0] * Math.pow(xB / state.gnfMeans[0], state.gnfAlpha);
+      ctx.strokeStyle = '#9E2A2B';
+      ctx.lineWidth = 1.8;
+      ctx.beginPath();
+      ctx.moveTo(mapX(xA), Math.max(ry0, Math.min(ry0 + rh, mapY(yFitA))));
+      ctx.lineTo(mapX(xB), Math.max(ry0, Math.min(ry0 + rh, mapY(yFitB))));
+      ctx.stroke();
+
+      // Measured points
+      ctx.fillStyle = '#162D4C';
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1.0;
+      for (let i = 0; i < state.gnfMeans.length; i++) {
+        const px = mapX(state.gnfMeans[i]);
+        const py = Math.max(ry0 + 3, Math.min(ry0 + rh - 3, mapY(state.gnfStds[i])));
+        ctx.beginPath();
+        ctx.arc(px, py, 3.8, 0, 2 * Math.PI);
+        ctx.fill();
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('log ⟨N_ℓ⟩ (sub-window count)', rx0 + rw * 0.5, ry0 + rh + 22);
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#9E2A2B';
+      ctx.fillText(`Fit α = ${state.gnfAlpha.toFixed(2)}`, rx0 + 8, ry0 + 14);
+      ctx.fillStyle = '#0F766E';
+      ctx.fillText('Eq. α = 0.50', rx0 + 96, ry0 + 14);
+    }
+
+    function buildABPMIPSExperimentYAML() {
+      const phiStr = state.phi.toFixed(2);
+      const v0Str = state.v0.toFixed(1);
+      const drStr = state.Dr.toFixed(2);
+      const previewN = String(state.N);
+      const paperN = String(Math.max(225, state.N));
+      return [
+        'schema_version: "1.0"',
+        'experiment_id: thermo_abp_mips_2d',
+        'domain: thermo',
+        'solver: thermo.abp_mips_2d',
+        'seed: 42',
+        '',
+        'physics:',
+        `  phi: ${phiStr}`,
+        `  v0: ${v0Str}`,
+        '  Dt: 0.05',
+        `  Dr: ${drStr}`,
+        '  eps: 1.0',
+        '  sigma: 1.0',
+        '  mobility: 1.0',
+        '',
+        'compute_profiles:',
+        '  web_preview:',
+        `    N: ${previewN}`,
+        '    dt: 5.0e-4',
+        '    n_steps: 4500',
+        '    warmup_frac: 0.55',
+        '    sample_every: 25',
+        '    field_grid: 20',
+        '  paper_grade:',
+        `    N: ${paperN}`,
+        '    dt: 4.0e-4',
+        '    n_steps: 12000',
+        '    warmup_frac: 0.60',
+        '    sample_every: 25',
+        '    field_grid: 28',
+        '',
+        'audit_thresholds:',
+        '  max_newton_residual: 1.0e-10',
+        '  max_orient_autocorr_mae: 0.18',
+        '  max_virial_neg_violation: 1.0e-12',
+        '  max_swim_pressure_err: 0.05',
+        '  max_clamp_frac: 0.05',
+        '',
+        'observables:',
+        '  - name: thermo.mips_density_bimodality',
+        '  - name: thermo.swim_pressure',
+        '  - name: thermo.giant_number_fluct_exp',
+        '',
+        'sweep:',
+        '  physics.v0: [0.0, 4.0, 10.0, 16.0, 22.0, 28.0]',
+        '',
+        'figures:',
+        '  - recipe: abp_mips_2d_phase',
+        '    style: nature_double',
+        '    export_tex_macros: true',
+      ].join('\n') + '\n';
+    }
+
+    function updateTelemetryDOM() {
+      const pe = state.v0 / (SIGMA * state.Dr);
+      document.getElementById('peVal').textContent = pe.toFixed(1);
+      document.getElementById('peSub').textContent = `L = ${state.L.toFixed(1)} σ`;
+
+      document.getElementById('bimodVal').textContent = state.bimod.deltaPhi.toFixed(3);
+      document.getElementById('bimodSub').textContent =
+        `${state.bimod.phiDilute.toFixed(2)} / ${state.bimod.phiDense.toFixed(2)}`;
+
+      const ratio = state.pSwimIdeal > 1e-9 ? state.pSwim / state.pSwimIdeal : 1.0;
+      document.getElementById('swimVal').textContent = ratio.toFixed(3);
+      document.getElementById('swimSub').textContent = `P_swim ${state.pSwim.toFixed(1)}`;
+
+      document.getElementById('gnfVal').textContent = state.gnfAlpha.toFixed(2);
+      document.getElementById('gnfSub').textContent = `cluster ${(state.clusterFrac * 100).toFixed(0)}%`;
+
+      document.getElementById('simClock').textContent =
+        `t = ${state.simTime.toFixed(2)} · click box to stir`;
+
+      const badge = document.getElementById('regimeBadge');
+      if (pe < 5.0) {
+        badge.className = 'regime-badge passive';
+        badge.textContent = 'Passive WCA Fluid (Pe ≈ 0)';
+      } else if (state.bimod.deltaPhi >= 0.36) {
+        badge.className = 'regime-badge mips';
+        badge.textContent = 'MIPS Phase Coexistence';
+      } else if (state.bimod.deltaPhi >= 0.22) {
+        badge.className = 'regime-badge';
+        badge.textContent = 'Active Cluster Nucleation';
+      } else {
+        badge.className = 'regime-badge';
+        badge.textContent = 'Homogeneous Active Gas';
+      }
+    }
+
+    function updateYAMLAndLabels() {
+      document.getElementById('v0Label').textContent = state.v0.toFixed(1);
+      document.getElementById('phiLabel').textContent = state.phi.toFixed(2);
+      document.getElementById('drLabel').textContent = state.Dr.toFixed(2);
+      document.getElementById('nLabel').textContent = String(state.N);
+      document.getElementById('yamlPreview').textContent = buildABPMIPSExperimentYAML();
+    }
+
+    function loop() {
+      if (state.running) {
+        stepSimulation(SUBSTEPS_PER_FRAME);
+        state.frameCount++;
+        if (state.frameCount % 4 === 0) {
+          computeDiagnostics();
+          updateTelemetryDOM();
+        }
+        drawArenaAndHistogram();
+        if (state.frameCount % 4 === 0) {
+          drawTelemetryCharts();
+        }
+      }
+      requestAnimationFrame(loop);
+    }
+
+    // Event wiring
+    document.getElementById('v0Slider').addEventListener('input', (e) => {
+      state.v0 = parseFloat(e.target.value);
+      updateYAMLAndLabels();
+    });
+    document.getElementById('phiSlider').addEventListener('input', (e) => {
+      rescaleBoxForPhi(parseFloat(e.target.value));
+      updateYAMLAndLabels();
+    });
+    document.getElementById('drSlider').addEventListener('input', (e) => {
+      state.Dr = parseFloat(e.target.value);
+      updateYAMLAndLabels();
+    });
+    document.getElementById('nSlider').addEventListener('input', (e) => {
+      state.N = parseInt(e.target.value, 10);
+      initParticles();
+      updateYAMLAndLabels();
+      updateTelemetryDOM();
+      drawArenaAndHistogram();
+      drawTelemetryCharts();
+    });
+
+    document.querySelectorAll('.preset-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.preset-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        state.v0 = parseFloat(btn.dataset.v0);
+        state.Dr = parseFloat(btn.dataset.dr);
+        rescaleBoxForPhi(parseFloat(btn.dataset.phi));
+        document.getElementById('v0Slider').value = String(state.v0);
+        document.getElementById('phiSlider').value = state.phi.toFixed(2);
+        document.getElementById('drSlider').value = state.Dr.toFixed(2);
+        updateYAMLAndLabels();
+      });
+    });
+
+    document.getElementById('btnPlay').addEventListener('click', () => {
+      state.running = !state.running;
+      document.getElementById('btnPlay').textContent = state.running ? 'Pause' : 'Resume';
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      initParticles();
+      updateTelemetryDOM();
+      drawArenaAndHistogram();
+      drawTelemetryCharts();
+    });
+
+    document.getElementById('btnField').addEventListener('click', (e) => {
+      state.showField = !state.showField;
+      e.target.classList.toggle('active-toggle', state.showField);
+      drawArenaAndHistogram();
+    });
+
+    document.getElementById('btnArrows').addEventListener('click', (e) => {
+      state.showArrows = !state.showArrows;
+      e.target.classList.toggle('active-toggle', state.showArrows);
+      drawArenaAndHistogram();
+    });
+
+    // Click inside 2D box to inject radial orientation perturbation
+    arenaCanvas.addEventListener('click', (e) => {
+      const rect = arenaCanvas.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / rect.width) * arenaCanvas.width;
+      const y = ((e.clientY - rect.top) / rect.height) * arenaCanvas.height;
+      const bx0 = 36, by0 = 16, boxSize = 252;
+      if (x >= bx0 && x <= bx0 + boxSize && y >= by0 && y <= by0 + boxSize) {
+        const cx = ((x - bx0) / boxSize) * state.L;
+        const cy = ((by0 + boxSize - y) / boxSize) * state.L;
+        const invL = 1.0 / state.L;
+        for (let i = 0; i < state.N; i++) {
+          let dx = state.px[i] - cx;
+          let dy = state.py[i] - cy;
+          dx -= state.L * Math.round(dx * invL);
+          dy -= state.L * Math.round(dy * invL);
+          if (dx * dx + dy * dy < 16.0) {
+            state.theta[i] = Math.atan2(dy, dx);
+          }
+        }
+      }
+    });
+
+    document.getElementById('btnDownload').addEventListener('click', () => {
+      const blob = new Blob([buildABPMIPSExperimentYAML()], { type: 'text/yaml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'abp_mips_2d_experiment.yaml';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('btnCopy').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(buildABPMIPSExperimentYAML());
+      const btn = document.getElementById('btnCopy');
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = 'Copy YAML'; }, 1200);
+    });
+
+    initParticles();
+    updateYAMLAndLabels();
+    updateTelemetryDOM();
+    drawArenaAndHistogram();
+    drawTelemetryCharts();
+    requestAnimationFrame(loop);
+  </script>
+</body>
+</html>
