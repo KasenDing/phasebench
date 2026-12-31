@@ -9,7 +9,7 @@ Quantum mechanics · Statistical physics · Thermodynamics
 [![Release: v0.6.0](https://img.shields.io/badge/Release-v0.6.0-0F766E.svg)](CHANGELOG.md)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11+-162D4C.svg)](pyproject.toml)
 [![Schema v1.0](https://img.shields.io/badge/Schema-v1.0-0F766E.svg)](schemas/experiment.schema.json)
-[![Tests: 306 Passing](https://img.shields.io/badge/Tests-306_Passing-0F766E.svg)](tests/)
+[![Tests: 317 Passing](https://img.shields.io/badge/Tests-317_Passing-0F766E.svg)](tests/)
 
 [Workstreams](WORKSTREAMS.md) · [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md) · [Web Probes](web/hub.html) · [Architecture](#architecture) · [Quick Start](#quick-start) · [Contributing](CONTRIBUTING.md) · [Agent Rules](AGENTS.md)
 
@@ -26,7 +26,7 @@ PhaseBench unifies interactive parameter intuition, physics-audited numerical so
 - **30 audited physics solvers** forming a symmetric **10 × 3** matrix across three domains (10 quantum, 10 statistical physics, 10 thermodynamics)
 - **66 typed observables** with uncertainty quantification and LaTeX macro bindings
 - **30 built-in 1:1 `FigureRecipe` classes** paired one-to-one with every solver, 6 journal presets (`aps_prl`, `nature`, `ieee`), unified finite-size scaling collapse (`viz/fss.py`), complex amplitude-phase dual encoding (`viz/complex_field.py`), and automated layout QC
-- **30 reference reproductions**, **12 zero-backend browser probes** (symmetric **4 × 3**: 4 quantum, 4 statistical physics, 4 thermodynamics) linked from [`web/hub.html`](web/hub.html), CLI (`phasebench`), 7-tool stdio MCP server (`phasebench-mcp`), and **306 analytical and unit tests**
+- **30 reference reproductions**, **12 zero-backend browser probes** (symmetric **4 × 3**: 4 quantum, 4 statistical physics, 4 thermodynamics) linked from [`web/hub.html`](web/hub.html), CLI (`phasebench`), 7-tool stdio MCP server (`phasebench-mcp`), and **317 analytical and unit tests**
 
 ## Parallel Workstreams
 

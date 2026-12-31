@@ -36,6 +36,7 @@ def test_all_twenty_four_domain_recipes_render_and_pass_qc(tmp_path: Path) -> No
         ("statphys_swendsen_wang_2d", "swendsen_wang_2d_cluster_dynamics", "nature_double"),
         ("statphys_wang_landau_ising_2d", "wang_landau_2d_dos", "nature_double"),
         ("statphys_spin_glass_2d_pt", "spin_glass_2d_pt_overlap", "nature_double"),
+        ("statphys_tasep_1d", "tasep_1d_phase_diagram", "nature_double"),
         ("jarzynski_1d_work", "jarzynski_work_distribution", "nature_single"),
         ("crooks_1d_bar", "crooks_work_overlap", "nature_single"),
         ("thermo_baoab_equipartition", "baoab_equipartition_convergence", "nature_single"),
@@ -45,6 +46,7 @@ def test_all_twenty_four_domain_recipes_render_and_pass_qc(tmp_path: Path) -> No
         ("thermo_tur_ring_1d", "tur_ring_1d_precision_bound", "nature_double"),
         ("thermo_stochastic_resetting_1d", "stochastic_resetting_1d_mfpt", "nature_double"),
         ("thermo_abp_mips_2d", "abp_mips_2d_phase", "nature_double"),
+        ("thermo_maxwell_demon_1d", "maxwell_demon_1d_info_engine", "nature_double"),
     ]
     assert set(RECIPES.keys()) == {c[1] for c in cases}
 
