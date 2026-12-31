@@ -95,7 +95,8 @@ def _cmd_validate(args: argparse.Namespace) -> int:
     except jsonschema.ValidationError as exc:
         print(f"INVALID: {spec_path}\n  {exc.message}", file=sys.stderr)
         return 1
-    print(f"VALID: {spec_path} (experiment_id={spec['experiment_id']}, solver={spec['solver']})")
+    doi_suffix = f", arxiv_doi={spec['arxiv_doi']}" if spec.get("arxiv_doi") else ""
+    print(f"VALID: {spec_path} (experiment_id={spec['experiment_id']}, solver={spec['solver']}{doi_suffix})")
     return 0
 
 

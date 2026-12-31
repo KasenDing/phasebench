@@ -18,7 +18,7 @@ Any contributor or maintainer can pick up work on an open track without blocking
 - [x] CLI entry points (`phasebench list`, `validate`, `run`, `plot`)
 - [x] Content-addressed `run_sweep` resume and parameter-point caching backed by `ledger.jsonl` (`compute_spec_hash`, thread-safe ledger appends, CLI `--no-resume`, MCP `cache_stats`)
 - [ ] **(v0.6.x / v0.7.0)** Optional native HDF5 storage backend alongside default compressed NumPy `.npz` archives
-- [ ] **(v0.6.x / v0.7.0)** Optional `arxiv_doi` provenance metadata support in `experiment.schema.json`
+- [x] Optional `arxiv_doi` provenance metadata support in `experiment.schema.json`, `DefaultExperimentRunner` (`metadata.json` + `ledger.jsonl`, excluded from `compute_spec_hash`), CLI `validate`, and MCP `phasebench_inspect_ledger`
 
 ## Track B — Physics Domain Plugins (`domains/`) — Active (v0.7.0, 28 Solvers)
 

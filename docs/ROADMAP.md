@@ -4,7 +4,7 @@ PhaseBench is organized around **four parallel capability pillars** rather than 
 
 ## Pillar 1: Audited Physics Solvers & Analytical Benchmarks (`domains/`)
 
-Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.6.0** symmetric **9 × 3** matrix is complete and **v0.7.0** is underway (**28 solvers**, **60 typed observables**, **28 recipes**, **28 reference reproductions**, **11 zero-backend browser probes**, and **272 tests**).
+Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.6.0** symmetric **9 × 3** matrix is complete and **v0.7.0** is underway (**28 solvers**, **60 typed observables**, **28 recipes**, **28 reference reproductions**, **11 zero-backend browser probes**, and **291 tests**).
 
 - **Quantum Mechanics (10 complete)**
   - [x] 1D Time-Dependent Schrödinger Equation (`quantum.tdse_1d_split_step`)
@@ -79,10 +79,11 @@ Goal: resilient high-throughput sweeps, reproducible audit-gated autonomous para
 - [x] Zero-friction GitHub Codespaces onboarding (`.devcontainer/devcontainer.json`)
 - [x] Content-addressed `run_sweep` resume & caching in `DefaultExperimentRunner` backed by `ledger.jsonl` (`compute_spec_hash`, `--no-resume` CLI flag, MCP `cache_stats`)
 - [ ] **(v0.6.x / v0.7.0)** Optional native HDF5 storage backend alongside default `.npz`
-- [ ] **(v0.6.x / v0.7.0)** Optional `arxiv_doi` metadata in `experiment.yaml` powering a Community Reproduction Gallery with automated audit badges
+- [x] Optional `arxiv_doi` provenance metadata in `schemas/experiment.schema.json`, `metadata.json`/`ledger.jsonl` (excluded from `compute_spec_hash`), CLI `validate`, and MCP `phasebench_inspect_ledger` filtering
+- [ ] **(v0.7.0)** Community Reproduction Gallery with automated audit badges powered by `arxiv_doi` metadata
 
 ## v0.6.0 Delivery Summary & Next Engineering Wave
 
 - [x] **9 × 3 Physics Core**: Landed `quantum.chern_insulator_2d`, `statphys.spin_glass_2d_pt`, and `thermo.abp_mips_2d` with analytical tests, reference reproductions, and 1:1 `FigureRecipe`s.
 - [x] **Interactive Probes, IEEE Presets, FSS Helper & 7-Tool MCP**: Landed `web/chern_insulator.html`, `web/spin_glass_pt.html`, `web/abp_mips.html`, unified `web/hub.html`, `ieee_single`/`ieee_double` presets, `viz/fss.py`, and `phasebench_plot` / `phasebench_inspect_ledger` MCP tools, plus `docs/assets/hero_plate.svg` 9 × 3 matrix upgrade.
-- [ ] **Next Wave (v0.6.x / v0.7.0 Infrastructure)**: Commit `.github/workflows/pages.yml` for GitHub Pages, add optional `arxiv_doi` provenance metadata, and add optional native HDF5 storage backend.
+- [ ] **Next Wave (v0.7.0 Infrastructure)**: Commit `.github/workflows/pages.yml` for GitHub Pages, add optional native HDF5 storage backend, and build the 1D Floquet–Lindblad browser probe (`web/floquet_lindblad.html`).

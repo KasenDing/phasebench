@@ -24,6 +24,11 @@
       "type": "string",
       "pattern": "^[a-z0-9][a-z0-9_-]{1,63}$"
     },
+    "arxiv_doi": {
+      "type": "string",
+      "description": "Optional canonical arXiv identifier (e.g., arXiv:2301.00001, arXiv:cond-mat/0501234) or DOI (e.g., 10.1103/PhysRevB.34.3625) linking this experiment to a paper or preprint.",
+      "pattern": "^((arXiv:([0-9]{4}\\.[0-9]{4,5}(v[0-9]+)?|[a-z-]+(\\.[A-Za-z-]+)?/[0-9]{7}(v[0-9]+)?))|(10\\.[0-9]{4,9}/[-._;()/:A-Za-z0-9]+))$"
+    },
     "domain": {
       "type": "string",
       "enum": [

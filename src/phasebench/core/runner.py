@@ -292,8 +292,9 @@ def compute_spec_hash(spec: dict[str, Any], profile: str) -> str:
     """Compute a deterministic SHA-256 content hash for a single (spec, profile) run.
 
     Hashes only the computational payload (solver, physics, selected compute profile
-    grid, seed, audit_thresholds, observables) so sweep reordering, grid expansion, or
-    experiment_id renaming still hits previously persisted ledger artifacts.
+    grid, seed, audit_thresholds, observables) so sweep reordering, grid expansion,
+    experiment_id renaming, or arxiv_doi citation edits still hit previously persisted
+    ledger artifacts.
     """
     profiles = spec.get("compute_profiles") or {}
     if profile not in profiles:
@@ -427,6 +428,7 @@ class DefaultExperimentRunner:
         record = {
             "run_id": artifact.run_id,
             "content_hash": content_hash,
+            "arxiv_doi": spec.get("arxiv_doi"),
             "git_commit": artifact.git_commit,
             "spec_path": str(artifact.spec_path),
             "data_path": str(artifact.data_h5_path),

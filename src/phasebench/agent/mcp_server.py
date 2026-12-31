@@ -124,6 +124,7 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
             "type": "object",
             "properties": {
                 "solver": {"type": "string"},
+                "arxiv_doi": {"type": "string"},
                 "only_passed": {"type": "boolean", "default": False},
                 "sort_by": {"type": "string"},
                 "descending": {"type": "boolean", "default": True},
@@ -288,6 +289,7 @@ def dispatch_tool(
                 "valid": True,
                 "experiment_id": spec.get("experiment_id"),
                 "solver": spec.get("solver"),
+                "arxiv_doi": spec.get("arxiv_doi"),
             }
         except jsonschema.ValidationError as exc:
             return {"valid": False, "error": exc.message}
@@ -385,6 +387,7 @@ def dispatch_tool(
                 raw_entries.append(json.loads(line))
 
         solver_filter = arguments.get("solver")
+        arxiv_doi_filter = arguments.get("arxiv_doi")
         only_passed = bool(arguments.get("only_passed", False))
         sort_by = arguments.get("sort_by")
         descending = bool(arguments.get("descending", True))
@@ -396,6 +399,9 @@ def dispatch_tool(
             spec = entry.get("spec") or {}
             audit = entry.get("audit") or {}
             if solver_filter and spec.get("solver") != solver_filter:
+                continue
+            entry_doi = entry.get("arxiv_doi") or spec.get("arxiv_doi")
+            if arxiv_doi_filter and entry_doi != arxiv_doi_filter:
                 continue
             if only_passed and not bool(audit.get("passed", False)):
                 continue
@@ -425,6 +431,7 @@ def dispatch_tool(
                 {
                     "run_id": entry.get("run_id"),
                     "experiment_id": spec.get("experiment_id"),
+                    "arxiv_doi": entry.get("arxiv_doi") or spec.get("arxiv_doi"),
                     "solver": spec.get("solver"),
                     "profile": entry.get("profile"),
                     "audit_passed": bool(audit.get("passed", False)),
