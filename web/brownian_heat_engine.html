@@ -1,0 +1,1262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhaseBench — 1D Brownian Stochastic Heat Engine (Carnot &amp; Stirling) Probe</title>
+  <style>
+    :root {
+      --navy: #162D4C;
+      --navy-soft: #EAF0F7;
+      --teal: #0F766E;
+      --teal-soft: #E6F4F2;
+      --burgundy: #9E2A2B;
+      --burgundy-soft: #FDF2F2;
+      --slate: #475569;
+      --bg: #FAFBFC;
+      --surface: #FFFFFF;
+      --border: #DCE2E8;
+      --text: #1A2433;
+      --muted: #5A6778;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.45; }
+    header {
+      border-bottom: 1px solid var(--border); background: var(--surface);
+      padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 18px; color: var(--navy); }
+    .brand span { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .nav-links { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .nav-pill {
+      font-size: 11px; font-family: var(--mono); padding: 4px 8px; border-radius: 4px;
+      border: 1px solid var(--border); text-decoration: none; color: var(--navy); background: var(--bg);
+    }
+    .nav-pill.active { background: var(--burgundy); color: #FFF; border-color: var(--burgundy); }
+    main {
+      max-width: 1180px; margin: 20px auto; padding: 0 20px 32px;
+      display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      font-family: var(--sans); font-size: 12px; font-weight: 600; padding: 6px 11px;
+      border-radius: 4px; border: 1px solid var(--border); background: var(--surface); color: var(--navy); cursor: pointer;
+    }
+    .btn.primary { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .btn.teal { background: var(--teal); color: #FFF; border-color: var(--teal); }
+    .btn:hover { opacity: 0.9; }
+    .regime-badge {
+      font-family: var(--mono); font-size: 11px; font-weight: 600; padding: 3px 8px;
+      border-radius: 3px; background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal);
+    }
+    .regime-badge.hot { background: var(--burgundy-soft); color: var(--burgundy); border-color: var(--burgundy); }
+    .stage-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+      padding: 8px 10px; margin-bottom: 10px;
+    }
+    .stage-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap;
+    }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+    canvas { width: 100%; display: block; border-radius: 3px; }
+    #engineCanvas { height: 250px; background: #FFFFFF; border: 1px solid #E5EAF0; }
+    #tradeoffCanvas { height: 200px; background: #FFFFFF; border: 1px solid #E5EAF0; cursor: crosshair; }
+    .telemetry {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px;
+      font-family: var(--mono); font-size: 12px;
+    }
+    @media (max-width: 560px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 8px 6px; text-align: center; }
+    .metric .label { display: block; font-size: 10px; color: var(--muted); }
+    .metric .val { font-size: 14px; font-weight: 700; color: var(--navy); }
+    .metric .sub { display: block; font-size: 10px; color: var(--teal); margin-top: 2px; }
+    .control-group { margin-bottom: 14px; }
+    .control-group label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    .control-group input[type="range"] { width: 100%; accent-color: var(--navy); }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .preset-btn {
+      flex: 1; font-size: 11px; font-family: var(--mono); padding: 4px 6px;
+      border: 1px solid var(--border); border-radius: 3px; background: var(--bg); color: var(--navy); cursor: pointer;
+    }
+    .preset-btn.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .preset-btn.hot { border-color: var(--burgundy); color: var(--burgundy); }
+    .preset-btn.hot.active { background: var(--burgundy); color: #FFF; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    pre.yaml-preview {
+      margin: 10px 0 0; padding: 10px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 4px; font-family: var(--mono); font-size: 11px; max-height: 220px; overflow: auto; white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PhaseBench</h1>
+      <span>1D Brownian Stochastic Heat Engine Probe · thermo.brownian_heat_engine_1d</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-pill" href="hub.html">Hub</a>
+      <a class="nav-pill" href="index.html">Quantum · 2D Wavepacket</a>
+      <a class="nav-pill" href="gpe_vortex.html">Quantum · 2D GPE Vortex</a>
+      <a class="nav-pill" href="non_hermitian_skin.html">Quantum · 1D NH Skin</a>
+      <a class="nav-pill" href="chern_insulator.html">Quantum · 2D Chern Insulator</a>
+      <a class="nav-pill" href="floquet_lindblad.html">Quantum · 1D Floquet–Lindblad</a>
+      <a class="nav-pill" href="ising.html">StatPhys · 2D Ising</a>
+      <a class="nav-pill" href="swendsen_wang.html">StatPhys · 2D Swendsen–Wang</a>
+      <a class="nav-pill" href="wang_landau.html">StatPhys · 2D Wang–Landau</a>
+      <a class="nav-pill" href="spin_glass_pt.html">StatPhys · 2D Spin Glass PT</a>
+      <a class="nav-pill" href="tasep.html">StatPhys · 1D TASEP</a>
+      <a class="nav-pill" href="tur_ring.html">Thermo · 1D TUR Ring</a>
+      <a class="nav-pill" href="stochastic_resetting.html">Thermo · 1D Resetting</a>
+      <a class="nav-pill" href="abp_mips.html">Thermo · 2D ABP MIPS</a>
+      <a class="nav-pill" href="maxwell_demon.html">Thermo · 1D Maxwell Demon</a>
+      <a class="nav-pill active" href="brownian_heat_engine.html">Thermo · 1D Heat Engine</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <div class="btn-row">
+          <button id="btnToggle" class="btn primary">Pause</button>
+          <button id="btnStepCycle" class="btn">Run 1 Cycle</button>
+          <button id="btnReset" class="btn">Reset Ensemble</button>
+          <span id="regimeBadge" class="regime-badge">Heat Engine (P &gt; 0)</span>
+        </div>
+        <span id="strokeBadge" style="font-family:var(--mono);font-size:11px;color:var(--burgundy);font-weight:600;">Stroke 1: Hot Expansion</span>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>Left: Breathing Optical Trap V(x, t) = ½κ(t)x² &amp; Brownian Cloud &nbsp;|&nbsp; Right: Work Loop in (κ, ⟨x²⟩) Plane</span>
+          <span id="cycleSummary">CARNOT · τ = 2.00 · Cycles: 0</span>
+        </div>
+        <canvas id="engineCanvas" width="760" height="250"></canvas>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>
+            <span class="legend-dot" style="background:#162D4C"></span>Exact P(τ)
+            &nbsp;
+            <span class="legend-dot" style="background:#0F766E"></span>Exact η(τ)
+            &nbsp;
+            <span class="legend-dot" style="background:#9E2A2B"></span>η_C / η_CA Bounds
+          </span>
+          <span id="tradeoffSummary">Left: Click/drag τ on Power–Efficiency Trade-off &nbsp;|&nbsp; Right: Periodic Variance ⟨x²(t)⟩</span>
+        </div>
+        <canvas id="tradeoffCanvas" width="760" height="200"></canvas>
+      </div>
+
+      <div class="telemetry">
+        <div class="metric">
+          <span class="label">Output Power P</span>
+          <span id="powerVal" class="val">0.000</span>
+          <span id="powerExactVal" class="sub">exact: 0.000</span>
+        </div>
+        <div class="metric">
+          <span class="label">Efficiency η</span>
+          <span id="effVal" class="val">0.0%</span>
+          <span id="effExactVal" class="sub">exact: 0.0% · η_C: 66.7%</span>
+        </div>
+        <div class="metric">
+          <span class="label">Entropy Prod. Ṡ</span>
+          <span id="sdotVal" class="val">0.000</span>
+          <span id="sdotExactVal" class="sub">exact: 0.000 (≥ 0)</span>
+        </div>
+        <div class="metric">
+          <span class="label">Cycle Work ⟨W_out⟩</span>
+          <span id="workVal" class="val">0.000</span>
+          <span id="qhotVal" class="sub">Q_h: 0.000 · η_CA: 42.3%</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="control-group">
+        <label><span>Thermodynamic Cycle Protocol</span><span id="protoVal" style="font-family:var(--mono);">carnot</span></label>
+        <div class="preset-row">
+          <button class="preset-btn proto-btn active" data-proto="carnot" type="button">Carnot (Adiabatic Jumps)</button>
+          <button class="preset-btn proto-btn" data-proto="stirling" type="button">Stirling (Isochoric)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label><span>Cycle Period τ</span><span id="tauVal" style="font-family:var(--mono);">2.00</span></label>
+        <input id="tauSlider" type="range" min="0.30" max="24.00" step="0.10" value="2.00" />
+        <div class="preset-row">
+          <button id="btnPresetMaxP" class="preset-btn" type="button">Max Power τ*</button>
+          <button id="btnPresetQS" class="preset-btn" type="button">Quasistatic</button>
+          <button id="btnPresetDud" class="preset-btn hot" type="button">Fast Dud</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label><span>Hot Bath T_hot (T_cold = 1.0)</span><span id="thotVal" style="font-family:var(--mono);">3.00</span></label>
+        <input id="thotSlider" type="range" min="1.40" max="6.00" step="0.10" value="3.00" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Max Trap Stiffness k_max (k_min = 2.0)</span><span id="kmaxVal" style="font-family:var(--mono);">6.00</span></label>
+        <input id="kmaxSlider" type="range" min="3.00" max="12.00" step="0.20" value="6.00" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Animation Speed</span><span id="speedVal" style="font-family:var(--mono);">1.0×</span></label>
+        <input id="speedSlider" type="range" min="0.3" max="3.0" step="0.1" value="1.0" />
+      </div>
+
+      <div class="btn-row" style="margin-top:8px;">
+        <button id="btnCopyYaml" class="btn teal" style="flex:1;">Copy YAML</button>
+        <button id="btnDownloadYaml" class="btn primary" style="flex:1;">Download experiment.yaml</button>
+      </div>
+      <div class="hint">
+        Exports a schema-valid <code>thermo.brownian_heat_engine_1d</code> spec (DOI <code>10.1209/0295-5075/81/20003</code>) runnable via <code>phasebench run</code> and <code>phasebench plot</code>.
+      </div>
+      <pre id="yamlPreview" class="yaml-preview"></pre>
+    </aside>
+  </main>
+
+  <script>
+    // =========================================================================
+    // Exact Periodic Moment Theory (Schmiedl-Seifert 2008 / Martinez 2016)
+    // Ported 1:1 from src/phasebench/domains/thermo/brownian_heat_engine.py
+    // =========================================================================
+    function carnotEfficiency(tHot, tCold) {
+      return 1.0 - tCold / tHot;
+    }
+
+    function curzonAhlbornEfficiency(tHot, tCold) {
+      return 1.0 - Math.sqrt(tCold / tHot);
+    }
+
+    function schmiedlSeifertEMP(tHot, tCold, alpha) {
+      const a = alpha === undefined ? 0.5 : alpha;
+      const etaC = carnotEfficiency(tHot, tCold);
+      return etaC / (2.0 - a * etaC);
+    }
+
+    function quasistaticEfficiency(tHot, tCold, kMax, kMin, protocol) {
+      const etaC = carnotEfficiency(tHot, tCold);
+      if (protocol === 'carnot') return etaC;
+      const lnR = Math.log(kMax / kMin);
+      return etaC / (1.0 + etaC / lnR);
+    }
+
+    function buildCycleSchedule(tHot, tCold, kMax, kMin, cyclePeriod, stepsPerStroke, protocol) {
+      const kA = kMax;
+      const kB = kMin;
+      let kC, kD;
+      if (protocol === 'carnot') {
+        const ratio = tCold / tHot;
+        kC = kB * ratio;
+        kD = kA * ratio;
+      } else {
+        kC = kB;
+        kD = kA;
+      }
+      const kappaHot = new Float64Array(stepsPerStroke + 1);
+      const kappaCold = new Float64Array(stepsPerStroke + 1);
+      for (let i = 0; i <= stepsPerStroke; i++) {
+        const u = i / stepsPerStroke;
+        kappaHot[i] = kA + (kB - kA) * u;
+        kappaCold[i] = kC + (kD - kC) * u;
+      }
+      return { kappaHot, kappaCold, kA, kB, kC, kD };
+    }
+
+    function solveExactPeriodicMoments(tHot, tCold, kMax, kMin, gamma, cyclePeriod, stepsPerStroke, protocol) {
+      const sched = buildCycleSchedule(tHot, tCold, kMax, kMin, cyclePeriod, stepsPerStroke, protocol);
+      const { kappaHot, kappaCold, kA, kB, kC, kD } = sched;
+      const dt = (0.5 * cyclePeriod) / stepsPerStroke;
+
+      let aCyc = 1.0;
+      let bCyc = 0.0;
+      for (let n = 0; n < stepsPerStroke; n++) {
+        const kNext = kappaHot[n + 1];
+        const decay = Math.exp((-2.0 * kNext * dt) / gamma);
+        aCyc *= decay;
+        bCyc = decay * bCyc + (tHot / kNext) * (1.0 - decay);
+      }
+      for (let n = 0; n < stepsPerStroke; n++) {
+        const kNext = kappaCold[n + 1];
+        const decay = Math.exp((-2.0 * kNext * dt) / gamma);
+        aCyc *= decay;
+        bCyc = decay * bCyc + (tCold / kNext) * (1.0 - decay);
+      }
+
+      const v0 = bCyc / (1.0 - aCyc);
+      const totalPts = 2 * stepsPerStroke + 1;
+      const vProfile = new Float64Array(totalPts);
+      const kProfile = new Float64Array(totalPts);
+      let vCurr = v0;
+      vProfile[0] = vCurr;
+      kProfile[0] = kA;
+
+      let wHot = 0.0;
+      let qHot = 0.0;
+      for (let n = 0; n < stepsPerStroke; n++) {
+        const kPrev = kappaHot[n];
+        const kNext = kappaHot[n + 1];
+        wHot += -0.5 * (kNext - kPrev) * vCurr;
+        const decay = Math.exp((-2.0 * kNext * dt) / gamma);
+        const vNext = decay * vCurr + (tHot / kNext) * (1.0 - decay);
+        qHot += 0.5 * kNext * (vNext - vCurr);
+        vCurr = vNext;
+        vProfile[n + 1] = vCurr;
+        kProfile[n + 1] = kNext;
+      }
+
+      const wJumpBC = -0.5 * (kC - kB) * vCurr;
+
+      let wCold = 0.0;
+      let qCold = 0.0;
+      for (let n = 0; n < stepsPerStroke; n++) {
+        const kPrev = kappaCold[n];
+        const kNext = kappaCold[n + 1];
+        wCold += -0.5 * (kNext - kPrev) * vCurr;
+        const decay = Math.exp((-2.0 * kNext * dt) / gamma);
+        const vNext = decay * vCurr + (tCold / kNext) * (1.0 - decay);
+        qCold += 0.5 * kNext * (vNext - vCurr);
+        vCurr = vNext;
+        vProfile[stepsPerStroke + n + 1] = vCurr;
+        kProfile[stepsPerStroke + n + 1] = kNext;
+      }
+
+      const wJumpDA = -0.5 * (kA - kD) * vCurr;
+      const wOut = wHot + wJumpBC + wCold + wJumpDA;
+      const power = wOut / cyclePeriod;
+      const efficiency = qHot > 0.0 ? wOut / qHot : 0.0;
+      const entropyProdCycle = -(qHot / tHot) - (qCold / tCold);
+      const entropyProdRate = entropyProdCycle / cyclePeriod;
+
+      return {
+        kappaHot,
+        kappaCold,
+        kA, kB, kC, kD,
+        kProfile,
+        vProfile,
+        v0,
+        workOutExact: wOut,
+        qHotExact: qHot,
+        qColdExact: qCold,
+        powerExact: power,
+        efficiencyExact: efficiency,
+        entropyProdRateExact: entropyProdRate,
+      };
+    }
+
+    // =========================================================================
+    // Probe State & Live Overdamped Langevin Ensemble
+    // =========================================================================
+    const STEPS_PER_STROKE = 80;
+    const TOTAL_STEPS = 2 * STEPS_PER_STROKE;
+    const N_ENSEMBLE = 240;
+    const T_COLD = 1.0;
+    const K_MIN = 2.0;
+    const GAMMA = 1.0;
+
+    let protocol = 'carnot';
+    let cyclePeriod = 2.0;
+    let tHot = 3.0;
+    let kMax = 6.0;
+    let animSpeed = 1.0;
+    let running = true;
+
+    let exact = null;
+    let sweepCache = [];
+    let optTau = 2.0;
+
+    // Live ensemble particles
+    let xArr = new Float64Array(N_ENSEMBLE);
+    let stepIdx = 0;
+    let stepFrac = 0.0;
+
+    // Per-cycle accumulators for current cycle
+    let curW = 0.0;
+    let curQh = 0.0;
+    let curQc = 0.0;
+    let curVarTrace = new Float64Array(TOTAL_STEPS + 1);
+
+    // Completed-cycle running statistics
+    let cyclesDone = 0;
+    let sumW = 0.0;
+    let sumQh = 0.0;
+    let sumQc = 0.0;
+    let avgVarTrace = new Float64Array(TOTAL_STEPS + 1);
+    let hasCompletedCycle = false;
+
+    // Precomputed OU propagators
+    let aHot = new Float64Array(STEPS_PER_STROKE);
+    let sHot = new Float64Array(STEPS_PER_STROKE);
+    let dkHot = new Float64Array(STEPS_PER_STROKE);
+    let aCold = new Float64Array(STEPS_PER_STROKE);
+    let sCold = new Float64Array(STEPS_PER_STROKE);
+    let dkCold = new Float64Array(STEPS_PER_STROKE);
+
+    // Box-Muller Gaussian RNG
+    let hasSpare = false;
+    let spareVal = 0.0;
+    function randn() {
+      if (hasSpare) {
+        hasSpare = false;
+        return spareVal;
+      }
+      let u = 0.0, v = 0.0;
+      while (u === 0.0) u = Math.random();
+      while (v === 0.0) v = Math.random();
+      const mag = Math.sqrt(-2.0 * Math.log(u));
+      const ang = 2.0 * Math.PI * v;
+      spareVal = mag * Math.sin(ang);
+      hasSpare = true;
+      return mag * Math.cos(ang);
+    }
+
+    function recomputeSweep() {
+      sweepCache = [];
+      const nPts = 64;
+      const logMin = Math.log(0.25);
+      const logMax = Math.log(28.0);
+      let bestP = -1e9;
+      let bestT = 2.0;
+      for (let i = 0; i < nPts; i++) {
+        const tau = Math.exp(logMin + (logMax - logMin) * (i / (nPts - 1)));
+        const res = solveExactPeriodicMoments(tHot, T_COLD, kMax, K_MIN, GAMMA, tau, 60, protocol);
+        sweepCache.push({ tau, power: res.powerExact, eff: res.efficiencyExact });
+        if (res.powerExact > bestP) {
+          bestP = res.powerExact;
+          bestT = tau;
+        }
+      }
+      optTau = bestT;
+    }
+
+    function rebuildPhysics(resetEnsemble) {
+      exact = solveExactPeriodicMoments(tHot, T_COLD, kMax, K_MIN, GAMMA, cyclePeriod, STEPS_PER_STROKE, protocol);
+      const dt = (0.5 * cyclePeriod) / STEPS_PER_STROKE;
+      for (let n = 0; n < STEPS_PER_STROKE; n++) {
+        const khNext = exact.kappaHot[n + 1];
+        aHot[n] = Math.exp((-khNext * dt) / GAMMA);
+        sHot[n] = Math.sqrt((tHot / khNext) * (1.0 - aHot[n] * aHot[n]));
+        dkHot[n] = khNext - exact.kappaHot[n];
+
+        const kcNext = exact.kappaCold[n + 1];
+        aCold[n] = Math.exp((-kcNext * dt) / GAMMA);
+        sCold[n] = Math.sqrt((T_COLD / kcNext) * (1.0 - aCold[n] * aCold[n]));
+        dkCold[n] = kcNext - exact.kappaCold[n];
+      }
+      recomputeSweep();
+      if (resetEnsemble) {
+        const sig0 = Math.sqrt(exact.v0);
+        for (let i = 0; i < N_ENSEMBLE; i++) xArr[i] = sig0 * randn();
+        stepIdx = 0;
+        stepFrac = 0.0;
+        curW = 0.0;
+        curQh = 0.0;
+        curQc = 0.0;
+        cyclesDone = 0;
+        sumW = 0.0;
+        sumQh = 0.0;
+        sumQc = 0.0;
+        hasCompletedCycle = false;
+        avgVarTrace.fill(0.0);
+        curVarTrace.fill(0.0);
+        curVarTrace[0] = meanX2();
+      }
+      updateYamlPreview();
+      updateTelemetry();
+    }
+
+    function meanX2() {
+      let s = 0.0;
+      for (let i = 0; i < N_ENSEMBLE; i++) s += xArr[i] * xArr[i];
+      return s / N_ENSEMBLE;
+    }
+
+    function advanceOneSubstep() {
+      if (stepIdx < STEPS_PER_STROKE) {
+        // Hot isothermal expansion
+        const n = stepIdx;
+        let wStep = 0.0;
+        let qStep = 0.0;
+        const a = aHot[n];
+        const s = sHot[n];
+        const dk = dkHot[n];
+        const kNext = exact.kappaHot[n + 1];
+        for (let i = 0; i < N_ENSEMBLE; i++) {
+          const x = xArr[i];
+          const x2 = x * x;
+          wStep += -0.5 * dk * x2;
+          const xNext = a * x + s * randn();
+          qStep += 0.5 * kNext * (xNext * xNext - x2);
+          xArr[i] = xNext;
+        }
+        curW += wStep / N_ENSEMBLE;
+        curQh += qStep / N_ENSEMBLE;
+        stepIdx += 1;
+        curVarTrace[stepIdx] = meanX2();
+
+        if (stepIdx === STEPS_PER_STROKE) {
+          // Jump B -> C at fixed x (Q = 0)
+          const dkBC = exact.kC - exact.kB;
+          curW += -0.5 * dkBC * curVarTrace[stepIdx];
+        }
+      } else {
+        // Cold isothermal compression
+        const n = stepIdx - STEPS_PER_STROKE;
+        let wStep = 0.0;
+        let qStep = 0.0;
+        const a = aCold[n];
+        const s = sCold[n];
+        const dk = dkCold[n];
+        const kNext = exact.kappaCold[n + 1];
+        for (let i = 0; i < N_ENSEMBLE; i++) {
+          const x = xArr[i];
+          const x2 = x * x;
+          wStep += -0.5 * dk * x2;
+          const xNext = a * x + s * randn();
+          qStep += 0.5 * kNext * (xNext * xNext - x2);
+          xArr[i] = xNext;
+        }
+        curW += wStep / N_ENSEMBLE;
+        curQc += qStep / N_ENSEMBLE;
+        stepIdx += 1;
+        curVarTrace[stepIdx] = meanX2();
+
+        if (stepIdx === TOTAL_STEPS) {
+          // Jump D -> A at fixed x (Q = 0)
+          const dkDA = exact.kA - exact.kD;
+          curW += -0.5 * dkDA * curVarTrace[stepIdx];
+
+          cyclesDone += 1;
+          sumW += curW;
+          sumQh += curQh;
+          sumQc += curQc;
+          const invC = 1.0 / cyclesDone;
+          for (let j = 0; j <= TOTAL_STEPS; j++) {
+            avgVarTrace[j] += (curVarTrace[j] - avgVarTrace[j]) * invC;
+          }
+          hasCompletedCycle = true;
+
+          // Reset for next cycle
+          stepIdx = 0;
+          curW = 0.0;
+          curQh = 0.0;
+          curQc = 0.0;
+          curVarTrace[0] = meanX2();
+        }
+      }
+    }
+
+    function runOneFullCycle() {
+      const remaining = TOTAL_STEPS - stepIdx;
+      for (let i = 0; i < remaining; i++) advanceOneSubstep();
+    }
+
+    // =========================================================================
+    // YAML Export (Schema-Valid ExperimentSpec v1.0)
+    // =========================================================================
+    function buildBrownianHeatEngineExperimentYAML() {
+      const thStr = tHot.toFixed(2);
+      const tcStr = T_COLD.toFixed(2);
+      const kmaxStr = kMax.toFixed(2);
+      const kminStr = K_MIN.toFixed(2);
+      const tauStr = cyclePeriod.toFixed(2);
+      const protoStr = protocol;
+      const previewSteps = 80;
+      const paperSteps = 200;
+
+      return [
+        'schema_version: "1.0"',
+        'experiment_id: thermo_brownian_heat_engine',
+        'domain: thermo',
+        'solver: thermo.brownian_heat_engine_1d',
+        'arxiv_doi: "10.1209/0295-5075/81/20003"',
+        'seed: 42',
+        '',
+        'physics:',
+        `  T_hot: ${thStr}`,
+        `  T_cold: ${tcStr}`,
+        `  k_max: ${kmaxStr}`,
+        `  k_min: ${kminStr}`,
+        '  gamma: 1.0',
+        `  cycle_period: ${tauStr}`,
+        `  protocol: ${protoStr}`,
+        '',
+        'compute_profiles:',
+        '  web_preview:',
+        `    steps_per_stroke: ${previewSteps}`,
+        '    warmup_cycles: 4',
+        '    measure_cycles: 24',
+        '    n_trajectories: 600',
+        '  paper_grade:',
+        `    steps_per_stroke: ${paperSteps}`,
+        '    warmup_cycles: 8',
+        '    measure_cycles: 40',
+        '    n_trajectories: 2000',
+        '',
+        'audit_thresholds:',
+        '  max_first_law_residual: 1.0e-10',
+        '  max_second_law_violation: 0.001',
+        '  max_carnot_excess: 0.05',
+        '  max_exact_power_mismatch: 0.20',
+        '',
+        'observables:',
+        '  - name: thermo.heat_engine_power',
+        '  - name: thermo.heat_engine_efficiency',
+        '    params:',
+        '      n_bootstrap: 200',
+        '      bootstrap_seed: 7',
+        '  - name: thermo.heat_engine_entropy_production',
+        '',
+        'sweep:',
+        '  physics.cycle_period: [1.8, 2.3, 3.1, 4.5, 7.0, 12.0, 22.0]',
+        '',
+        'figures:',
+        '  - recipe: brownian_heat_engine_tradeoff',
+        '    style: nature_single',
+        '    export_tex_macros: true',
+      ].join('\n') + '\n';
+    }
+
+    function updateYamlPreview() {
+      document.getElementById('yamlPreview').textContent = buildBrownianHeatEngineExperimentYAML();
+    }
+
+    // =========================================================================
+    // Telemetry & DOM Updates
+    // =========================================================================
+    function updateTelemetry() {
+      const etaC = carnotEfficiency(tHot, T_COLD);
+      const etaCA = curzonAhlbornEfficiency(tHot, T_COLD);
+
+      const pMC = cyclesDone > 0 ? (sumW / cyclesDone) / cyclePeriod : exact.powerExact;
+      const wMC = cyclesDone > 0 ? (sumW / cyclesDone) : exact.workOutExact;
+      const qhMC = cyclesDone > 0 ? (sumQh / cyclesDone) : exact.qHotExact;
+      const qcMC = cyclesDone > 0 ? (sumQc / cyclesDone) : exact.qColdExact;
+      const effMC = qhMC > 0.0 ? (wMC / qhMC) : 0.0;
+      const sdotMC = (-(qhMC / tHot) - (qcMC / T_COLD)) / cyclePeriod;
+
+      document.getElementById('powerVal').textContent = pMC.toFixed(4);
+      document.getElementById('powerExactVal').textContent = `exact: ${exact.powerExact.toFixed(4)}`;
+
+      document.getElementById('effVal').textContent = `${(effMC * 100).toFixed(1)}%`;
+      document.getElementById('effExactVal').textContent = `exact: ${(exact.efficiencyExact * 100).toFixed(1)}% · η_C: ${(etaC * 100).toFixed(1)}%`;
+
+      document.getElementById('sdotVal').textContent = sdotMC.toFixed(4);
+      document.getElementById('sdotExactVal').textContent = `exact: ${exact.entropyProdRateExact.toFixed(4)} (≥ 0)`;
+
+      document.getElementById('workVal').textContent = wMC.toFixed(4);
+      document.getElementById('qhotVal').textContent = `Q_h: ${qhMC.toFixed(3)} · η_CA: ${(etaCA * 100).toFixed(1)}%`;
+
+      const badge = document.getElementById('regimeBadge');
+      if (exact.powerExact > 0.005) {
+        badge.textContent = `Heat Engine (P > 0 · ${(exact.efficiencyExact / etaC * 100).toFixed(0)}% of η_C)`;
+        badge.className = 'regime-badge';
+      } else {
+        badge.textContent = 'Irreversible Dud (P ≤ 0)';
+        badge.className = 'regime-badge hot';
+      }
+
+      const strokeEl = document.getElementById('strokeBadge');
+      if (stepIdx < STEPS_PER_STROKE) {
+        strokeEl.textContent = 'Stroke 1: Hot Isothermal Expansion (T_h)';
+        strokeEl.style.color = '#9E2A2B';
+      } else {
+        strokeEl.textContent = 'Stroke 3: Cold Isothermal Compression (T_c)';
+        strokeEl.style.color = '#0F766E';
+      }
+
+      document.getElementById('cycleSummary').textContent =
+        `${protocol.toUpperCase()} · τ = ${cyclePeriod.toFixed(2)} (τ* ≈ ${optTau.toFixed(2)}) · Cycles: ${cyclesDone}`;
+    }
+
+    // =========================================================================
+    // Canvas Rendering: Top (Trap + Indicator Loop) & Bottom (Trade-off + Var)
+    // =========================================================================
+    const engineCanvas = document.getElementById('engineCanvas');
+    const engCtx = engineCanvas.getContext('2d');
+    const tradeoffCanvas = document.getElementById('tradeoffCanvas');
+    const trCtx = tradeoffCanvas.getContext('2d');
+
+    // Interactive τ plot bounds (updated on draw)
+    let tauPlotBox = { x0: 46, y0: 20, w: 320, h: 146, logMin: Math.log(0.25), logMax: Math.log(28.0) };
+
+    function drawEngineCanvas() {
+      const W = engineCanvas.width;
+      const H = engineCanvas.height;
+      engCtx.clearRect(0, 0, W, H);
+      engCtx.fillStyle = '#FFFFFF';
+      engCtx.fillRect(0, 0, W, H);
+
+      const midX = Math.floor(W * 0.51);
+      engCtx.strokeStyle = '#DCE2E8';
+      engCtx.lineWidth = 1;
+      engCtx.beginPath();
+      engCtx.moveTo(midX, 10);
+      engCtx.lineTo(midX, H - 10);
+      engCtx.stroke();
+
+      // --- Left panel: Breathing harmonic trap V(x, t) = 0.5 * k(t) * x^2 ---
+      const lx0 = 36, ly0 = 22, lw = midX - 54, lh = H - 52;
+      const isHot = stepIdx < STEPS_PER_STROKE;
+      const kNow = isHot ? exact.kappaHot[stepIdx] : exact.kappaCold[stepIdx - STEPS_PER_STROKE];
+      const bathColor = isHot ? '#9E2A2B' : '#0F766E';
+      const bathSoft = isHot ? 'rgba(158, 42, 43, 0.10)' : 'rgba(15, 118, 110, 0.10)';
+
+      // Soft bath tint backdrop
+      engCtx.fillStyle = bathSoft;
+      engCtx.fillRect(lx0, ly0, lw, lh);
+      engCtx.strokeStyle = '#DCE2E8';
+      engCtx.strokeRect(lx0, ly0, lw, lh);
+
+      const xMaxView = 3.2;
+      const vMaxView = 9.0;
+      const mapX = (x) => lx0 + ((x + xMaxView) / (2 * xMaxView)) * lw;
+      const mapV = (v) => ly0 + lh - Math.min(v / vMaxView, 1.0) * (lh - 10) - 4;
+
+      // Reference min/max parabolas (subtle dashed)
+      engCtx.save();
+      engCtx.setLineDash([3, 3]);
+      engCtx.strokeStyle = '#CBD5E1';
+      engCtx.lineWidth = 1;
+      for (const kRef of [exact.kA, exact.kC]) {
+        engCtx.beginPath();
+        for (let px = 0; px <= lw; px += 4) {
+          const x = -xMaxView + (px / lw) * (2 * xMaxView);
+          const v = 0.5 * kRef * x * x;
+          const py = mapV(v);
+          if (px === 0) engCtx.moveTo(lx0 + px, py);
+          else engCtx.lineTo(lx0 + px, py);
+        }
+        engCtx.stroke();
+      }
+      engCtx.restore();
+
+      // Active parabola V(x, t)
+      engCtx.strokeStyle = bathColor;
+      engCtx.lineWidth = 2.4;
+      engCtx.beginPath();
+      for (let px = 0; px <= lw; px += 3) {
+        const x = -xMaxView + (px / lw) * (2 * xMaxView);
+        const v = 0.5 * kNow * x * x;
+        const py = mapV(v);
+        if (px === 0) engCtx.moveTo(lx0 + px, py);
+        else engCtx.lineTo(lx0 + px, py);
+      }
+      engCtx.stroke();
+
+      // Gaussian spread indicator ±sqrt(<x^2>)
+      const varNow = curVarTrace[stepIdx] || exact.vProfile[stepIdx];
+      const sigNow = Math.sqrt(Math.max(varNow, 1e-6));
+      const barY = ly0 + lh - 14;
+      engCtx.strokeStyle = '#162D4C';
+      engCtx.lineWidth = 2;
+      engCtx.beginPath();
+      engCtx.moveTo(mapX(-sigNow), barY);
+      engCtx.lineTo(mapX(sigNow), barY);
+      engCtx.moveTo(mapX(-sigNow), barY - 4);
+      engCtx.lineTo(mapX(-sigNow), barY + 4);
+      engCtx.moveTo(mapX(sigNow), barY - 4);
+      engCtx.lineTo(mapX(sigNow), barY + 4);
+      engCtx.stroke();
+
+      // Draw 54 live Brownian particles sitting on the potential curve + slight jitter
+      const nShow = Math.min(54, N_ENSEMBLE);
+      for (let i = 0; i < nShow; i++) {
+        const x = xArr[i];
+        if (Math.abs(x) > xMaxView) continue;
+        const v = 0.5 * kNow * x * x;
+        if (v > vMaxView) continue;
+        const px = mapX(x);
+        const py = mapV(v) - 3 - (i % 4) * 1.4;
+        engCtx.fillStyle = i === 0 ? '#162D4C' : (isHot ? 'rgba(158, 42, 43, 0.72)' : 'rgba(15, 118, 110, 0.72)');
+        engCtx.beginPath();
+        engCtx.arc(px, py, i === 0 ? 4.2 : 2.3, 0, 2 * Math.PI);
+        engCtx.fill();
+      }
+
+      // Labels for left panel
+      engCtx.fillStyle = '#162D4C';
+      engCtx.font = '600 11px ui-monospace, monospace';
+      engCtx.fillText(`κ(t) = ${kNow.toFixed(2)}  ·  T(t) = ${(isHot ? tHot : T_COLD).toFixed(1)}`, lx0 + 8, ly0 + 15);
+      engCtx.fillStyle = '#5A6778';
+      engCtx.font = '10px ui-monospace, monospace';
+      engCtx.fillText('x = 0', mapX(0) - 14, ly0 + lh + 15);
+      engCtx.fillText(`±σ = ±${sigNow.toFixed(2)}`, lx0 + lw - 86, ly0 + 15);
+      engCtx.fillText('V(x,t)', lx0 + 4, ly0 - 6);
+
+      // --- Right panel: Work-cycle Indicator Diagram (κ, <x^2>) ---
+      const rx0 = midX + 46, ry0 = 22, rw = W - midX - 62, rh = H - 52;
+      engCtx.fillStyle = '#FAFBFC';
+      engCtx.fillRect(rx0, ry0, rw, rh);
+      engCtx.strokeStyle = '#DCE2E8';
+      engCtx.strokeRect(rx0, ry0, rw, rh);
+
+      // Bounds in (κ, v)
+      let kMinP = Math.min(exact.kC, exact.kB) * 0.85;
+      let kMaxP = exact.kA * 1.08;
+      let vMinP = 0.0;
+      let vMaxP = 0.0;
+      for (let i = 0; i <= TOTAL_STEPS; i++) {
+        if (exact.vProfile[i] > vMaxP) vMaxP = exact.vProfile[i];
+        if (hasCompletedCycle && avgVarTrace[i] > vMaxP) vMaxP = avgVarTrace[i];
+      }
+      vMaxP = Math.max(vMaxP * 1.18, 0.5);
+
+      const mapK = (k) => rx0 + ((k - kMinP) / (kMaxP - kMinP)) * rw;
+      const mapVar = (v) => ry0 + rh - ((v - vMinP) / (vMaxP - vMinP)) * rh;
+
+      // Grid lines
+      engCtx.strokeStyle = '#EDF1F5';
+      engCtx.lineWidth = 1;
+      for (let g = 1; g <= 3; g++) {
+        const gy = ry0 + (rh * g) / 4;
+        engCtx.beginPath();
+        engCtx.moveTo(rx0, gy);
+        engCtx.lineTo(rx0 + rw, gy);
+        engCtx.stroke();
+      }
+
+      // Shaded enclosed work area of exact cycle
+      engCtx.fillStyle = exact.powerExact > 0 ? 'rgba(22, 45, 76, 0.07)' : 'rgba(158, 42, 43, 0.08)';
+      engCtx.beginPath();
+      engCtx.moveTo(mapK(exact.kA), mapVar(exact.vProfile[0]));
+      for (let n = 1; n <= STEPS_PER_STROKE; n++) {
+        engCtx.lineTo(mapK(exact.kappaHot[n]), mapVar(exact.vProfile[n]));
+      }
+      engCtx.lineTo(mapK(exact.kC), mapVar(exact.vProfile[STEPS_PER_STROKE]));
+      for (let n = 1; n <= STEPS_PER_STROKE; n++) {
+        engCtx.lineTo(mapK(exact.kappaCold[n]), mapVar(exact.vProfile[STEPS_PER_STROKE + n]));
+      }
+      engCtx.closePath();
+      engCtx.fill();
+
+      // Exact hot stroke A -> B (Burgundy)
+      engCtx.strokeStyle = '#9E2A2B';
+      engCtx.lineWidth = 2.2;
+      engCtx.beginPath();
+      for (let n = 0; n <= STEPS_PER_STROKE; n++) {
+        const px = mapK(exact.kappaHot[n]);
+        const py = mapVar(exact.vProfile[n]);
+        if (n === 0) engCtx.moveTo(px, py);
+        else engCtx.lineTo(px, py);
+      }
+      engCtx.stroke();
+
+      // Jump B -> C (dashed slate)
+      engCtx.save();
+      engCtx.setLineDash([4, 3]);
+      engCtx.strokeStyle = '#475569';
+      engCtx.lineWidth = 1.5;
+      engCtx.beginPath();
+      engCtx.moveTo(mapK(exact.kB), mapVar(exact.vProfile[STEPS_PER_STROKE]));
+      engCtx.lineTo(mapK(exact.kC), mapVar(exact.vProfile[STEPS_PER_STROKE]));
+      engCtx.stroke();
+
+      // Jump D -> A (dashed slate)
+      engCtx.beginPath();
+      engCtx.moveTo(mapK(exact.kD), mapVar(exact.vProfile[TOTAL_STEPS]));
+      engCtx.lineTo(mapK(exact.kA), mapVar(exact.vProfile[0]));
+      engCtx.stroke();
+      engCtx.restore();
+
+      // Exact cold stroke C -> D (Teal)
+      engCtx.strokeStyle = '#0F766E';
+      engCtx.lineWidth = 2.2;
+      engCtx.beginPath();
+      for (let n = 0; n <= STEPS_PER_STROKE; n++) {
+        const px = mapK(exact.kappaCold[n]);
+        const py = mapVar(exact.vProfile[STEPS_PER_STROKE + n]);
+        if (n === 0) engCtx.moveTo(px, py);
+        else engCtx.lineTo(px, py);
+      }
+      engCtx.stroke();
+
+      // Overlay MC averaged loop if at least 1 cycle finished
+      if (hasCompletedCycle) {
+        engCtx.fillStyle = 'rgba(22, 45, 76, 0.55)';
+        for (let n = 0; n <= STEPS_PER_STROKE; n += 6) {
+          engCtx.beginPath();
+          engCtx.arc(mapK(exact.kappaHot[n]), mapVar(avgVarTrace[n]), 2.0, 0, 2 * Math.PI);
+          engCtx.fill();
+          engCtx.beginPath();
+          engCtx.arc(mapK(exact.kappaCold[n]), mapVar(avgVarTrace[STEPS_PER_STROKE + n]), 2.0, 0, 2 * Math.PI);
+          engCtx.fill();
+        }
+      }
+
+      // Vertex labels A, B, C, D
+      const verts = [
+        { lbl: 'A', k: exact.kA, v: exact.vProfile[0], dx: 5, dy: 4 },
+        { lbl: 'B', k: exact.kB, v: exact.vProfile[STEPS_PER_STROKE], dx: 5, dy: -6 },
+        { lbl: 'C', k: exact.kC, v: exact.vProfile[STEPS_PER_STROKE], dx: -13, dy: -6 },
+        { lbl: 'D', k: exact.kD, v: exact.vProfile[TOTAL_STEPS], dx: -13, dy: 12 },
+      ];
+      engCtx.font = '700 10px ui-monospace, monospace';
+      engCtx.fillStyle = '#162D4C';
+      for (const vt of verts) {
+        const px = mapK(vt.k);
+        const py = mapVar(vt.v);
+        engCtx.beginPath();
+        engCtx.arc(px, py, 2.8, 0, 2 * Math.PI);
+        engCtx.fill();
+        engCtx.fillText(vt.lbl, px + vt.dx, py + vt.dy);
+      }
+
+      // Live phase marker dot
+      const curPx = mapK(kNow);
+      const curPy = mapVar(varNow);
+      engCtx.fillStyle = bathColor;
+      engCtx.beginPath();
+      engCtx.arc(curPx, curPy, 5.2, 0, 2 * Math.PI);
+      engCtx.fill();
+      engCtx.strokeStyle = '#FFFFFF';
+      engCtx.lineWidth = 1.6;
+      engCtx.stroke();
+
+      // Axis labels
+      engCtx.fillStyle = '#5A6778';
+      engCtx.font = '10px ui-monospace, monospace';
+      engCtx.fillText('⟨x²⟩', rx0 - 30, ry0 + 10);
+      engCtx.fillText(vMaxP.toFixed(1), rx0 - 28, ry0 + 22);
+      engCtx.fillText('0.0', rx0 - 24, ry0 + rh);
+      engCtx.fillText('Trap Stiffness κ', rx0 + rw * 0.34, ry0 + rh + 16);
+      engCtx.fillText(kMinP.toFixed(1), rx0, ry0 + rh + 16);
+      engCtx.fillText(kMaxP.toFixed(1), rx0 + rw - 24, ry0 + rh + 16);
+      engCtx.fillStyle = '#162D4C';
+      engCtx.font = '600 10px ui-monospace, monospace';
+      engCtx.fillText(`∮ (-½⟨x²⟩ dκ) = W_out = ${exact.workOutExact.toFixed(3)}`, rx0 + 8, ry0 + 14);
+    }
+
+    function drawTradeoffCanvas() {
+      const W = tradeoffCanvas.width;
+      const H = tradeoffCanvas.height;
+      trCtx.clearRect(0, 0, W, H);
+      trCtx.fillStyle = '#FFFFFF';
+      trCtx.fillRect(0, 0, W, H);
+
+      const midX = Math.floor(W * 0.54);
+      trCtx.strokeStyle = '#DCE2E8';
+      trCtx.lineWidth = 1;
+      trCtx.beginPath();
+      trCtx.moveTo(midX, 10);
+      trCtx.lineTo(midX, H - 10);
+      trCtx.stroke();
+
+      // --- Left panel: Power P(τ) & Efficiency η(τ) vs log(τ) ---
+      const lx0 = 44, ly0 = 18, lw = midX - 88, lh = H - 46;
+      const logMin = Math.log(0.25);
+      const logMax = Math.log(28.0);
+      tauPlotBox = { x0: lx0, y0: ly0, w: lw, h: lh, logMin, logMax };
+
+      trCtx.fillStyle = '#FAFBFC';
+      trCtx.fillRect(lx0, ly0, lw, lh);
+      trCtx.strokeStyle = '#DCE2E8';
+      trCtx.strokeRect(lx0, ly0, lw, lh);
+
+      let pMax = 0.05;
+      for (const pt of sweepCache) {
+        if (pt.power > pMax) pMax = pt.power;
+      }
+      pMax *= 1.18;
+      const etaC = carnotEfficiency(tHot, T_COLD);
+      const etaCA = curzonAhlbornEfficiency(tHot, T_COLD);
+      const etaMax = Math.max(etaC * 1.12, 0.5);
+
+      const mapTau = (tau) => lx0 + ((Math.log(tau) - logMin) / (logMax - logMin)) * lw;
+      const mapP = (p) => ly0 + lh - Math.max(0.0, Math.min(1.0, p / pMax)) * lh;
+      const mapEta = (e) => ly0 + lh - Math.max(0.0, Math.min(1.0, e / etaMax)) * lh;
+
+      // Carnot & Curzon-Ahlborn reference lines
+      trCtx.save();
+      trCtx.setLineDash([4, 3]);
+      trCtx.strokeStyle = 'rgba(158, 42, 43, 0.70)';
+      trCtx.lineWidth = 1.2;
+      const yCarnot = mapEta(etaC);
+      trCtx.beginPath();
+      trCtx.moveTo(lx0, yCarnot);
+      trCtx.lineTo(lx0 + lw, yCarnot);
+      trCtx.stroke();
+
+      trCtx.strokeStyle = 'rgba(158, 42, 43, 0.45)';
+      const yCA = mapEta(etaCA);
+      trCtx.beginPath();
+      trCtx.moveTo(lx0, yCA);
+      trCtx.lineTo(lx0 + lw, yCA);
+      trCtx.stroke();
+      trCtx.restore();
+
+      trCtx.fillStyle = '#9E2A2B';
+      trCtx.font = '600 9px ui-monospace, monospace';
+      trCtx.fillText(`η_C ${(etaC * 100).toFixed(0)}%`, lx0 + lw - 46, yCarnot - 3);
+      trCtx.fillText(`η_CA ${(etaCA * 100).toFixed(0)}%`, lx0 + lw - 52, yCA - 3);
+
+      // Power curve P(τ) (Navy)
+      trCtx.strokeStyle = '#162D4C';
+      trCtx.lineWidth = 2.0;
+      trCtx.beginPath();
+      sweepCache.forEach((pt, idx) => {
+        const px = mapTau(pt.tau);
+        const py = mapP(pt.power);
+        if (idx === 0) trCtx.moveTo(px, py);
+        else trCtx.lineTo(px, py);
+      });
+      trCtx.stroke();
+
+      // Efficiency curve η(τ) (Teal)
+      trCtx.strokeStyle = '#0F766E';
+      trCtx.lineWidth = 2.0;
+      trCtx.beginPath();
+      sweepCache.forEach((pt, idx) => {
+        const px = mapTau(pt.tau);
+        const py = mapEta(pt.eff);
+        if (idx === 0) trCtx.moveTo(px, py);
+        else trCtx.lineTo(px, py);
+      });
+      trCtx.stroke();
+
+      // Current τ cursor
+      const cx = mapTau(cyclePeriod);
+      trCtx.strokeStyle = 'rgba(22, 45, 76, 0.35)';
+      trCtx.lineWidth = 1.2;
+      trCtx.beginPath();
+      trCtx.moveTo(cx, ly0);
+      trCtx.lineTo(cx, ly0 + lh);
+      trCtx.stroke();
+
+      // Current operating point markers
+      trCtx.fillStyle = '#162D4C';
+      trCtx.beginPath();
+      trCtx.arc(cx, mapP(exact.powerExact), 4.2, 0, 2 * Math.PI);
+      trCtx.fill();
+
+      trCtx.fillStyle = '#0F766E';
+      trCtx.beginPath();
+      trCtx.arc(cx, mapEta(exact.efficiencyExact), 4.2, 0, 2 * Math.PI);
+      trCtx.fill();
+
+      // Left plot axis ticks
+      trCtx.fillStyle = '#162D4C';
+      trCtx.font = '10px ui-monospace, monospace';
+      trCtx.fillText('P', lx0 - 16, ly0 + 10);
+      trCtx.fillText(pMax.toFixed(2), lx0 - 38, ly0 + 22);
+      trCtx.fillText('0', lx0 - 14, ly0 + lh);
+
+      trCtx.fillStyle = '#0F766E';
+      trCtx.fillText('η', lx0 + lw + 6, ly0 + 10);
+      trCtx.fillText(`${(etaMax * 100).toFixed(0)}%`, lx0 + lw + 6, ly0 + 22);
+      trCtx.fillText('0%', lx0 + lw + 6, ly0 + lh);
+
+      trCtx.fillStyle = '#5A6778';
+      for (const tTick of [0.5, 1, 2, 5, 10, 20]) {
+        const tx = mapTau(tTick);
+        trCtx.fillText(String(tTick), tx - 6, ly0 + lh + 13);
+      }
+      trCtx.fillText('Cycle Period τ (log scale)', lx0 + lw * 0.25, ly0 + lh + 24);
+
+      // --- Right panel: Periodic Variance Profile <x^2(t)> ---
+      const rx0 = midX + 42, ry0 = 18, rw = W - midX - 58, rh = H - 46;
+      trCtx.fillStyle = '#FAFBFC';
+      trCtx.fillRect(rx0, ry0, rw, rh);
+      trCtx.strokeStyle = '#DCE2E8';
+      trCtx.strokeRect(rx0, ry0, rw, rh);
+
+      // Hot / Cold stroke split shading
+      trCtx.fillStyle = 'rgba(158, 42, 43, 0.06)';
+      trCtx.fillRect(rx0, ry0, rw * 0.5, rh);
+      trCtx.fillStyle = 'rgba(15, 118, 110, 0.06)';
+      trCtx.fillRect(rx0 + rw * 0.5, ry0, rw * 0.5, rh);
+
+      let vMaxR = 0.5;
+      for (let i = 0; i <= TOTAL_STEPS; i++) {
+        if (exact.vProfile[i] > vMaxR) vMaxR = exact.vProfile[i];
+        if (hasCompletedCycle && avgVarTrace[i] > vMaxR) vMaxR = avgVarTrace[i];
+      }
+      vMaxR *= 1.15;
+
+      const mapT = (idx) => rx0 + (idx / TOTAL_STEPS) * rw;
+      const mapVR = (v) => ry0 + rh - (v / vMaxR) * rh;
+
+      // Exact periodic variance curve
+      trCtx.strokeStyle = '#162D4C';
+      trCtx.lineWidth = 2.0;
+      trCtx.beginPath();
+      for (let i = 0; i <= TOTAL_STEPS; i++) {
+        const px = mapT(i);
+        const py = mapVR(exact.vProfile[i]);
+        if (i === 0) trCtx.moveTo(px, py);
+        else trCtx.lineTo(px, py);
+      }
+      trCtx.stroke();
+
+      // Live MC averaged variance points
+      if (hasCompletedCycle) {
+        trCtx.fillStyle = '#0F766E';
+        for (let i = 0; i <= TOTAL_STEPS; i += 8) {
+          trCtx.beginPath();
+          trCtx.arc(mapT(i), mapVR(avgVarTrace[i]), 2.3, 0, 2 * Math.PI);
+          trCtx.fill();
+        }
+      }
+
+      // Live phase marker
+      const tCurX = mapT(stepIdx);
+      trCtx.strokeStyle = stepIdx < STEPS_PER_STROKE ? '#9E2A2B' : '#0F766E';
+      trCtx.lineWidth = 1.4;
+      trCtx.beginPath();
+      trCtx.moveTo(tCurX, ry0);
+      trCtx.lineTo(tCurX, ry0 + rh);
+      trCtx.stroke();
+
+      // Labels
+      trCtx.fillStyle = '#9E2A2B';
+      trCtx.font = '600 9px ui-monospace, monospace';
+      trCtx.fillText('Hot T_h', rx0 + 8, ry0 + 12);
+      trCtx.fillStyle = '#0F766E';
+      trCtx.fillText('Cold T_c', rx0 + rw * 0.5 + 8, ry0 + 12);
+      trCtx.fillStyle = '#5A6778';
+      trCtx.font = '10px ui-monospace, monospace';
+      trCtx.fillText('⟨x²⟩', rx0 - 30, ry0 + 10);
+      trCtx.fillText(vMaxR.toFixed(1), rx0 - 28, ry0 + 22);
+      trCtx.fillText('0.0', rx0 - 24, ry0 + rh);
+      trCtx.fillText('t / τ', rx0 + rw * 0.44, ry0 + rh + 22);
+      trCtx.fillText('0.0', rx0, ry0 + rh + 13);
+      trCtx.fillText('0.5', rx0 + rw * 0.5 - 8, ry0 + rh + 13);
+      trCtx.fillText('1.0', rx0 + rw - 18, ry0 + rh + 13);
+    }
+
+    // =========================================================================
+    // Interactive Controls & Event Listeners
+    // =========================================================================
+    function setTau(newTau) {
+      const clamped = Math.max(0.30, Math.min(24.0, Math.round(newTau * 10) / 10));
+      cyclePeriod = clamped;
+      document.getElementById('tauSlider').value = clamped.toFixed(2);
+      document.getElementById('tauVal').textContent = clamped.toFixed(2);
+      rebuildPhysics(true);
+    }
+
+    // Click / drag on left trade-off canvas to pick τ directly
+    let draggingTau = false;
+    function updateTauFromPointer(evt) {
+      const rect = tradeoffCanvas.getBoundingClientRect();
+      const x = ((evt.clientX - rect.left) / rect.width) * tradeoffCanvas.width;
+      const y = ((evt.clientY - rect.top) / rect.height) * tradeoffCanvas.height;
+      if (x >= tauPlotBox.x0 && x <= tauPlotBox.x0 + tauPlotBox.w && y >= tauPlotBox.y0 && y <= tauPlotBox.y0 + tauPlotBox.h) {
+        const u = (x - tauPlotBox.x0) / tauPlotBox.w;
+        const tau = Math.exp(tauPlotBox.logMin + u * (tauPlotBox.logMax - tauPlotBox.logMin));
+        setTau(tau);
+      }
+    }
+    tradeoffCanvas.addEventListener('pointerdown', (e) => { draggingTau = true; updateTauFromPointer(e); });
+    window.addEventListener('pointermove', (e) => { if (draggingTau) updateTauFromPointer(e); });
+    window.addEventListener('pointerup', () => { draggingTau = false; });
+
+    document.querySelectorAll('.proto-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        protocol = btn.dataset.proto;
+        document.getElementById('protoVal').textContent = protocol;
+        document.querySelectorAll('.proto-btn').forEach((b) => b.classList.toggle('active', b === btn));
+        rebuildPhysics(true);
+      });
+    });
+
+    document.getElementById('tauSlider').addEventListener('input', (e) => {
+      cyclePeriod = parseFloat(e.target.value);
+      document.getElementById('tauVal').textContent = cyclePeriod.toFixed(2);
+      rebuildPhysics(true);
+    });
+
+    document.getElementById('thotSlider').addEventListener('input', (e) => {
+      tHot = parseFloat(e.target.value);
+      document.getElementById('thotVal').textContent = tHot.toFixed(2);
+      rebuildPhysics(true);
+    });
+
+    document.getElementById('kmaxSlider').addEventListener('input', (e) => {
+      kMax = parseFloat(e.target.value);
+      document.getElementById('kmaxVal').textContent = kMax.toFixed(2);
+      rebuildPhysics(true);
+    });
+
+    document.getElementById('speedSlider').addEventListener('input', (e) => {
+      animSpeed = parseFloat(e.target.value);
+      document.getElementById('speedVal').textContent = `${animSpeed.toFixed(1)}×`;
+    });
+
+    document.getElementById('btnPresetMaxP').addEventListener('click', () => setTau(optTau));
+    document.getElementById('btnPresetQS').addEventListener('click', () => setTau(22.0));
+    document.getElementById('btnPresetDud').addEventListener('click', () => setTau(0.35));
+
+    document.getElementById('btnToggle').addEventListener('click', () => {
+      running = !running;
+      document.getElementById('btnToggle').textContent = running ? 'Pause' : 'Resume';
+    });
+
+    document.getElementById('btnStepCycle').addEventListener('click', () => {
+      runOneFullCycle();
+      updateTelemetry();
+      drawEngineCanvas();
+      drawTradeoffCanvas();
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      rebuildPhysics(true);
+      drawEngineCanvas();
+      drawTradeoffCanvas();
+    });
+
+    document.getElementById('btnCopyYaml').addEventListener('click', async () => {
+      const btn = document.getElementById('btnCopyYaml');
+      const txt = buildBrownianHeatEngineExperimentYAML();
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(txt);
+        }
+        btn.textContent = 'Copied!';
+      } catch (_) {
+        btn.textContent = 'YAML Ready';
+      }
+      setTimeout(() => { btn.textContent = 'Copy YAML'; }, 1300);
+    });
+
+    document.getElementById('btnDownloadYaml').addEventListener('click', () => {
+      const blob = new Blob([buildBrownianHeatEngineExperimentYAML()], { type: 'text/yaml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'thermo_brownian_heat_engine_experiment.yaml';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    // =========================================================================
+    // Main Animation Loop
+    // =========================================================================
+    function tick() {
+      if (running) {
+        stepFrac += 1.5 * animSpeed;
+        const nSub = Math.floor(stepFrac);
+        stepFrac -= nSub;
+        for (let k = 0; k < nSub; k++) advanceOneSubstep();
+        updateTelemetry();
+      }
+      drawEngineCanvas();
+      drawTradeoffCanvas();
+      requestAnimationFrame(tick);
+    }
+
+    // Boot
+    rebuildPhysics(true);
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

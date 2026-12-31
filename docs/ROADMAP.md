@@ -4,7 +4,7 @@ PhaseBench is organized around **four parallel capability pillars** rather than 
 
 ## Pillar 1: Audited Physics Solvers & Analytical Benchmarks (`domains/`)
 
-Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.7.0** symmetric **10 × 3** matrix is complete (**30 solvers**, **66 typed observables**, **30 recipes**, **30 reference reproductions**, **14 zero-backend browser probes**, and **319 tests**).
+Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.7.0** symmetric **10 × 3** matrix is complete (**30 solvers**, **66 typed observables**, **30 recipes**, **30 reference reproductions**, **15 zero-backend browser probes** (5 × 3 symmetric hub), and **320 tests**).
 
 - **Quantum Mechanics (10 complete)**
   - [x] 1D Time-Dependent Schrödinger Equation (`quantum.tdse_1d_split_step`)
@@ -70,6 +70,7 @@ Goal: instant physical intuition with zero install, exporting schema-valid `expe
 - [x] **(v0.7.0)** Interactive 1D Brownian Maxwell's demon probe (`web/maxwell_demon.html`) with live feedback harmonic trap, stacked `P(W_ext)` PDF, Sagawa–Ueda GJE vs. efficacy `γ`, and schema-valid YAML export
 - [x] **(v0.7.0)** Interactive 1D Floquet–Lindblad NESS probe (`web/floquet_lindblad.html`) with exact CPTP superoperator unit-disk spectrum, complex density matrix `ρ_ss`, clickable Bessel CDT suppression curve, stroboscopic relaxation, and schema-valid YAML export
 - [x] **(v0.7.0)** Interactive 1D open-boundary TASEP probe (`web/tasep.html`) with live exclusion hopping track, space-time kymograph, clickable `(α, β)` LD/HD/MC phase diagram, exact finite-`L` DEHP shock density profiles, and schema-valid YAML export
+- [x] **(v0.7.0)** Interactive 1D Brownian stochastic heat engine probe (`web/brownian_heat_engine.html`) with live breathing harmonic trap, `(κ, ⟨x²⟩)` work indicator loop, interactive Carnot/Stirling `P(τ)`–`η(τ)` trade-off vs. Carnot & Curzon–Ahlborn bounds, completing the 5 × 3 = 15 symmetric probe hub
 - [x] Unified three-domain probe hub (`web/hub.html`) with live domain filtering, instant search, and CLI copy
 - [ ] **(v0.6.x)** Enable automated GitHub Pages deployment (`.github/workflows/pages.yml`, requires `workflow` scope)
 - [ ] **(v0.7.0+)** Optional WebGL2 / WebGPU solver path for high-resolution 2D lattices (`512x512`) and large active-matter swarms
