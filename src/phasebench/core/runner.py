@@ -99,6 +99,12 @@ from phasebench.domains.statphys.wang_landau_ising_2d import (
     WLTPeakObservable,
     WangLandauIsing2DSolver,
 )
+from phasebench.domains.statphys.spin_glass_2d_pt import (
+    EAOrderParameterObservable,
+    PTSwapAcceptanceObservable,
+    SGSusceptibilityObservable,
+    SpinGlass2DPTSolver,
+)
 from phasebench.domains.statphys.xy_2d import HelicityModulusObservable, XY2DSolver
 from phasebench.domains.thermo.brownian_heat_engine import (
     BrownianHeatEngine1DSolver,
@@ -170,6 +176,7 @@ def _default_solvers() -> dict[str, Solver]:
         Percolation2DSolver(),
         SwendsenWang2DSolver(),
         WangLandauIsing2DSolver(),
+        SpinGlass2DPTSolver(),
         LangevinJarzynski1DSolver(),
         CrooksBARSolver(),
         LangevinBAOABSolver(),
@@ -221,6 +228,9 @@ def _default_observables() -> dict[str, Observable]:
         WLCvPeakObservable(),
         WLTPeakObservable(),
         WLDOSEntropySpanObservable(),
+        EAOrderParameterObservable(),
+        SGSusceptibilityObservable(),
+        PTSwapAcceptanceObservable(),
         FreeEnergyObservable(),
         CrooksFreeEnergyObservable(),
         KineticTemperatureObservable(),

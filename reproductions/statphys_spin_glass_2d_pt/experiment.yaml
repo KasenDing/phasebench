@@ -1,0 +1,49 @@
+schema_version: "1.0"
+experiment_id: statphys_spin_glass_2d_pt
+domain: statphys
+solver: statphys.spin_glass_2d_pt
+seed: 42
+
+physics:
+  J: 1.0
+  bond_mode: bimodal
+  p_afm: 0.5
+  T_min: 0.5
+  T_max: 3.2
+
+compute_profiles:
+  web_preview:
+    L: 6
+    n_temps: 12
+    n_disorder: 8
+    n_therm: 240
+    n_measure: 480
+    swap_interval: 2
+    measure_interval: 2
+  paper_grade:
+    L: 8
+    n_temps: 16
+    n_disorder: 16
+    n_therm: 500
+    n_measure: 1000
+    swap_interval: 2
+    measure_interval: 2
+
+audit_thresholds:
+  min_swap_acceptance: 0.20
+  max_overlap_symmetry_err: 0.18
+  max_energy_monotonicity_err: 0.05
+  max_mattis_energy_err: 0.08
+
+observables:
+  - name: statphys.ea_order_parameter
+  - name: statphys.sg_susceptibility
+  - name: statphys.pt_swap_acceptance
+
+sweep:
+  physics.p_afm: [0.0, 0.1, 0.2, 0.35, 0.5]
+
+figures:
+  - recipe: spin_glass_2d_pt_overlap
+    style: nature_double
+    export_tex_macros: true
