@@ -500,3 +500,45 @@ def test_spin_glass_pt_probe_exported_yaml_is_schema_valid_and_runnable(
     assert "statphys.ea_order_parameter" in artifact.observables
     assert "statphys.sg_susceptibility" in artifact.observables
     assert "statphys.pt_swap_acceptance" in artifact.observables
+
+
+def test_probe_hub_covers_all_eleven_probes_and_metadata() -> None:
+    registered_solvers = set(DefaultExperimentRunner()._solvers.keys())
+
+    hub_path = WEB_DIR / "hub.html"
+    assert hub_path.exists(), f"Missing probe hub: {hub_path}"
+    html = hub_path.read_text(encoding="utf-8")
+    assert "<!DOCTYPE html>" in html
+    assert "</html>" in html
+
+    # Ensure zero external CDN dependencies (offline-ready)
+    assert not re.search(r'<script[^>]+src="https?://', html)
+    assert not re.search(r'<link[^>]+href="https?://', html)
+
+    expected_probes = [
+        ("index.html", "quantum.tdse_2d_split_step", "tdse_2d_probability_map"),
+        ("gpe_vortex.html", "quantum.gpe_2d_vortex", "gpe_2d_vortex_dynamics"),
+        ("non_hermitian_skin.html", "quantum.non_hermitian_skin_1d", "non_hermitian_skin_1d_spectrum"),
+        ("chern_insulator.html", "quantum.chern_insulator_2d", "chern_insulator_2d_topology"),
+        ("ising.html", "statphys.ising_2d_mc", "ising_2d_order_parameter"),
+        ("swendsen_wang.html", "statphys.swendsen_wang_2d", "swendsen_wang_2d_cluster_dynamics"),
+        ("wang_landau.html", "statphys.wang_landau_ising_2d", "wang_landau_2d_dos"),
+        ("spin_glass_pt.html", "statphys.spin_glass_2d_pt", "spin_glass_2d_pt_overlap"),
+        ("tur_ring.html", "thermo.tur_ring_1d", "tur_ring_1d_precision_bound"),
+        ("stochastic_resetting.html", "thermo.stochastic_resetting_1d", "stochastic_resetting_1d_mfpt"),
+        ("abp_mips.html", "thermo.abp_mips_2d", "abp_mips_2d_phase"),
+    ]
+    for filename, solver_id, recipe_name in expected_probes:
+        assert f'href="{filename}"' in html, f"hub.html missing href to {filename}"
+        assert solver_id in html, f"hub.html missing solver {solver_id}"
+        assert recipe_name in html, f"hub.html missing recipe {recipe_name}"
+        assert solver_id in registered_solvers
+        assert get_recipe(recipe_name).name == recipe_name
+
+    # Verify domain filter buttons and CLI copy paths point to real experiment.yaml files
+    for domain in ("all", "quantum", "statphys", "thermo"):
+        assert f'data-domain="{domain}"' in html
+    cli_paths = re.findall(r'data-cli="phasebench run (reproductions/[^"]+)"', html)
+    assert len(cli_paths) == 11, f"Expected 11 CLI paths in hub.html, found {len(cli_paths)}"
+    for rel_spec in cli_paths:
+        assert (REPO_ROOT / rel_spec).is_file(), f"Missing reproduction spec referenced by hub: {rel_spec}"

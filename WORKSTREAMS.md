@@ -83,7 +83,8 @@ Any contributor or maintainer can pick up work on an open track without blocking
 - [x] Interactive 1D TUR & Reimann giant diffusion probe (`web/tur_ring.html`) with browser-native Reimann quadrature and live Langevin ensemble
 - [x] Interactive 1D Stochastic Resetting probe (`web/stochastic_resetting.html`) with Evans–Majumdar MFPT & Laplace cusp NESS
 - [x] Interactive 2D Active Brownian Particles (MIPS) probe (`web/abp_mips.html`) with Otsu $P(\phi_{\text{loc}})$ bimodality, swim-pressure ratio, and GNF scaling
-- [ ] **(v0.6.x / v0.7.0)** Unified three-domain probe hub (`web/hub.html`) and live GitHub Pages deployment (`.github/workflows/pages.yml`)
+- [x] Unified three-domain probe hub (`web/hub.html`) with live domain filtering, instant search, and CLI copy
+- [ ] **(v0.6.x)** Enable live GitHub Pages deployment (`.github/workflows/pages.yml`, requires `workflow` scope)
 - [ ] **(v0.7.0+)** WebGL2 / WebGPU solver option for `512x512` lattices and large active-matter swarms
 
 ## Track E — Agentic Loop & Paper Reproductions (`agent/`, `reproductions/`) — Active

@@ -4,7 +4,7 @@ PhaseBench is organized around **four parallel capability pillars** rather than 
 
 ## Pillar 1: Audited Physics Solvers & Analytical Benchmarks (`domains/`)
 
-Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.6.0** symmetric **9 × 3** matrix is complete (**27 solvers**, **57 typed observables**, **27 recipes**, **27 reference reproductions**, **11 zero-backend browser probes**, and **240 passing tests**).
+Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.6.0** symmetric **9 × 3** matrix is complete (**27 solvers**, **57 typed observables**, **27 recipes**, **27 reference reproductions**, **11 zero-backend browser probes**, and **241 passing tests**).
 
 - **Quantum Mechanics (9 complete)**
   - [x] 1D Time-Dependent Schrödinger Equation (`quantum.tdse_1d_split_step`)
@@ -66,7 +66,8 @@ Goal: instant physical intuition with zero install, exporting schema-valid `expe
 - [x] Interactive 1D TUR & Reimann giant diffusion probe (`web/tur_ring.html`) with browser-native Reimann quadrature and live Langevin ensemble
 - [x] Interactive 1D Stochastic Resetting (Evans–Majumdar MFPT & Laplace NESS) browser probe (`web/stochastic_resetting.html`) with live absorbing ensemble, Laplace cusp NESS vs. Gaussian, and schema-valid YAML export
 - [x] Interactive 2D Active Brownian Particles (MIPS) probe (`web/abp_mips.html`) with live WCA dynamics, Otsu $P(\phi_{\text{loc}})$ bimodality, rolling swim-pressure ratio & GNF scaling, click-to-stir perturbation, and schema-valid YAML export
-- [ ] **(v0.6.x / v0.7.0)** Unified three-domain probe hub (`web/hub.html`) and automated GitHub Pages deployment (`.github/workflows/pages.yml`) for one-click live browser access
+- [x] Unified three-domain probe hub (`web/hub.html`) with live domain filtering, instant search, and CLI copy
+- [ ] **(v0.6.x)** Enable automated GitHub Pages deployment (`.github/workflows/pages.yml`, requires `workflow` scope)
 - [ ] **(v0.7.0+)** Optional WebGL2 / WebGPU solver path for high-resolution 2D lattices (`512x512`) and large active-matter swarms
 
 ## Pillar 4: Core Engine, Closed-Loop Agent Protocol & Paper Reproductions (`core/`, `agent/`, `reproductions/`)
@@ -84,5 +85,5 @@ Goal: resilient high-throughput sweeps, reproducible audit-gated autonomous para
 ## v0.6.0 Delivery Summary & Next Engineering Wave
 
 - [x] **9 × 3 Physics Core**: Landed `quantum.chern_insulator_2d`, `statphys.spin_glass_2d_pt`, and `thermo.abp_mips_2d` with analytical tests, reference reproductions, and 1:1 `FigureRecipe`s.
-- [x] **Interactive Probes & Release Sync**: Landed `web/chern_insulator.html`, `web/spin_glass_pt.html`, and `web/abp_mips.html` (11 cross-linked probes total), upgraded `docs/assets/hero_plate.svg` to the 9 × 3 matrix, and verified 240 passing tests.
-- [ ] **Next Wave (v0.6.x / v0.7.0 Infrastructure)**: Ship `web/hub.html` + GitHub Pages deployment, `ieee_single`/`ieee_double` & `viz/fss.py`, content-addressed `run_sweep` resume, and `phasebench_plot` / `phasebench_inspect_ledger` MCP tools.
+- [x] **Interactive Probes & Release Sync**: Landed `web/chern_insulator.html`, `web/spin_glass_pt.html`, `web/abp_mips.html`, and unified `web/hub.html`, upgraded `docs/assets/hero_plate.svg` to the 9 × 3 matrix, and verified 241 passing tests.
+- [ ] **Next Wave (v0.6.x / v0.7.0 Infrastructure)**: Commit `.github/workflows/pages.yml` for GitHub Pages, ship `ieee_single`/`ieee_double` & `viz/fss.py`, content-addressed `run_sweep` resume, and `phasebench_plot` / `phasebench_inspect_ledger` MCP tools.
