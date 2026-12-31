@@ -15,6 +15,7 @@ import yaml
 from phasebench import __version__
 from phasebench.core.contracts import AuditReport, ObservableValue, RunArtifact
 from phasebench.core.runner import DefaultExperimentRunner, _repo_root
+from phasebench.core.storage import SUPPORTED_STORAGE_BACKENDS, infer_storage_backend
 from phasebench.viz import RECIPES, get_recipe, resolve_style
 
 PROTOCOL_VERSION = "2024-11-05"
@@ -44,6 +45,11 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
             "properties": {
                 "spec_path": {"type": "string"},
                 "profile": {"type": "string", "default": "web_preview"},
+                "storage_backend": {
+                    "type": "string",
+                    "enum": list(SUPPORTED_STORAGE_BACKENDS),
+                    "default": "npz",
+                },
             },
             "required": ["spec_path"],
             "additionalProperties": False,
@@ -62,6 +68,11 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                 "profile": {"type": "string", "default": "paper_grade"},
                 "max_workers": {"type": "integer", "minimum": 1, "default": 4},
                 "resume": {"type": "boolean", "default": True},
+                "storage_backend": {
+                    "type": "string",
+                    "enum": list(SUPPORTED_STORAGE_BACKENDS),
+                    "default": "npz",
+                },
             },
             "required": ["spec_path"],
             "additionalProperties": False,
@@ -294,15 +305,28 @@ def dispatch_tool(
         except jsonschema.ValidationError as exc:
             return {"valid": False, "error": exc.message}
 
+    def _runner_for_storage(backend_arg: Any) -> DefaultExperimentRunner:
+        if not backend_arg or str(backend_arg).strip().lower() == runner.storage_backend:
+            return runner
+        return DefaultExperimentRunner(
+            solvers=runner._solvers,
+            observables=runner._observables,
+            schema_path=runner._schema_path,
+            runs_dir=runner._runs_dir,
+            storage_backend=str(backend_arg),
+        )
+
     if name == "phasebench_run_single":
-        artifact = runner.run_single(
+        active = _runner_for_storage(arguments.get("storage_backend"))
+        artifact = active.run_single(
             Path(arguments["spec_path"]),
             profile=str(arguments.get("profile", "web_preview")),
         )
         return _serialize_artifact(artifact)
 
     if name == "phasebench_run_sweep":
-        artifacts = runner.run_sweep(
+        active = _runner_for_storage(arguments.get("storage_backend"))
+        artifacts = active.run_sweep(
             Path(arguments["spec_path"]),
             max_workers=int(arguments.get("max_workers", 4)),
             profile=str(arguments.get("profile", "paper_grade")),
@@ -310,7 +334,7 @@ def dispatch_tool(
         )
         return {
             "runs": [_serialize_artifact(a) for a in artifacts],
-            "cache_stats": dict(runner.last_sweep_stats),
+            "cache_stats": dict(active.last_sweep_stats),
         }
 
     if name == "phasebench_iterate_step":
@@ -438,6 +462,12 @@ def dispatch_tool(
                     "residuals": audit.get("residuals", {}),
                     "observables": obs_summary,
                     "physics": spec.get("physics", {}),
+                    "storage_backend": entry.get("storage_backend")
+                    or (
+                        infer_storage_backend(entry["data_path"])
+                        if entry.get("data_path")
+                        else None
+                    ),
                     "data_path": entry.get("data_path"),
                 }
             )

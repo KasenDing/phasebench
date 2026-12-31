@@ -22,6 +22,9 @@ phasebench = "phasebench.cli:main"
 phasebench-mcp = "phasebench.agent.mcp_server:main"
 
 [project.optional-dependencies]
+hdf5 = [
+  "h5py>=3.11",
+]
 quantum = [
   "numpy>=2.0",
   "scipy>=1.14",

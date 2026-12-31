@@ -13,6 +13,7 @@ import yaml
 
 from phasebench.core.contracts import AuditReport, ObservableValue, RunArtifact
 from phasebench.core.runner import DefaultExperimentRunner, _repo_root
+from phasebench.core.storage import SUPPORTED_STORAGE_BACKENDS
 from phasebench.viz.recipes import RECIPES, get_recipe, resolve_style
 
 
@@ -125,7 +126,10 @@ def _cmd_run(args: argparse.Namespace) -> int:
         print(f"Error: spec file not found: {spec_path}", file=sys.stderr)
         return 2
     runs_dir = Path(args.runs_dir) if args.runs_dir else None
-    runner = DefaultExperimentRunner(runs_dir=runs_dir)
+    runner = DefaultExperimentRunner(
+        runs_dir=runs_dir,
+        storage_backend=getattr(args, "storage", "npz"),
+    )
 
     if args.sweep:
         artifacts = runner.run_sweep(
@@ -219,6 +223,12 @@ def build_parser() -> argparse.ArgumentParser:
         "--no-resume",
         action="store_true",
         help="Disable content-addressed ledger.jsonl cache reuse during --sweep.",
+    )
+    p_run.add_argument(
+        "--storage",
+        choices=SUPPORTED_STORAGE_BACKENDS,
+        default="npz",
+        help="Artifact array storage backend: 'npz' (default) or native 'hdf5' (requires h5py).",
     )
     p_run.set_defaults(func=_cmd_run)
 

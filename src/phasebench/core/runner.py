@@ -26,6 +26,11 @@ from phasebench.core.contracts import (
     RunArtifact,
     Solver,
 )
+from phasebench.core.storage import (
+    ensure_storage_backend_available,
+    infer_storage_backend,
+    save_run_data,
+)
 from phasebench.domains.quantum.floquet_1d import (
     Floquet1DSolver,
     FloquetBandwidthObservable,
@@ -387,7 +392,7 @@ def _set_nested(cfg: dict[str, Any], dotted_key: str, value: Any) -> None:
 
 
 class DefaultExperimentRunner:
-    """Validates experiment specs, runs solvers, persists NPZ/JSONL artifacts, and iterates."""
+    """Validates experiment specs, runs solvers, persists NPZ/HDF5 + JSONL artifacts, and iterates."""
 
     def __init__(
         self,
@@ -395,7 +400,9 @@ class DefaultExperimentRunner:
         observables: dict[str, Observable] | None = None,
         schema_path: Path | None = None,
         runs_dir: Path | None = None,
+        storage_backend: str = "npz",
     ) -> None:
+        self._storage_backend = ensure_storage_backend_available(storage_backend)
         self._solvers = solvers if solvers is not None else _default_solvers()
         self._observables = observables if observables is not None else _default_observables()
         root = _repo_root()
@@ -404,6 +411,10 @@ class DefaultExperimentRunner:
         self._schema = json.loads(self._schema_path.read_text(encoding="utf-8"))
         self._ledger_lock = threading.Lock()
         self.last_sweep_stats: dict[str, int] = {"total": 0, "cached": 0, "executed": 0}
+
+    @property
+    def storage_backend(self) -> str:
+        return self._storage_backend
 
     @property
     def ledger_path(self) -> Path:
@@ -429,11 +440,21 @@ class DefaultExperimentRunner:
     ) -> RunArtifact:
         run_dir = self._runs_dir / run_id
         run_dir.mkdir(parents=True, exist_ok=True)
-        data_path = run_dir / "data.npz"
-        arrays: dict[str, Any] = {}
-        for key, value in result_data.items():
-            arrays[key] = np.asarray(value)
-        np.savez_compressed(data_path, **arrays)
+        content_hash = compute_spec_hash(spec, profile)
+        data_path = save_run_data(
+            run_dir,
+            result_data,
+            backend=self._storage_backend,
+            metadata={
+                "run_id": run_id,
+                "content_hash": content_hash,
+                "experiment_id": spec.get("experiment_id"),
+                "solver": spec.get("solver"),
+                "profile": profile,
+                "git_commit": git_commit,
+                "arxiv_doi": spec.get("arxiv_doi"),
+            },
+        )
 
         artifact = RunArtifact(
             run_id=run_id,
@@ -444,10 +465,10 @@ class DefaultExperimentRunner:
             observables=observables,
         )
 
-        content_hash = compute_spec_hash(spec, profile)
         record = {
             "run_id": artifact.run_id,
             "content_hash": content_hash,
+            "storage_backend": self._storage_backend,
             "arxiv_doi": spec.get("arxiv_doi"),
             "git_commit": artifact.git_commit,
             "spec_path": str(artifact.spec_path),
@@ -474,10 +495,15 @@ class DefaultExperimentRunner:
                 handle.write(json.dumps(record, default=str) + "\n")
         return artifact
 
-    def _build_ledger_cache(self, require_audit_pass: bool = True) -> dict[str, dict[str, Any]]:
-        """Index valid, on-disk ledger entries by their canonical SHA-256 content_hash."""
+    def _build_ledger_cache(
+        self,
+        require_audit_pass: bool = True,
+        storage_backend: str | None = None,
+    ) -> dict[str, dict[str, Any]]:
+        """Index valid, on-disk ledger entries matching the target storage backend."""
         if not self.ledger_path.exists():
             return {}
+        target_backend = storage_backend if storage_backend is not None else self._storage_backend
         with self._ledger_lock:
             lines = self.ledger_path.read_text(encoding="utf-8").splitlines()
         cache: dict[str, dict[str, Any]] = {}
@@ -490,6 +516,14 @@ class DefaultExperimentRunner:
                 continue
             data_path_raw = entry.get("data_path")
             if not data_path_raw or not Path(data_path_raw).is_file():
+                continue
+            entry_backend = entry.get("storage_backend")
+            if not isinstance(entry_backend, str) or not entry_backend:
+                try:
+                    entry_backend = infer_storage_backend(data_path_raw)
+                except ValueError:
+                    continue
+            if target_backend and entry_backend != target_backend:
                 continue
             if require_audit_pass and not bool((entry.get("audit") or {}).get("passed", False)):
                 continue
