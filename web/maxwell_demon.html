@@ -1,0 +1,1019 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhaseBench — 1D Brownian Maxwell's Demon (Sagawa–Ueda 2010) Probe</title>
+  <style>
+    :root {
+      --navy: #162D4C;
+      --teal: #0F766E;
+      --teal-soft: #E6F4F2;
+      --burgundy: #9E2A2B;
+      --slate: #475569;
+      --bg: #FAFBFC;
+      --surface: #FFFFFF;
+      --border: #DCE2E8;
+      --text: #1A2433;
+      --muted: #5A6778;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.45; }
+    header {
+      border-bottom: 1px solid var(--border); background: var(--surface);
+      padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 18px; color: var(--navy); }
+    .brand span { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .nav-links { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+    .nav-pill {
+      font-size: 11px; font-family: var(--mono); padding: 4px 8px; border-radius: 4px;
+      border: 1px solid var(--border); text-decoration: none; color: var(--navy); background: var(--bg);
+    }
+    .nav-pill.active { background: var(--burgundy); color: #FFF; border-color: var(--burgundy); }
+    main {
+      max-width: 1180px; margin: 20px auto; padding: 0 20px 32px;
+      display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      font-family: var(--sans); font-size: 12px; font-weight: 600; padding: 6px 11px;
+      border-radius: 4px; border: 1px solid var(--border); background: var(--surface); color: var(--navy); cursor: pointer;
+    }
+    .btn.primary { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .btn.teal { background: var(--teal); color: #FFF; border-color: var(--teal); }
+    .btn:hover { opacity: 0.9; }
+    .regime-badge {
+      font-family: var(--mono); font-size: 11px; font-weight: 600; padding: 3px 8px;
+      border-radius: 3px; background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal);
+    }
+    .regime-badge.crit { background: #FDF2F2; color: var(--burgundy); border-color: var(--burgundy); }
+    .stage-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+      padding: 8px 10px; margin-bottom: 10px;
+    }
+    .stage-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap;
+    }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+    canvas { width: 100%; display: block; border-radius: 3px; }
+    #trapCanvas { height: 245px; background: #FFFFFF; border: 1px solid #E5EAF0; }
+    #gjeCanvas { height: 195px; background: #FFFFFF; border: 1px solid #E5EAF0; }
+    .telemetry {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px;
+      font-family: var(--mono); font-size: 12px;
+    }
+    @media (max-width: 560px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 8px 6px; text-align: center; }
+    .metric .label { display: block; font-size: 10px; color: var(--muted); }
+    .metric .val { font-size: 14px; font-weight: 700; color: var(--navy); }
+    .metric .sub { display: block; font-size: 10px; color: var(--teal); margin-top: 2px; }
+    .control-group { margin-bottom: 14px; }
+    .control-group label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    .control-group input[type="range"] { width: 100%; accent-color: var(--navy); }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .preset-btn {
+      flex: 1; font-size: 11px; font-family: var(--mono); padding: 4px 6px;
+      border: 1px solid var(--border); border-radius: 3px; background: var(--bg); color: var(--navy); cursor: pointer;
+    }
+    .preset-btn.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .preset-btn.crit { border-color: var(--burgundy); color: var(--burgundy); }
+    .preset-btn.crit.active { background: var(--burgundy); color: #FFF; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    pre.yaml-preview {
+      margin: 10px 0 0; padding: 10px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 4px; font-family: var(--mono); font-size: 11px; max-height: 220px; overflow: auto; white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PhaseBench</h1>
+      <span>1D Brownian Maxwell's Demon Probe · thermo.maxwell_demon_1d</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-pill" href="hub.html">Hub</a>
+      <a class="nav-pill" href="index.html">Quantum · 2D Wavepacket</a>
+      <a class="nav-pill" href="gpe_vortex.html">Quantum · 2D GPE Vortex</a>
+      <a class="nav-pill" href="non_hermitian_skin.html">Quantum · 1D NH Skin</a>
+      <a class="nav-pill" href="chern_insulator.html">Quantum · 2D Chern Insulator</a>
+      <a class="nav-pill" href="ising.html">StatPhys · 2D Ising</a>
+      <a class="nav-pill" href="swendsen_wang.html">StatPhys · 2D Swendsen–Wang</a>
+      <a class="nav-pill" href="wang_landau.html">StatPhys · 2D Wang–Landau</a>
+      <a class="nav-pill" href="spin_glass_pt.html">StatPhys · 2D Spin Glass PT</a>
+      <a class="nav-pill" href="tur_ring.html">Thermo · 1D TUR Ring</a>
+      <a class="nav-pill" href="stochastic_resetting.html">Thermo · 1D Resetting</a>
+      <a class="nav-pill" href="abp_mips.html">Thermo · 2D ABP MIPS</a>
+      <a class="nav-pill active" href="maxwell_demon.html">Thermo · 1D Maxwell Demon</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <div class="btn-row">
+          <button id="btnToggle" class="btn primary">Pause</button>
+          <button id="btnStepCycle" class="btn">New Feedback Cycle</button>
+          <button id="btnReset" class="btn">Reset Stats</button>
+          <span id="regimeBadge" class="regime-badge">Information Engine (⟨W_ext⟩ &gt; 0)</span>
+        </div>
+        <span id="fpsBadge" style="font-family:var(--mono);font-size:11px;color:var(--teal);">60 fps</span>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>Left: Feedback Trap Shift U(x; ±Δλ) &amp; Langevin Relaxation &nbsp;|&nbsp; Right: Work PDF P(W_ext)</span>
+          <span id="cycleSummary">Δλ* = 0.670 · Cycles: 0</span>
+        </div>
+        <canvas id="trapCanvas" width="760" height="245"></canvas>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>
+            <span class="legend-dot" style="background:#0F766E"></span>⟨W_ext⟩(ε)
+            &nbsp;
+            <span class="legend-dot" style="background:#9E2A2B"></span>k_B T ⟨I⟩ / γ = ⟨e⁻ᵝᵂ⟩
+            &nbsp;
+            <span class="legend-dot" style="background:#162D4C"></span>Sagawa–Ueda ⟨e⁻ᵝᵂ⁻ᴵ⟩
+          </span>
+          <span id="gjeModeSummary">Left: Generalized 2nd Law &nbsp;|&nbsp; Right: GJE vs. Efficacy</span>
+        </div>
+        <canvas id="gjeCanvas" width="760" height="195"></canvas>
+      </div>
+
+      <div class="telemetry">
+        <div class="metric">
+          <span class="label">Extracted Work ⟨W_ext⟩</span>
+          <span id="workVal" class="val">0.220</span>
+          <span id="workExactVal" class="sub">exact: 0.224</span>
+        </div>
+        <div class="metric">
+          <span class="label">Info Bound k_B T ⟨I⟩</span>
+          <span id="miVal" class="val">0.414</span>
+          <span id="effVal" class="sub">η_info: 54.0%</span>
+        </div>
+        <div class="metric">
+          <span class="label">Sagawa–Ueda GJE</span>
+          <span id="gjeVal" class="val">1.000</span>
+          <span id="gjeExactVal" class="sub">exact: 1.000</span>
+        </div>
+        <div class="metric">
+          <span class="label">Feedback Efficacy γ</span>
+          <span id="gamVal" class="val">1.440</span>
+          <span id="gamExactVal" class="sub">exact: 1.444</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="control-group">
+        <label><span>Measurement Error ε</span><span id="epsVal" style="font-family:var(--mono);">0.08</span></label>
+        <input id="epsSlider" type="range" min="0.00" max="0.50" step="0.01" value="0.08" />
+        <div class="preset-row">
+          <button class="preset-btn eps-btn" data-eps="0.00">ε = 0.00</button>
+          <button class="preset-btn eps-btn active" data-eps="0.08">0.08</button>
+          <button class="preset-btn eps-btn" data-eps="0.20">0.20</button>
+          <button class="preset-btn eps-btn crit" data-eps="0.50">Blind 0.50</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label><span>Feedback Trap Shift Δλ</span><span id="dlVal" style="font-family:var(--mono);">0.72</span></label>
+        <input id="dlSlider" type="range" min="0.00" max="2.20" step="0.02" value="0.72" />
+        <div class="preset-row">
+          <button id="btnOptShift" class="preset-btn" type="button">Snap to Optimal Δλ*</button>
+          <button id="btnOverShift" class="preset-btn crit" type="button">Over-Shift (2.0)</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label><span>Trap Stiffness k</span><span id="kVal" style="font-family:var(--mono);">1.00</span></label>
+        <input id="kSlider" type="range" min="0.40" max="2.50" step="0.05" value="1.00" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Temperature k_B T</span><span id="tVal" style="font-family:var(--mono);">1.00</span></label>
+        <input id="tSlider" type="range" min="0.50" max="2.00" step="0.05" value="1.00" />
+      </div>
+
+      <div class="btn-row" style="margin-top:8px;">
+        <button id="btnCopyYaml" class="btn teal" style="flex:1;">Copy YAML</button>
+        <button id="btnDownloadYaml" class="btn primary" style="flex:1;">Download experiment.yaml</button>
+      </div>
+      <div class="hint">
+        Exports a schema-valid <code>thermo.maxwell_demon_1d</code> spec (DOI <code>10.1103/PhysRevLett.104.090602</code>) runnable via <code>phasebench run</code> and <code>phasebench plot</code>.
+      </div>
+      <pre id="yamlPreview" class="yaml-preview"></pre>
+    </aside>
+  </main>
+
+  <script>
+    // =========================================================================
+    // Exact Sagawa-Ueda (2010) & Murashita-Funo-Ueda (2014) analytical benchmarks
+    // =========================================================================
+    function erfApprox(x) {
+      const sign = x < 0 ? -1 : 1;
+      const ax = Math.abs(x);
+      const t = 1.0 / (1.0 + 0.3275911 * ax);
+      const poly = t * (0.254829592 + t * (-0.284496736 + t * (1.421413741 + t * (-1.453152027 + t * 1.061405429))));
+      return sign * (1.0 - poly * Math.exp(-ax * ax));
+    }
+
+    function exactMutualInfo(eps) {
+      if (eps <= 0.0) return Math.LN2;
+      if (eps >= 0.5) return 0.0;
+      const hb = -(eps * Math.log(eps) + (1.0 - eps) * Math.log(1.0 - eps));
+      return Math.max(0.0, Math.LN2 - hb);
+    }
+
+    function exactOptimalShift(k, temp, eps) {
+      const sigma = Math.sqrt(temp / k);
+      return (1.0 - 2.0 * eps) * sigma * Math.sqrt(2.0 / Math.PI);
+    }
+
+    function exactWork(k, temp, dl, eps) {
+      const sigma = Math.sqrt(temp / k);
+      return k * dl * (1.0 - 2.0 * eps) * sigma * Math.sqrt(2.0 / Math.PI) - 0.5 * k * dl * dl;
+    }
+
+    function exactEfficacy(k, temp, dl, eps) {
+      const sigma = Math.sqrt(temp / k);
+      const z = dl / (Math.SQRT2 * sigma);
+      return 1.0 + (1.0 - 2.0 * eps) * erfApprox(z);
+    }
+
+    function exactGJE(k, temp, dl, eps) {
+      if (eps > 0.0) return 1.0;
+      const sigma = Math.sqrt(temp / k);
+      const z = dl / (Math.SQRT2 * sigma);
+      return 0.5 * (1.0 + erfApprox(z));
+    }
+
+    // =========================================================================
+    // State & Live Feedback Engine Simulation
+    // =========================================================================
+    let stiffK = 1.0;
+    let tempT = 1.0;
+    let shiftDl = 0.72;
+    let errEps = 0.08;
+    let running = true;
+
+    // Box-Muller Gaussian generator
+    let spareGauss = null;
+    function randn() {
+      if (spareGauss !== null) {
+        const v = spareGauss;
+        spareGauss = null;
+        return v;
+      }
+      let u = 0;
+      while (u <= 1e-12) u = Math.random();
+      const v = Math.random();
+      const mag = Math.sqrt(-2.0 * Math.log(u));
+      spareGauss = mag * Math.sin(2.0 * Math.PI * v);
+      return mag * Math.cos(2.0 * Math.PI * v);
+    }
+
+    // Hero particle animated cycle state
+    const CYCLE_FRAMES = 72;
+    const MEASURE_END = 16;
+    const SHIFT_END = 28;
+    let hero = {
+      frame: 0,
+      x0: 0.6,
+      x: 0.6,
+      meas: 1,
+      isError: false,
+      lam1: 0.72,
+      wExt: 0.17,
+      trail: [],
+    };
+
+    // Streaming ensemble statistics & work histogram
+    const HIST_BINS = 38;
+    let histMin = -2.5;
+    let histMax = 3.0;
+    let histOk = new Float64Array(HIST_BINS);
+    let histErr = new Float64Array(HIST_BINS);
+    let sampleCount = 0;
+    let sumWork = 0.0;
+    let sumMI = 0.0;
+    let sumNaive = 0.0;
+    let sumGJE = 0.0;
+
+    // Convergence history for Panel (c) right-hand live trace
+    let convHistory = [];
+
+    function startHeroCycle() {
+      const sigma = Math.sqrt(tempT / stiffK);
+      const x0 = sigma * randn();
+      const trueSign = x0 >= 0.0 ? 1 : -1;
+      const isError = errEps > 0.0 && Math.random() < errEps;
+      const meas = isError ? -trueSign : trueSign;
+      const lam1 = meas * shiftDl;
+      const wExt = stiffK * lam1 * x0 - 0.5 * stiffK * shiftDl * shiftDl;
+      hero = {
+        frame: 0,
+        x0,
+        x: x0,
+        meas,
+        isError,
+        lam1,
+        wExt,
+        trail: [x0],
+      };
+    }
+
+    function resetStats() {
+      const sigma = Math.sqrt(tempT / stiffK);
+      const scale = Math.max(0.8, stiffK * Math.max(shiftDl, 0.35) * sigma);
+      histMin = -0.5 * stiffK * shiftDl * shiftDl - 2.6 * scale;
+      histMax = -0.5 * stiffK * shiftDl * shiftDl + 3.4 * scale;
+      histOk = new Float64Array(HIST_BINS);
+      histErr = new Float64Array(HIST_BINS);
+      sampleCount = 0;
+      sumWork = 0.0;
+      sumMI = 0.0;
+      sumNaive = 0.0;
+      sumGJE = 0.0;
+      convHistory = [];
+      startHeroCycle();
+      sampleBatch(400);
+    }
+
+    function sampleBatch(batchSize) {
+      const sigma = Math.sqrt(tempT / stiffK);
+      const beta = 1.0 / tempT;
+      const binW = (histMax - histMin) / HIST_BINS;
+      const miOk = errEps <= 0.0 ? Math.LN2 : (errEps >= 0.5 ? 0.0 : Math.log(2.0 * (1.0 - errEps)));
+      const miErr = errEps <= 0.0 ? Math.LN2 : (errEps >= 0.5 ? 0.0 : Math.log(2.0 * errEps));
+
+      for (let i = 0; i < batchSize; i++) {
+        const x0 = sigma * randn();
+        const trueSign = x0 >= 0.0 ? 1.0 : -1.0;
+        const isError = errEps > 0.0 && Math.random() < errEps;
+        const meas = isError ? -trueSign : trueSign;
+        const lam1 = meas * shiftDl;
+        const wExt = stiffK * lam1 * x0 - 0.5 * stiffK * shiftDl * shiftDl;
+        const mi = isError ? miErr : miOk;
+
+        sampleCount += 1;
+        sumWork += wExt;
+        sumMI += mi;
+        sumNaive += Math.exp(beta * wExt);
+        sumGJE += Math.exp(beta * wExt - mi);
+
+        const b = Math.floor((wExt - histMin) / binW);
+        if (b >= 0 && b < HIST_BINS) {
+          if (isError) histErr[b] += 1;
+          else histOk[b] += 1;
+        }
+      }
+
+      if (sampleCount > 0 && (convHistory.length === 0 || sampleCount - convHistory[convHistory.length - 1].n >= 200)) {
+        convHistory.push({
+          n: sampleCount,
+          naive: sumNaive / sampleCount,
+          gje: sumGJE / sampleCount,
+        });
+        if (convHistory.length > 90) convHistory.shift();
+      }
+    }
+
+    function stepSimulation() {
+      // Advance hero particle animation
+      hero.frame += 1;
+      if (hero.frame >= CYCLE_FRAMES) {
+        startHeroCycle();
+      } else if (hero.frame > SHIFT_END) {
+        const dt = 0.06;
+        const noise = Math.sqrt(2.0 * tempT * dt);
+        hero.x = hero.x - stiffK * (hero.x - hero.lam1) * dt + noise * randn();
+        hero.trail.push(hero.x);
+        if (hero.trail.length > 44) hero.trail.shift();
+      }
+
+      // Accumulate background Monte Carlo cycles (cap at 120k to keep running fresh)
+      if (sampleCount < 120000) {
+        sampleBatch(220);
+      }
+    }
+
+    // =========================================================================
+    // Canvas Rendering
+    // =========================================================================
+    const trapCanvas = document.getElementById('trapCanvas');
+    const trapCtx = trapCanvas.getContext('2d');
+    const gjeCanvas = document.getElementById('gjeCanvas');
+    const gjeCtx = gjeCanvas.getContext('2d');
+
+    function drawTrapAndHistogram() {
+      const ctx = trapCtx;
+      const W = trapCanvas.width;
+      const H = trapCanvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const splitX = Math.floor(W * 0.56);
+      const padT = 22;
+      const padB = 28;
+      const plotH = H - padT - padB;
+
+      // Divider
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(splitX, 8);
+      ctx.lineTo(splitX, H - 8);
+      ctx.stroke();
+
+      // ---- Left: Harmonic Trap & Live Feedback Cycle ----
+      const lPadL = 36;
+      const lPadR = 16;
+      const lW = splitX - lPadL - lPadR;
+      const sigma = Math.sqrt(tempT / stiffK);
+      const xSpan = Math.max(2.6 * sigma, shiftDl + 1.8 * sigma, 2.8);
+      const uMax = 0.5 * stiffK * (xSpan * 0.72) * (xSpan * 0.72);
+
+      const pxOfX = (x) => lPadL + ((x + xSpan) / (2.0 * xSpan)) * lW;
+      const pyOfU = (u) => padT + plotH * (1.0 - Math.min(uMax, Math.max(0.0, u)) / uMax);
+
+      // Threshold x = 0 line
+      const pxZero = pxOfX(0.0);
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(pxZero, padT);
+      ctx.lineTo(pxZero, padT + plotH);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Initial trap U(x; 0) (dashed slate)
+      ctx.strokeStyle = '#94A3B8';
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 1.3;
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const x = -xSpan + (2.0 * xSpan * i) / 120;
+        const u = 0.5 * stiffK * x * x;
+        const px = pxOfX(x);
+        const py = pyOfU(u);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Shifted trap U(x; lam1) after measurement phase
+      const shifted = hero.frame >= MEASURE_END;
+      const activeLam = shifted ? hero.lam1 : 0.0;
+      const trapColor = !shifted ? '#162D4C' : (hero.isError ? '#9E2A2B' : '#0F766E');
+
+      ctx.strokeStyle = trapColor;
+      ctx.lineWidth = 2.0;
+      ctx.beginPath();
+      for (let i = 0; i <= 120; i++) {
+        const x = -xSpan + (2.0 * xSpan * i) / 120;
+        const u = 0.5 * stiffK * (x - activeLam) * (x - activeLam);
+        const px = pxOfX(x);
+        const py = pyOfU(u);
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Potential drop arrow during feedback shift phase
+      if (shifted && hero.frame <= SHIFT_END + 10) {
+        const uBefore = 0.5 * stiffK * hero.x0 * hero.x0;
+        const uAfter = 0.5 * stiffK * (hero.x0 - hero.lam1) * (hero.x0 - hero.lam1);
+        const px0 = pxOfX(hero.x0);
+        const pyB = pyOfU(uBefore);
+        const pyA = pyOfU(uAfter);
+        ctx.strokeStyle = hero.wExt >= 0 ? '#0F766E' : '#9E2A2B';
+        ctx.lineWidth = 2.0;
+        ctx.beginPath();
+        ctx.moveTo(px0, pyB);
+        ctx.lineTo(px0, pyA);
+        ctx.stroke();
+      }
+
+      // Relaxation trail
+      if (hero.trail.length > 1) {
+        ctx.strokeStyle = hero.isError ? 'rgba(158,42,43,0.45)' : 'rgba(22,45,76,0.45)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        for (let i = 0; i < hero.trail.length; i++) {
+          const tx = hero.trail[i];
+          const tu = 0.5 * stiffK * (tx - activeLam) * (tx - activeLam);
+          const px = pxOfX(tx);
+          const py = pyOfU(tu);
+          if (i === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+      }
+
+      // Hero Brownian particle bead
+      const uCur = 0.5 * stiffK * (hero.x - activeLam) * (hero.x - activeLam);
+      const bx = pxOfX(hero.x);
+      const by = pyOfU(uCur);
+      ctx.fillStyle = hero.isError && shifted ? '#9E2A2B' : '#162D4C';
+      ctx.beginPath();
+      ctx.arc(bx, by, 5.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1.4;
+      ctx.stroke();
+
+      // Phase status tag inside left panel
+      const phaseTxt = hero.frame < MEASURE_END
+        ? `1. Measure x₀ = ${hero.x0.toFixed(2)} → m = ${hero.meas > 0 ? '+1' : '−1'}`
+        : hero.frame <= SHIFT_END
+          ? `2. Shift λ₁ = ${hero.lam1 >= 0 ? '+' : ''}${hero.lam1.toFixed(2)} · W_ext = ${hero.wExt >= 0 ? '+' : ''}${hero.wExt.toFixed(2)}`
+          : `3. Thermal relaxation (${hero.isError ? 'ERROR' : 'CORRECT'})`;
+      ctx.fillStyle = hero.isError && shifted ? '#9E2A2B' : '#162D4C';
+      ctx.font = '10.5px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillText(phaseTxt, lPadL, 14);
+
+      // Baseline & axis label
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(lPadL, padT + plotH);
+      ctx.lineTo(lPadL + lW, padT + plotH);
+      ctx.stroke();
+      ctx.fillStyle = '#475569';
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Position x (threshold x = 0)', lPadL + lW * 0.5, H - 8);
+
+      // ---- Right: Extracted Work Distribution P(W_ext) ----
+      const rPadL = splitX + 34;
+      const rPadR = 14;
+      const rW = W - rPadL - rPadR;
+      const binW = (histMax - histMin) / HIST_BINS;
+      const denom = Math.max(1, sampleCount) * binW;
+
+      let maxPdf = 0.25;
+      for (let b = 0; b < HIST_BINS; b++) {
+        const p = (histOk[b] + histErr[b]) / denom;
+        if (p > maxPdf) maxPdf = p * 1.12;
+      }
+
+      const pxOfW = (w) => rPadL + ((w - histMin) / (histMax - histMin)) * rW;
+      const pyOfP = (p) => padT + plotH * (1.0 - Math.min(maxPdf, p) / maxPdf);
+
+      for (let b = 0; b < HIST_BINS; b++) {
+        const pOk = histOk[b] / denom;
+        const pErr = histErr[b] / denom;
+        const x0 = rPadL + (b / HIST_BINS) * rW;
+        const bw = Math.max(1.0, rW / HIST_BINS - 0.8);
+        if (pOk > 0) {
+          const yOk = pyOfP(pOk);
+          ctx.fillStyle = 'rgba(22, 45, 76, 0.78)';
+          ctx.fillRect(x0, yOk, bw, padT + plotH - yOk);
+        }
+        if (pErr > 0) {
+          const yTop = pyOfP(pOk + pErr);
+          const yBot = pyOfP(pOk);
+          ctx.fillStyle = 'rgba(158, 42, 43, 0.76)';
+          ctx.fillRect(x0, yTop, bw, Math.max(0.5, yBot - yTop));
+        }
+      }
+
+      // Vertical markers: <W_ext> (teal solid) & k_B T <I> (crimson dashed)
+      const wMean = sampleCount > 0 ? sumWork / sampleCount : exactWork(stiffK, tempT, shiftDl, errEps);
+      const tiBound = tempT * exactMutualInfo(errEps);
+
+      if (wMean >= histMin && wMean <= histMax) {
+        const pxW = pxOfW(wMean);
+        ctx.strokeStyle = '#0F766E';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(pxW, padT);
+        ctx.lineTo(pxW, padT + plotH);
+        ctx.stroke();
+      }
+      if (tiBound >= histMin && tiBound <= histMax) {
+        const pxI = pxOfW(tiBound);
+        ctx.strokeStyle = '#9E2A2B';
+        ctx.setLineDash([4, 3]);
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(pxI, padT);
+        ctx.lineTo(pxI, padT + plotH);
+        ctx.stroke();
+        ctx.setLineDash([]);
+      }
+
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(rPadL, padT + plotH);
+      ctx.lineTo(rPadL + rW, padT + plotH);
+      ctx.stroke();
+
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#162D4C';
+      ctx.fillText('■ Correct', rPadL + 4, padT + 10);
+      ctx.fillStyle = '#9E2A2B';
+      ctx.fillText('■ Error  -- k_BT⟨I⟩', rPadL + 72, padT + 10);
+      ctx.fillStyle = '#475569';
+      ctx.textAlign = 'center';
+      ctx.fillText('Extracted work W_ext (k_B T)', rPadL + rW * 0.5, H - 8);
+    }
+
+    function drawGSLAndGJE() {
+      const ctx = gjeCtx;
+      const W = gjeCanvas.width;
+      const H = gjeCanvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const splitX = Math.floor(W * 0.50);
+      const padT = 18;
+      const padB = 28;
+      const plotH = H - padT - padB;
+
+      // Divider
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(splitX, 8);
+      ctx.lineTo(splitX, H - 8);
+      ctx.stroke();
+
+      // ---- Left: Generalized Second Law <W_ext>(eps) vs k_B T <I>(eps) ----
+      const lPadL = 44;
+      const lPadR = 16;
+      const lW = splitX - lPadL - lPadR;
+      const yMaxGSL = Math.max(tempT * Math.LN2 * 1.15, 0.45);
+      const wMinCurve = exactWork(stiffK, tempT, shiftDl, 0.5);
+      const yMinGSL = Math.min(-0.15, wMinCurve * 1.15);
+
+      const pxL = (e) => lPadL + (e / 0.5) * lW;
+      const pyL = (y) => padT + plotH * (1.0 - (y - yMinGSL) / (yMaxGSL - yMinGSL));
+
+      // Zero line
+      const y0 = pyL(0.0);
+      ctx.strokeStyle = '#CBD5E1';
+      ctx.setLineDash([2, 3]);
+      ctx.lineWidth = 1.0;
+      ctx.beginPath();
+      ctx.moveTo(lPadL, y0);
+      ctx.lineTo(lPadL + lW, y0);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // k_B T <I(eps)> dashed crimson
+      ctx.strokeStyle = '#9E2A2B';
+      ctx.setLineDash([4, 3]);
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const e = (0.5 * i) / 80;
+        const px = pxL(e);
+        const py = pyL(tempT * exactMutualInfo(e));
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Exact <W_ext(eps)> solid teal
+      ctx.strokeStyle = '#0F766E';
+      ctx.lineWidth = 1.7;
+      ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const e = (0.5 * i) / 80;
+        const px = pxL(e);
+        const py = pyL(exactWork(stiffK, tempT, shiftDl, e));
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Live MC dot at current error rate
+      const wLive = sampleCount > 0 ? sumWork / sampleCount : exactWork(stiffK, tempT, shiftDl, errEps);
+      ctx.fillStyle = '#162D4C';
+      ctx.beginPath();
+      ctx.arc(pxL(errEps), pyL(wLive), 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Left axis baseline & ticks
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(lPadL, padT + plotH);
+      ctx.lineTo(lPadL + lW, padT + plotH);
+      ctx.stroke();
+      ctx.fillStyle = '#475569';
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Error rate ε ∈ [0, 0.5]', lPadL + lW * 0.5, H - 8);
+      ctx.textAlign = 'right';
+      ctx.fillText('0', lPadL - 5, y0 + 3);
+      ctx.fillText(yMaxGSL.toFixed(1), lPadL - 5, padT + 6);
+
+      // ---- Right: Sagawa-Ueda GJE vs Efficacy gamma(eps) ----
+      const rPadL = splitX + 44;
+      const rPadR = 16;
+      const rW = W - rPadL - rPadR;
+      const gamMax = Math.max(exactEfficacy(stiffK, tempT, shiftDl, 0.0) * 1.12, 1.55);
+      const yMinR = 0.65;
+
+      const pxR = (e) => rPadL + (e / 0.5) * rW;
+      const pyR = (y) => padT + plotH * (1.0 - (Math.min(gamMax, Math.max(yMinR, y)) - yMinR) / (gamMax - yMinR));
+
+      // Reference line y = 1.0
+      const yOne = pyR(1.0);
+      ctx.strokeStyle = '#64748B';
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.moveTo(rPadL, yOne);
+      ctx.lineTo(rPadL + rW, yOne);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Exact gamma(eps) curve (crimson)
+      ctx.strokeStyle = '#9E2A2B';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      for (let i = 0; i <= 80; i++) {
+        const e = (0.5 * i) / 80;
+        const px = pxR(e);
+        const py = pyR(exactEfficacy(stiffK, tempT, shiftDl, e));
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.stroke();
+
+      // Live markers: naive Jarzynski (crimson square) & Sagawa-Ueda GJE (navy circle)
+      const gamLive = sampleCount > 0 ? sumNaive / sampleCount : exactEfficacy(stiffK, tempT, shiftDl, errEps);
+      const gjeLive = sampleCount > 0 ? sumGJE / sampleCount : exactGJE(stiffK, tempT, shiftDl, errEps);
+      const pxCur = pxR(errEps);
+
+      ctx.fillStyle = '#9E2A2B';
+      ctx.fillRect(pxCur - 3.8, pyR(gamLive) - 3.8, 7.6, 7.6);
+      ctx.fillStyle = '#162D4C';
+      ctx.beginPath();
+      ctx.arc(pxCur, pyR(gjeLive), 4.2, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = '#FFFFFF';
+      ctx.lineWidth = 1.2;
+      ctx.stroke();
+
+      // Right axis baseline & ticks
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(rPadL, padT + plotH);
+      ctx.lineTo(rPadL + rW, padT + plotH);
+      ctx.stroke();
+      ctx.fillStyle = '#475569';
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Error rate ε ∈ [0, 0.5]', rPadL + rW * 0.5, H - 8);
+      ctx.textAlign = 'right';
+      ctx.fillText('1.0', rPadL - 5, yOne + 3);
+      ctx.fillText(gamMax.toFixed(1), rPadL - 5, padT + 6);
+    }
+
+    // =========================================================================
+    // Schema-valid ExperimentSpec YAML builder (matches thermo.maxwell_demon_1d)
+    // =========================================================================
+    function buildMaxwellDemonExperimentYAML() {
+      const kStr = stiffK.toFixed(2);
+      const tStr = tempT.toFixed(2);
+      const dlStr = shiftDl.toFixed(2);
+      const epsStr = errEps.toFixed(2);
+      const previewN = '12000';
+      const paperN = '60000';
+      return [
+        'schema_version: "1.0"',
+        'experiment_id: thermo_maxwell_demon_1d_web',
+        'arxiv_doi: "10.1103/PhysRevLett.104.090602"',
+        'domain: thermo',
+        'solver: thermo.maxwell_demon_1d',
+        'seed: 42',
+        'physics:',
+        `  stiffness: ${kStr}`,
+        `  temperature: ${tStr}`,
+        `  trap_shift: ${dlStr}`,
+        `  error_rate: ${epsStr}`,
+        '  gamma: 1.0',
+        'compute_profiles:',
+        '  web_preview:',
+        `    n_trajectories: ${previewN}`,
+        '    n_relax_steps: 40',
+        '    dt: 0.05',
+        '  paper_grade:',
+        `    n_trajectories: ${paperN}`,
+        '    n_relax_steps: 80',
+        '    dt: 0.04',
+        'audit_thresholds:',
+        '  sagawa_ueda_gje_error: 0.04',
+        '  second_law_info_violation: 0.0',
+        '  mutual_info_error: 0.02',
+        '  relaxation_equipartition_error: 0.06',
+        'observables:',
+        '  - name: thermo.demon_extracted_work',
+        '  - name: thermo.demon_mutual_info',
+        '  - name: thermo.demon_info_efficiency',
+        'figures:',
+        '  - recipe: maxwell_demon_1d_info_engine',
+        '    style: nature_double',
+        '    export_tex_macros: true',
+        'sweep:',
+        '  physics.error_rate: [0.0, 0.08, 0.20, 0.35, 0.50]',
+      ].join('\n') + '\n';
+    }
+
+    function updateTelemetryAndYAML() {
+      const wEx = exactWork(stiffK, tempT, shiftDl, errEps);
+      const miEx = exactMutualInfo(errEps);
+      const tiEx = tempT * miEx;
+      const gamEx = exactEfficacy(stiffK, tempT, shiftDl, errEps);
+      const gjeEx = exactGJE(stiffK, tempT, shiftDl, errEps);
+      const dlOpt = exactOptimalShift(stiffK, tempT, errEps);
+
+      const wLive = sampleCount > 0 ? sumWork / sampleCount : wEx;
+      const miLive = sampleCount > 0 ? sumMI / sampleCount : miEx;
+      const gamLive = sampleCount > 0 ? sumNaive / sampleCount : gamEx;
+      const gjeLive = sampleCount > 0 ? sumGJE / sampleCount : gjeEx;
+      const etaPct = miLive > 1e-9 ? (100.0 * wLive) / (tempT * miLive) : 0.0;
+
+      document.getElementById('workVal').textContent = wLive.toFixed(3);
+      document.getElementById('workExactVal').textContent = `exact: ${wEx.toFixed(3)}`;
+      document.getElementById('miVal').textContent = (tempT * miLive).toFixed(3);
+      document.getElementById('effVal').textContent = miEx > 1e-9 ? `η_info: ${etaPct.toFixed(1)}%` : 'η_info: 0.0%';
+      document.getElementById('gjeVal').textContent = gjeLive.toFixed(3);
+      document.getElementById('gjeExactVal').textContent = errEps === 0.0
+        ? `1−λ_S: ${gjeEx.toFixed(3)}`
+        : `exact: ${gjeEx.toFixed(3)}`;
+      document.getElementById('gamVal').textContent = gamLive.toFixed(3);
+      document.getElementById('gamExactVal').textContent = `exact: ${gamEx.toFixed(3)}`;
+
+      document.getElementById('epsVal').textContent = errEps.toFixed(2);
+      document.getElementById('dlVal').textContent = shiftDl.toFixed(2);
+      document.getElementById('kVal').textContent = stiffK.toFixed(2);
+      document.getElementById('tVal').textContent = tempT.toFixed(2);
+      document.getElementById('cycleSummary').textContent = `Δλ* = ${dlOpt.toFixed(3)} · Cycles: ${sampleCount.toLocaleString()}`;
+
+      const badge = document.getElementById('regimeBadge');
+      if (errEps >= 0.495) {
+        badge.textContent = 'Blind Measurement (⟨I⟩ = 0, W_ext ≤ 0)';
+        badge.className = 'regime-badge crit';
+      } else if (wEx < -1e-4) {
+        badge.textContent = 'Over-Shifted Dissipation (W_ext < 0)';
+        badge.className = 'regime-badge crit';
+      } else if (errEps === 0.0) {
+        badge.textContent = 'Error-Free (Absolute Irreversibility λ_S > 0)';
+        badge.className = 'regime-badge';
+      } else if (Math.abs(shiftDl - dlOpt) <= 0.08) {
+        badge.textContent = 'Optimal Extraction (Δλ ≈ Δλ*)';
+        badge.className = 'regime-badge';
+      } else {
+        badge.textContent = 'Information Engine (⟨W_ext⟩ > 0)';
+        badge.className = 'regime-badge';
+      }
+
+      document.getElementById('yamlPreview').textContent = buildMaxwellDemonExperimentYAML();
+    }
+
+    // =========================================================================
+    // Event Wiring & Animation Loop
+    // =========================================================================
+    const epsSlider = document.getElementById('epsSlider');
+    const dlSlider = document.getElementById('dlSlider');
+    const kSlider = document.getElementById('kSlider');
+    const tSlider = document.getElementById('tSlider');
+
+    function syncEpsButtons() {
+      document.querySelectorAll('.eps-btn').forEach((btn) => {
+        const target = parseFloat(btn.dataset.eps);
+        btn.classList.toggle('active', Math.abs(errEps - target) < 0.005);
+      });
+    }
+
+    epsSlider.addEventListener('input', () => {
+      errEps = parseFloat(epsSlider.value);
+      syncEpsButtons();
+      resetStats();
+      updateTelemetryAndYAML();
+    });
+    dlSlider.addEventListener('input', () => {
+      shiftDl = parseFloat(dlSlider.value);
+      resetStats();
+      updateTelemetryAndYAML();
+    });
+    kSlider.addEventListener('input', () => {
+      stiffK = parseFloat(kSlider.value);
+      resetStats();
+      updateTelemetryAndYAML();
+    });
+    tSlider.addEventListener('input', () => {
+      tempT = parseFloat(tSlider.value);
+      resetStats();
+      updateTelemetryAndYAML();
+    });
+
+    document.querySelectorAll('.eps-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        errEps = parseFloat(btn.dataset.eps);
+        epsSlider.value = errEps.toFixed(2);
+        syncEpsButtons();
+        resetStats();
+        updateTelemetryAndYAML();
+      });
+    });
+
+    document.getElementById('btnOptShift').addEventListener('click', () => {
+      shiftDl = Math.min(2.2, Math.max(0.0, exactOptimalShift(stiffK, tempT, errEps)));
+      dlSlider.value = shiftDl.toFixed(2);
+      resetStats();
+      updateTelemetryAndYAML();
+    });
+
+    document.getElementById('btnOverShift').addEventListener('click', () => {
+      shiftDl = 2.0;
+      dlSlider.value = '2.00';
+      resetStats();
+      updateTelemetryAndYAML();
+    });
+
+    document.getElementById('btnToggle').addEventListener('click', (ev) => {
+      running = !running;
+      ev.target.textContent = running ? 'Pause' : 'Resume';
+    });
+
+    document.getElementById('btnStepCycle').addEventListener('click', () => {
+      startHeroCycle();
+      sampleBatch(250);
+      updateTelemetryAndYAML();
+    });
+
+    document.getElementById('btnReset').addEventListener('click', () => {
+      resetStats();
+      updateTelemetryAndYAML();
+    });
+
+    document.getElementById('btnCopyYaml').addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(buildMaxwellDemonExperimentYAML());
+      } catch (_) {}
+    });
+
+    document.getElementById('btnDownloadYaml').addEventListener('click', () => {
+      const blob = new Blob([buildMaxwellDemonExperimentYAML()], { type: 'text/yaml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'thermo_maxwell_demon_1d_experiment.yaml';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    let lastTime = performance.now();
+    let frameCount = 0;
+
+    function tick(now) {
+      if (running) {
+        stepSimulation();
+      }
+      drawTrapAndHistogram();
+      drawGSLAndGJE();
+      if (frameCount % 6 === 0) {
+        updateTelemetryAndYAML();
+      }
+      frameCount += 1;
+      if (now - lastTime >= 500) {
+        const fps = Math.round((frameCount * 1000) / (now - lastTime));
+        document.getElementById('fpsBadge').textContent = `${Math.min(60, fps)} fps`;
+        lastTime = now;
+        frameCount = 0;
+      }
+      requestAnimationFrame(tick);
+    }
+
+    resetStats();
+    syncEpsButtons();
+    updateTelemetryAndYAML();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>

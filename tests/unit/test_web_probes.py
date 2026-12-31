@@ -52,6 +52,7 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         "tur_ring.html",
         "stochastic_resetting.html",
         "abp_mips.html",
+        "maxwell_demon.html",
     ]
     for name in expected:
         path = WEB_DIR / name
@@ -71,6 +72,7 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
     tur_html = (WEB_DIR / "tur_ring.html").read_text(encoding="utf-8")
     reset_html = (WEB_DIR / "stochastic_resetting.html").read_text(encoding="utf-8")
     abp_html = (WEB_DIR / "abp_mips.html").read_text(encoding="utf-8")
+    demon_html = (WEB_DIR / "maxwell_demon.html").read_text(encoding="utf-8")
 
     for html in (
         gpe_html,
@@ -83,6 +85,7 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         tur_html,
         reset_html,
         abp_html,
+        demon_html,
     ):
         assert 'href="index.html"' in html
         assert 'href="gpe_vortex.html"' in html
@@ -95,6 +98,8 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         assert 'href="tur_ring.html"' in html
         assert 'href="stochastic_resetting.html"' in html
         assert 'href="abp_mips.html"' in html
+    assert 'href="hub.html"' in demon_html
+    assert 'href="maxwell_demon.html"' in demon_html
 
     assert "quantum.gpe_2d_vortex" in gpe_html
     assert "gpe_2d_vortex_dynamics" in gpe_html
@@ -114,6 +119,8 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
     assert "stochastic_resetting_1d_mfpt" in reset_html
     assert "thermo.abp_mips_2d" in abp_html
     assert "abp_mips_2d_phase" in abp_html
+    assert "thermo.maxwell_demon_1d" in demon_html
+    assert "maxwell_demon_1d_info_engine" in demon_html
 
 
 def test_swendsen_wang_probe_exported_yaml_is_schema_valid_and_runnable(
@@ -502,7 +509,42 @@ def test_spin_glass_pt_probe_exported_yaml_is_schema_valid_and_runnable(
     assert "statphys.pt_swap_acceptance" in artifact.observables
 
 
-def test_probe_hub_covers_all_eleven_probes_and_metadata() -> None:
+def test_maxwell_demon_probe_exported_yaml_is_schema_valid_and_runnable(
+    tmp_path: Path,
+) -> None:
+    demon_html = (WEB_DIR / "maxwell_demon.html").read_text(encoding="utf-8")
+    yaml_text = _extract_js_yaml_template(
+        demon_html,
+        "buildMaxwellDemonExperimentYAML",
+        {
+            "kStr": "1.00",
+            "tStr": "1.00",
+            "dlStr": "0.72",
+            "epsStr": "0.08",
+            "previewN": "12000",
+            "paperN": "60000",
+        },
+    )
+    spec_path = tmp_path / "thermo_maxwell_demon_1d_experiment.yaml"
+    spec_path.write_text(yaml_text, encoding="utf-8")
+
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec = runner._load_and_validate(spec_path)
+    assert spec["solver"] == "thermo.maxwell_demon_1d"
+    assert spec["domain"] == "thermo"
+    assert spec["arxiv_doi"] == "10.1103/PhysRevLett.104.090602"
+    assert spec["figures"][0]["recipe"] == "maxwell_demon_1d_info_engine"
+    recipe = get_recipe(spec["figures"][0]["recipe"])
+    assert recipe.name == "maxwell_demon_1d_info_engine"
+
+    artifact = runner.run_single(spec_path, profile="web_preview")
+    assert artifact.audit.passed
+    assert "thermo.demon_extracted_work" in artifact.observables
+    assert "thermo.demon_mutual_info" in artifact.observables
+    assert "thermo.demon_info_efficiency" in artifact.observables
+
+
+def test_probe_hub_covers_all_twelve_probes_and_metadata() -> None:
     registered_solvers = set(DefaultExperimentRunner()._solvers.keys())
 
     hub_path = WEB_DIR / "hub.html"
@@ -527,6 +569,7 @@ def test_probe_hub_covers_all_eleven_probes_and_metadata() -> None:
         ("tur_ring.html", "thermo.tur_ring_1d", "tur_ring_1d_precision_bound"),
         ("stochastic_resetting.html", "thermo.stochastic_resetting_1d", "stochastic_resetting_1d_mfpt"),
         ("abp_mips.html", "thermo.abp_mips_2d", "abp_mips_2d_phase"),
+        ("maxwell_demon.html", "thermo.maxwell_demon_1d", "maxwell_demon_1d_info_engine"),
     ]
     for filename, solver_id, recipe_name in expected_probes:
         assert f'href="{filename}"' in html, f"hub.html missing href to {filename}"
@@ -539,6 +582,6 @@ def test_probe_hub_covers_all_eleven_probes_and_metadata() -> None:
     for domain in ("all", "quantum", "statphys", "thermo"):
         assert f'data-domain="{domain}"' in html
     cli_paths = re.findall(r'data-cli="phasebench run (reproductions/[^"]+)"', html)
-    assert len(cli_paths) == 11, f"Expected 11 CLI paths in hub.html, found {len(cli_paths)}"
+    assert len(cli_paths) == 12, f"Expected 12 CLI paths in hub.html, found {len(cli_paths)}"
     for rel_spec in cli_paths:
         assert (REPO_ROOT / rel_spec).is_file(), f"Missing reproduction spec referenced by hub: {rel_spec}"

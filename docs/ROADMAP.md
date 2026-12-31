@@ -4,7 +4,7 @@ PhaseBench is organized around **four parallel capability pillars** rather than 
 
 ## Pillar 1: Audited Physics Solvers & Analytical Benchmarks (`domains/`)
 
-Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.7.0** symmetric **10 × 3** matrix is complete (**30 solvers**, **66 typed observables**, **30 recipes**, **30 reference reproductions**, **11 zero-backend browser probes**, and **305 tests**).
+Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.7.0** symmetric **10 × 3** matrix is complete (**30 solvers**, **66 typed observables**, **30 recipes**, **30 reference reproductions**, **12 zero-backend browser probes**, and **306 tests**).
 
 - **Quantum Mechanics (10 complete)**
   - [x] 1D Time-Dependent Schrödinger Equation (`quantum.tdse_1d_split_step`)
@@ -67,6 +67,7 @@ Goal: instant physical intuition with zero install, exporting schema-valid `expe
 - [x] Interactive 1D TUR & Reimann giant diffusion probe (`web/tur_ring.html`) with browser-native Reimann quadrature and live Langevin ensemble
 - [x] Interactive 1D Stochastic Resetting (Evans–Majumdar MFPT & Laplace NESS) browser probe (`web/stochastic_resetting.html`) with live absorbing ensemble, Laplace cusp NESS vs. Gaussian, and schema-valid YAML export
 - [x] Interactive 2D Active Brownian Particles (MIPS) probe (`web/abp_mips.html`) with live WCA dynamics, Otsu $P(\phi_{\text{loc}})$ bimodality, rolling swim-pressure ratio & GNF scaling, click-to-stir perturbation, and schema-valid YAML export
+- [x] **(v0.7.0)** Interactive 1D Brownian Maxwell's demon probe (`web/maxwell_demon.html`) with live feedback harmonic trap, stacked `P(W_ext)` PDF, Sagawa–Ueda GJE vs. efficacy `γ`, and schema-valid YAML export
 - [x] Unified three-domain probe hub (`web/hub.html`) with live domain filtering, instant search, and CLI copy
 - [ ] **(v0.6.x)** Enable automated GitHub Pages deployment (`.github/workflows/pages.yml`, requires `workflow` scope)
 - [ ] **(v0.7.0+)** Optional WebGL2 / WebGPU solver path for high-resolution 2D lattices (`512x512`) and large active-matter swarms

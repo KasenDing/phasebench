@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PhaseBench — Interactive Physics Probe Hub (11 Zero-Backend Probes)</title>
+  <title>PhaseBench — Interactive Physics Probe Hub (12 Zero-Backend Probes)</title>
   <style>
     :root {
       --navy: #162D4C;
@@ -426,7 +426,7 @@
   <header>
     <div class="brand">
       <h1>PhaseBench</h1>
-      <span class="version-pill">v0.6.0</span>
+      <span class="version-pill">v0.7.0</span>
       <span class="brand-sub">Unified Interactive Physics Probe Hub · Zero-Backend HTML5</span>
     </div>
     <nav class="header-links" aria-label="Repository links">
@@ -439,25 +439,25 @@
   <main>
     <section class="hero">
       <div>
-        <h2>Explore 11 Live Solvers Directly in the Browser</h2>
+        <h2>Explore 12 Live Solvers Directly in the Browser</h2>
         <p>
           Every probe runs locally in pure HTML5 Canvas and vanilla JavaScript with zero backend or build step.
           Tune physical parameters interactively, inspect real-time conservation and phase diagnostics, and export
           schema-validated <code>ExperimentSpec</code> YAML ready for paper-grade Python runs and 1:1 publication figures.
         </p>
       </div>
-      <div class="metrics-grid" aria-label="PhaseBench v0.6.0 summary metrics">
+      <div class="metrics-grid" aria-label="PhaseBench v0.7.0 summary metrics">
         <div class="metric-card">
-          <span class="val">11 Probes</span>
-          <span class="lbl">4 Quantum · 4 StatPhys · 3 Thermo</span>
+          <span class="val">12 Probes</span>
+          <span class="lbl">4 Quantum · 4 StatPhys · 4 Thermo</span>
         </div>
         <div class="metric-card">
-          <span class="val">27 Solvers</span>
-          <span class="lbl">9 × 3 Audited Physics Matrix</span>
+          <span class="val">30 Solvers</span>
+          <span class="lbl">10 × 3 Audited Physics Matrix</span>
         </div>
         <div class="metric-card">
-          <span class="val">57 Observables</span>
-          <span class="lbl">27 1:1 FigureRecipes · 27 Repros</span>
+          <span class="val">66 Observables</span>
+          <span class="lbl">30 1:1 FigureRecipes · 30 Repros</span>
         </div>
         <div class="metric-card">
           <span class="val">0 Backend</span>
@@ -468,10 +468,10 @@
 
     <section class="controls-bar" aria-label="Filter probes">
       <div class="filter-group" role="group" aria-label="Domain filter">
-        <button class="filter-btn active" type="button" data-domain="all">All (11)</button>
+        <button class="filter-btn active" type="button" data-domain="all">All (12)</button>
         <button class="filter-btn" type="button" data-domain="quantum">Quantum (4)</button>
         <button class="filter-btn" type="button" data-domain="statphys">StatPhys (4)</button>
-        <button class="filter-btn" type="button" data-domain="thermo">Thermo (3)</button>
+        <button class="filter-btn" type="button" data-domain="thermo">Thermo (4)</button>
       </div>
       <div class="search-wrap">
         <input
@@ -481,7 +481,7 @@
           placeholder="Filter by solver, recipe, or keyword (press /)..."
           aria-label="Filter probes"
         />
-        <span id="visibleCount" class="count-note">11 / 11 shown</span>
+        <span id="visibleCount" class="count-note">12 / 12 shown</span>
       </div>
     </section>
 
@@ -807,10 +807,39 @@
           <button class="btn-copy" type="button" data-cli="phasebench run reproductions/thermo_abp_mips_2d/experiment.yaml">Copy CLI</button>
         </div>
       </article>
+
+      <!-- 12. Thermo · 1D Brownian Maxwell's Demon -->
+      <article class="probe-card" data-domain="thermo" data-search="thermo maxwell demon sagawa ueda information engine feedback generalized jarzynski equality gje mutual information absolute irreversibility v0.7">
+        <div class="card-top">
+          <div class="badge-row">
+            <span class="domain-tag thermo">Thermo</span>
+            <span class="ver-tag new">v0.7</span>
+          </div>
+          <svg class="glyph" viewBox="0 0 44 28" aria-hidden="true">
+            <path d="M5 6 Q18 30 31 6" fill="none" stroke="#94A3B8" stroke-width="1.3" stroke-dasharray="3 2" />
+            <path d="M13 6 Q26 30 39 6" fill="none" stroke="#0F766E" stroke-width="1.7" />
+            <circle cx="24" cy="18" r="2.8" fill="#162D4C" />
+            <line x1="24" y1="10" x2="24" y2="15" stroke="#9E2A2B" stroke-width="1.5" />
+          </svg>
+        </div>
+        <h3 class="probe-title">1D Brownian Maxwell's Demon (Sagawa–Ueda)</h3>
+        <p class="probe-desc">
+          Live harmonic-trap feedback cycles visualizing extracted work <code>P(W_ext)</code>, the generalized second law <code>⟨W_ext⟩ ≤ k_B T ⟨I⟩</code>, and Sagawa–Ueda GJE vs. efficacy <code>γ</code>.
+        </p>
+        <div class="meta-table">
+          <span class="meta-k">Solver</span><span class="meta-v">thermo.maxwell_demon_1d</span>
+          <span class="meta-k">Recipe</span><span class="meta-v">maxwell_demon_1d_info_engine</span>
+          <span class="meta-k">File</span><span class="meta-v">maxwell_demon.html</span>
+        </div>
+        <div class="card-actions">
+          <a class="btn-launch" href="maxwell_demon.html">Launch Probe →</a>
+          <button class="btn-copy" type="button" data-cli="phasebench run reproductions/thermo_maxwell_demon_1d/experiment.yaml">Copy CLI</button>
+        </div>
+      </article>
     </section>
 
     <div id="emptyState" class="empty-state" role="status">
-      No probes match your current filter. Clear the search box or switch back to All (11).
+      No probes match your current filter. Clear the search box or switch back to All (12).
     </div>
 
     <section class="workflow-strip" aria-label="Reproducible research workflow">
@@ -838,7 +867,7 @@
   </main>
 
   <footer>
-    <span>PhaseBench v0.6.0 · MIT License · Zero-Backend Interactive Physics Workbench</span>
+    <span>PhaseBench v0.7.0 · MIT License · Zero-Backend Interactive Physics Workbench</span>
     <span><a href="https://github.com/KasenDing/phasebench" target="_blank" rel="noopener">github.com/KasenDing/phasebench</a></span>
   </footer>
 
