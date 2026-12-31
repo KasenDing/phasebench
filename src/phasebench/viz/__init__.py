@@ -29,6 +29,7 @@ from phasebench.viz.recipes import (
     get_recipe,
     resolve_style,
 )
+from phasebench.viz.spin_glass_2d_pt_recipe import SpinGlass2DPTOverlapRecipe
 from phasebench.viz.stochastic_resetting_1d_recipe import StochasticResetting1DMFPTRecipe
 from phasebench.viz.styles import DEFAULT_PALETTE, JOURNAL_STYLES, apply_journal_style, mm_to_inches
 from phasebench.viz.swendsen_wang_2d_recipe import SwendsenWang2DClusterRecipe
@@ -45,6 +46,7 @@ RECIPES.setdefault(NonHermitianSkin1DSpectrumRecipe.name, NonHermitianSkin1DSpec
 RECIPES.setdefault(WangLandau2DDOSRecipe.name, WangLandau2DDOSRecipe())
 RECIPES.setdefault(ChernInsulator2DTopologyRecipe.name, ChernInsulator2DTopologyRecipe())
 RECIPES.setdefault(ABPMIPS2DPhaseRecipe.name, ABPMIPS2DPhaseRecipe())
+RECIPES.setdefault(SpinGlass2DPTOverlapRecipe.name, SpinGlass2DPTOverlapRecipe())
 
 __all__ = [
     "DEFAULT_PALETTE",
@@ -69,6 +71,7 @@ __all__ = [
     "Percolation2DCriticalRecipe",
     "Potts2DTransitionRecipe",
     "SpinChainQPTRecipe",
+    "SpinGlass2DPTOverlapRecipe",
     "StochasticResetting1DMFPTRecipe",
     "SwendsenWang2DClusterRecipe",
     "TDSE2DProbabilityRecipe",

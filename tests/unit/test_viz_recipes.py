@@ -1,4 +1,4 @@
-"""Unit tests for all 26 1:1 FigureRecipes and phasebench plot CLI."""
+"""Unit tests for all 24 1:1 FigureRecipes and phasebench plot CLI."""
 
 from __future__ import annotations
 
@@ -34,6 +34,7 @@ def test_all_twenty_four_domain_recipes_render_and_pass_qc(tmp_path: Path) -> No
         ("statphys_percolation_2d", "percolation_2d_critical", "nature_double"),
         ("statphys_swendsen_wang_2d", "swendsen_wang_2d_cluster_dynamics", "nature_double"),
         ("statphys_wang_landau_ising_2d", "wang_landau_2d_dos", "nature_double"),
+        ("statphys_spin_glass_2d_pt", "spin_glass_2d_pt_overlap", "nature_double"),
         ("jarzynski_1d_work", "jarzynski_work_distribution", "nature_single"),
         ("crooks_1d_bar", "crooks_work_overlap", "nature_single"),
         ("thermo_baoab_equipartition", "baoab_equipartition_convergence", "nature_single"),
@@ -479,6 +480,7 @@ def test_floquet_1d_localization_recipe_sweep(tmp_path: Path) -> None:
         "chern_insulator_2d_topology",
         "wang_landau_2d_dos",
         "abp_mips_2d_phase",
+        "spin_glass_2d_pt_overlap",
     ],
 )
 def test_new_recipes_reject_empty_runs(tmp_path: Path, recipe_name: str) -> None:
@@ -500,6 +502,7 @@ def test_new_recipes_reject_empty_runs(tmp_path: Path, recipe_name: str) -> None
         ("statphys_percolation_2d", "percolation_2d_critical.pdf"),
         ("statphys_swendsen_wang_2d", "swendsen_wang_2d_cluster_dynamics.pdf"),
         ("statphys_wang_landau_ising_2d", "wang_landau_2d_dos.pdf"),
+        ("statphys_spin_glass_2d_pt", "spin_glass_2d_pt_overlap.pdf"),
         ("quantum_tfim_spin_chain", "spin_chain_qpt_scaling.pdf"),
         ("quantum_gpe_soliton", "gpe_1d_soliton_dynamics.pdf"),
         ("quantum_floquet_driven_1d", "floquet_1d_localization.pdf"),
@@ -747,8 +750,6 @@ def test_chern_insulator_2d_topology_recipe_double_and_single(tmp_path: Path) ->
         assert r"\ChernNumber" in macros_tex
         assert r"\ChernBulkGap" in macros_tex
         assert r"\ChernEdgeWeight" in macros_tex
-
-
 def test_abp_mips_2d_phase_recipe_double_and_single(tmp_path: Path) -> None:
     """ABPMIPS2DPhaseRecipe renders Pe sweep cleanly at double and single widths."""
     runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
@@ -781,3 +782,24 @@ def test_abp_mips_2d_phase_recipe_double_and_single(tmp_path: Path) -> None:
         assert r"\MIPSBimodality" in macros_tex
         assert r"\ABPSwimPressure" in macros_tex
         assert r"\ABPGNFExp" in macros_tex
+
+
+def test_spin_glass_2d_pt_overlap_recipe_double_and_single(tmp_path: Path) -> None:
+    """SpinGlass2DPTOverlapRecipe renders overlap/frustration, P(q), and PT trace cleanly."""
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec_path = REPO_ROOT / "reproductions" / "statphys_spin_glass_2d_pt" / "experiment.yaml"
+    run = runner.run_single(spec_path, profile="web_preview")
+
+    recipe = get_recipe("spin_glass_2d_pt_overlap")
+    for style_name in ("nature_double", "nature_single"):
+        out_dir = tmp_path / f"figs_{style_name}"
+        fig_art = recipe.render([run], resolve_style(style_name), out_dir)
+        assert fig_art.qc_passed, f"{style_name} QC failed: {fig_art.qc_issues}"
+        assert fig_art.pdf_path.exists()
+        assert fig_art.svg_path.exists()
+        assert fig_art.preview_png.exists()
+        assert fig_art.tex_macros_path is not None and fig_art.tex_macros_path.exists()
+        macros_tex = fig_art.tex_macros_path.read_text(encoding="utf-8")
+        assert r"\SpinGlassQEA" in macros_tex
+        assert r"\SpinGlassChiSG" in macros_tex
+        assert r"\SpinGlassPTSwap" in macros_tex
