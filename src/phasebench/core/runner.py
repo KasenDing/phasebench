@@ -112,6 +112,12 @@ from phasebench.domains.statphys.spin_glass_2d_pt import (
     SGSusceptibilityObservable,
     SpinGlass2DPTSolver,
 )
+from phasebench.domains.statphys.tasep_1d import (
+    TASEP1DSolver,
+    TASEPBulkDensityObservable,
+    TASEPCurrentObservable,
+    TASEPDensityGradientObservable,
+)
 from phasebench.domains.statphys.xy_2d import HelicityModulusObservable, XY2DSolver
 from phasebench.domains.thermo.brownian_heat_engine import (
     BrownianHeatEngine1DSolver,
@@ -185,6 +191,7 @@ def _default_solvers() -> dict[str, Solver]:
         SwendsenWang2DSolver(),
         WangLandauIsing2DSolver(),
         SpinGlass2DPTSolver(),
+        TASEP1DSolver(),
         LangevinJarzynski1DSolver(),
         CrooksBARSolver(),
         LangevinBAOABSolver(),
@@ -242,6 +249,9 @@ def _default_observables() -> dict[str, Observable]:
         EAOrderParameterObservable(),
         SGSusceptibilityObservable(),
         PTSwapAcceptanceObservable(),
+        TASEPCurrentObservable(),
+        TASEPBulkDensityObservable(),
+        TASEPDensityGradientObservable(),
         FreeEnergyObservable(),
         CrooksFreeEnergyObservable(),
         KineticTemperatureObservable(),

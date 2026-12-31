@@ -9,7 +9,7 @@ Quantum mechanics · Statistical physics · Thermodynamics
 [![Release: v0.6.0](https://img.shields.io/badge/Release-v0.6.0-0F766E.svg)](CHANGELOG.md)
 [![Python 3.11+](https://img.shields.io/badge/Python-3.11+-162D4C.svg)](pyproject.toml)
 [![Schema v1.0](https://img.shields.io/badge/Schema-v1.0-0F766E.svg)](schemas/experiment.schema.json)
-[![Tests: 291 Passing](https://img.shields.io/badge/Tests-291_Passing-0F766E.svg)](tests/)
+[![Tests: 298 Passing](https://img.shields.io/badge/Tests-298_Passing-0F766E.svg)](tests/)
 
 [Workstreams](WORKSTREAMS.md) · [Roadmap](docs/ROADMAP.md) · [Changelog](CHANGELOG.md) · [Web Probes](web/hub.html) · [Architecture](#architecture) · [Quick Start](#quick-start) · [Contributing](CONTRIBUTING.md) · [Agent Rules](AGENTS.md)
 
@@ -23,10 +23,10 @@ PhaseBench unifies interactive parameter intuition, physics-audited numerical so
 
 ## v0.6.0 Milestone Snapshot
 
-- **28 audited physics solvers** across three domains (10 quantum, 9 statistical physics, 9 thermodynamics)
-- **60 typed observables** with uncertainty quantification and LaTeX macro bindings
-- **28 built-in 1:1 `FigureRecipe` classes** paired one-to-one with every solver, 6 journal presets (`aps_prl`, `nature`, `ieee`), unified finite-size scaling collapse (`viz/fss.py`), complex amplitude-phase dual encoding (`viz/complex_field.py`), and automated layout QC
-- **28 reference reproductions**, **11 zero-backend browser probes** (4 quantum, 4 statistical physics, 3 thermodynamics) linked from [`web/hub.html`](web/hub.html), CLI (`phasebench`), 7-tool stdio MCP server (`phasebench-mcp`), and **291 analytical and unit tests**
+- **29 audited physics solvers** across three domains (10 quantum, 10 statistical physics, 9 thermodynamics)
+- **63 typed observables** with uncertainty quantification and LaTeX macro bindings
+- **29 built-in 1:1 `FigureRecipe` classes** paired one-to-one with every solver, 6 journal presets (`aps_prl`, `nature`, `ieee`), unified finite-size scaling collapse (`viz/fss.py`), complex amplitude-phase dual encoding (`viz/complex_field.py`), and automated layout QC
+- **29 reference reproductions**, **11 zero-backend browser probes** (4 quantum, 4 statistical physics, 3 thermodynamics) linked from [`web/hub.html`](web/hub.html), CLI (`phasebench`), 7-tool stdio MCP server (`phasebench-mcp`), and **298 analytical and unit tests**
 
 ## Parallel Workstreams
 
@@ -35,10 +35,10 @@ Development is organized into **five decoupled tracks** anchored on `schemas/exp
 | Track | Path | Status | Focus & Current State |
 | :--- | :--- | :--- | :--- |
 | **Core & Schema** | `core/`, `schemas/` | Complete (v0.6.0) | `DefaultExperimentRunner`, `run_single`/content-addressed resumable `run_sweep`/`iterate_step`, optional `arxiv_doi` provenance metadata, `data.npz` + `ledger.jsonl` ledger |
-| **Physics Domains** | `domains/` | Complete (v0.6.0) | 28 audited solvers & 60 observables: 1D/2D TDSE, Lindblad RK4, Spin-Chain ED, 1D GPE Solitons, 1D Floquet Chain, 1D Floquet–Lindblad NESS, 2D GPE Quantized Vortices, 1D Non-Hermitian Skin Effect, 2D QWZ Chern Insulator, 2D/3D Ising & 2D $q$-Potts Wolff, 2D XY, 2D Site Percolation, 2D Swendsen–Wang FK Clusters, 2D Ising Wang–Landau DOS, 2D EA Spin Glass Parallel Tempering, Jarzynski, Crooks BAR, BAOAB Langevin, Kramers Escape, Flashing Ratchet, Brownian Heat Engine, 1D TUR Ring, 1D Stochastic Resetting, 2D Active Brownian Particles (MIPS) |
-| **Publication Figures** | `viz/` | Complete (v0.6.0) | 1:1 APS/Nature/IEEE styles, 28 built-in `FigureRecipe` classes, FSS collapse & bootstrap bands (`viz/fss.py`), complex amplitude-phase dual encoding (`plot_complex_field`), LaTeX numerical macros, automated layout QC |
+| **Physics Domains** | `domains/` | Complete (v0.6.0) | 29 audited solvers & 63 observables: 1D/2D TDSE, Lindblad RK4, Spin-Chain ED, 1D GPE Solitons, 1D Floquet Chain, 1D Floquet–Lindblad NESS, 2D GPE Quantized Vortices, 1D Non-Hermitian Skin Effect, 2D QWZ Chern Insulator, 2D/3D Ising & 2D $q$-Potts Wolff, 2D XY, 2D Site Percolation, 2D Swendsen–Wang FK Clusters, 2D Ising Wang–Landau DOS, 2D EA Spin Glass Parallel Tempering, 1D Open-Boundary TASEP, Jarzynski, Crooks BAR, BAOAB Langevin, Kramers Escape, Flashing Ratchet, Brownian Heat Engine, 1D TUR Ring, 1D Stochastic Resetting, 2D Active Brownian Particles (MIPS) |
+| **Publication Figures** | `viz/` | Complete (v0.6.0) | 1:1 APS/Nature/IEEE styles, 29 built-in `FigureRecipe` classes, FSS collapse & bootstrap bands (`viz/fss.py`), complex amplitude-phase dual encoding (`plot_complex_field`), LaTeX numerical macros, automated layout QC |
 | **Interactive Probes** | `web/` | Complete (v0.6.0) | Unified [`web/hub.html`](web/hub.html) linking all 11 zero-backend probes with live domain filtering, search, CLI copy, and schema-valid YAML export |
-| **Agent Loop & Papers** | `agent/`, `reproductions/` | Active | 7-tool `phasebench-mcp` JSON-RPC 2.0 server (including `phasebench_plot` & `phasebench_inspect_ledger`), `SKILL.md`/`program.md`, 28 reference reproductions, Codespaces `.devcontainer` |
+| **Agent Loop & Papers** | `agent/`, `reproductions/` | Active | 7-tool `phasebench-mcp` JSON-RPC 2.0 server (including `phasebench_plot` & `phasebench_inspect_ledger`), `SKILL.md`/`program.md`, 29 reference reproductions, Codespaces `.devcontainer` |
 
 See [WORKSTREAMS.md](WORKSTREAMS.md) for per-track checklists, [docs/ROADMAP.md](docs/ROADMAP.md) for milestone planning, and [CHANGELOG.md](CHANGELOG.md) for v0.6.0 release notes.
 
@@ -90,7 +90,7 @@ Self-contained reference experiments driven strictly by `experiment.yaml`, each 
   - `reproductions/quantum_non_hermitian_skin_1d/` — 1D Non-Hermitian Hatano–Nelson / SSH skin-effect chain PBC complex spectral winding, OBC real-spectrum collapse & GBZ $\beta = \sqrt{t_R/t_L}$ localization (`quantum.non_hermitian_skin_1d`, `non_hermitian_skin_1d_spectrum`).
   - `reproductions/quantum_chern_insulator_2d/` — 2D Qi–Wu–Zhang (QWZ) Chern insulator Fukui–Hatsugai–Suzuki discrete Berry curvature, quantized Chern number $C \in \{-1, 0, +1\}$, and ribbon chiral edge-state dispersion (`quantum.chern_insulator_2d`, `chern_insulator_2d_topology`).
   - `reproductions/quantum_floquet_lindblad_1d/` — 1D driven-dissipative Floquet–Lindblad CPTP superoperator NESS, Bessel CDT current suppression, and Floquet Liouvillian gap (`quantum.floquet_lindblad_1d`, `floquet_lindblad_1d_ness`).
-- **Statistical Physics (9)**
+- **Statistical Physics (10)**
   - `reproductions/ising_2d_phase_transition/` — 2D Ising Metropolis temperature sweep against the Onsager exact curve (`statphys.ising_2d_mc`, `ising_2d_order_parameter`).
   - `reproductions/ising_2d_wolff_critical/` — 2D Ising single-cluster Wolff updates with fourth-order Binder cumulant crossing (`statphys.ising_2d_wolff`, `ising_2d_binder_crossing`).
   - `reproductions/xy_2d_bkt_transition/` — 2D XY model helicity-modulus sweep targeting the Berezinskii–Kosterlitz–Thouless (BKT) transition (`statphys.xy_2d_mc`, `xy_2d_helicity_modulus`).
@@ -100,6 +100,7 @@ Self-contained reference experiments driven strictly by `experiment.yaml`, each 
   - `reproductions/statphys_swendsen_wang_2d/` — 2D Swendsen–Wang multi-cluster Monte Carlo critical autocorrelation decay, FK susceptibility & cluster distribution audit (`statphys.swendsen_wang_2d`, `swendsen_wang_2d_cluster_dynamics`).
   - `reproductions/statphys_wang_landau_ising_2d/` — 2D Ising Wang–Landau microcanonical density of states $\ln g(E)$ benchmarked against exact Beale DOS & Kaufman canonical specific heat $C_v(T)$ (`statphys.wang_landau_ising_2d`, `wang_landau_2d_dos`).
   - `reproductions/statphys_spin_glass_2d_pt/` — 2D $\pm J$ Edwards–Anderson spin glass parallel tempering with replica overlap distribution $P(q)$, spin-glass susceptibility $\chi_{\text{SG}}$, and Mattis zero-frustration gauge audit (`statphys.spin_glass_2d_pt`, `spin_glass_2d_pt_overlap`).
+  - `reproductions/statphys_tasep_1d/` — 1D open-boundary Totally Asymmetric Simple Exclusion Process (TASEP) audited against exact finite-$L$ DEHP Matrix Product Ansatz currents and density profiles across LD, HD, MC, and shock coexistence regimes (`statphys.tasep_1d`, `tasep_1d_phase_diagram`, DOI `10.1088/0305-4470/26/7/011`).
 - **Thermodynamics & Stochastic Dynamics (9)**
   - `reproductions/jarzynski_1d_work/` — 1D overdamped Langevin work distribution and Jarzynski free-energy estimator (`thermo.langevin_jarzynski_1d`, `jarzynski_work_distribution`).
   - `reproductions/crooks_1d_bar/` — Bidirectional Langevin forward/reverse work overlap and Bennett Acceptance Ratio (BAR) free-energy estimation (`thermo.crooks_bar`, `crooks_work_overlap`).
@@ -117,8 +118,8 @@ PhaseBench enforces a **thin core, wide plugins** boundary:
 
 - **`schemas/`** — Canonical JSON Schema (`experiment.schema.json`) shared by Python and Web clients, separating physics definitions from compute profiles (`web_preview` vs. `paper_grade`).
 - **`src/phasebench/core/`** — Typed protocols (`Solver`, `Observable`, `FigureRecipe`, `ExperimentRunner`), `AuditReport`, and `DefaultExperimentRunner` with schema validation and JSONL provenance logging (`data.npz` + `metadata.json` + `ledger.jsonl`).
-- **`src/phasebench/domains/`** — Self-contained domain plugins (`quantum`, `statphys`, `thermo`) providing 28 audited solvers, 60 observables, and analytical benchmark test suites.
-- **`src/phasebench/viz/`** — 1:1 physical-width journal styles (`aps_prl_single`, `aps_prl_double`, `nature_single`, `nature_double`, `ieee_single`, `ieee_double`), 28 built-in `FigureRecipe` classes, unified finite-size scaling collapse & bootstrap bands (`fss.py`), complex amplitude-phase dual encoding (`complex_field.py`), LaTeX macro export (`macros.py`), and post-render layout QC (`qc.py`).
+- **`src/phasebench/domains/`** — Self-contained domain plugins (`quantum`, `statphys`, `thermo`) providing 29 audited solvers, 63 observables, and analytical benchmark test suites.
+- **`src/phasebench/viz/`** — 1:1 physical-width journal styles (`aps_prl_single`, `aps_prl_double`, `nature_single`, `nature_double`, `ieee_single`, `ieee_double`), 29 built-in `FigureRecipe` classes, unified finite-size scaling collapse & bootstrap bands (`fss.py`), complex amplitude-phase dual encoding (`complex_field.py`), LaTeX macro export (`macros.py`), and post-render layout QC (`qc.py`).
 - **`web/`** — Unified browser probe hub ([`web/hub.html`](web/hub.html)) linking all 11 zero-backend interactive probes ([`web/index.html`](web/index.html), [`web/gpe_vortex.html`](web/gpe_vortex.html), [`web/non_hermitian_skin.html`](web/non_hermitian_skin.html), [`web/chern_insulator.html`](web/chern_insulator.html), [`web/ising.html`](web/ising.html), [`web/swendsen_wang.html`](web/swendsen_wang.html), [`web/wang_landau.html`](web/wang_landau.html), [`web/spin_glass_pt.html`](web/spin_glass_pt.html), [`web/tur_ring.html`](web/tur_ring.html), [`web/stochastic_resetting.html`](web/stochastic_resetting.html), [`web/abp_mips.html`](web/abp_mips.html)) with zero install and schema-valid YAML export.
 - **`src/phasebench/agent/`** — Lightweight 7-tool MCP server (`mcp_server.py`), `SKILL.md`, and `program.md` closed-loop execution contracts.
 

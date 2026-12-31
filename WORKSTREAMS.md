@@ -20,9 +20,9 @@ Any contributor or maintainer can pick up work on an open track without blocking
 - [ ] **(v0.6.x / v0.7.0)** Optional native HDF5 storage backend alongside default compressed NumPy `.npz` archives
 - [x] Optional `arxiv_doi` provenance metadata support in `experiment.schema.json`, `DefaultExperimentRunner` (`metadata.json` + `ledger.jsonl`, excluded from `compute_spec_hash`), CLI `validate`, and MCP `phasebench_inspect_ledger`
 
-## Track B — Physics Domain Plugins (`domains/`) — Active (v0.7.0, 28 Solvers)
+## Track B — Physics Domain Plugins (`domains/`) — Active (v0.7.0, 29 Solvers)
 
-**Goal**: Deliver audited, benchmarked numerical solvers across three parallel sub-tracks (**28 solvers** and **60 observables**).
+**Goal**: Deliver audited, benchmarked numerical solvers across three parallel sub-tracks (**29 solvers** and **63 observables**).
 
 - **Sub-track B1: Quantum (`domains/quantum/`)**
   - [x] 1D Split-Step FFT time-dependent Schrödinger solver (`quantum.tdse_1d_split_step`) with CAP absorbing boundaries & `quantum.transmission_coeff`
@@ -45,6 +45,7 @@ Any contributor or maintainer can pick up work on an open track without blocking
   - [x] 2D Swendsen–Wang multi-cluster Monte Carlo (`statphys.swendsen_wang_2d`) with `statphys.sw_autocorr_time`, `statphys.sw_fk_susceptibility`, and `statphys.sw_largest_cluster_frac`
   - [x] 2D Ising Wang–Landau density-of-states sampler (`statphys.wang_landau_ising_2d`) with `statphys.wl_dos_entropy_span`, `statphys.wl_cv_peak`, and `statphys.wl_t_peak`
   - [x] 2D $\pm J$ Edwards–Anderson spin glass with parallel tempering (`statphys.spin_glass_2d_pt`) benchmarked against Mattis zero-frustration Onsager limit (`statphys.ea_order_parameter`, `statphys.sg_susceptibility`, `statphys.pt_swap_acceptance`)
+  - [x] **(v0.7.0)** 1D open-boundary TASEP (`statphys.tasep_1d`) with exact finite-$L$ DEHP Matrix Product Ansatz benchmarks (`statphys.tasep_current`, `statphys.tasep_bulk_density`, `statphys.tasep_density_gradient`)
 - **Sub-track B3: Thermodynamics (`domains/thermo/`)**
   - [x] 1D overdamped Langevin + Jarzynski equality (`thermo.langevin_jarzynski_1d`) with `thermo.jarzynski_free_energy`
   - [x] Crooks fluctuation theorem bidirectional BAR estimator (`thermo.crooks_bar`) with `thermo.crooks_free_energy`
@@ -61,7 +62,7 @@ Any contributor or maintainer can pick up work on an open track without blocking
 **Goal**: Turn audited `RunArtifact` outputs directly into journal-ready vector plates with zero manual touch-ups.
 
 - [x] 1:1 physical print presets (`aps_prl_single`, `aps_prl_double`, `nature_single`, `nature_double`, `ieee_single`, `ieee_double`)
-- [x] 28 built-in `FigureRecipe` classes covering every solver (`floquet_lindblad_1d_ness`, `tunneling_1d_multipanel`, `tdse_2d_probability_map`, `lindblad_qubit_decoherence`, `spin_chain_qpt_scaling`, `gpe_1d_soliton_dynamics`, `floquet_1d_localization`, `gpe_2d_vortex_dynamics`, `non_hermitian_skin_1d_spectrum`, `chern_insulator_2d_topology`, `ising_2d_order_parameter`, `ising_2d_binder_crossing`, `xy_2d_helicity_modulus`, `potts_2d_phase_transition`, `ising_3d_binder_susceptibility`, `percolation_2d_critical`, `swendsen_wang_2d_cluster_dynamics`, `wang_landau_2d_dos`, `spin_glass_2d_pt_overlap`, `jarzynski_work_distribution`, `crooks_work_overlap`, `baoab_equipartition_convergence`, `kramers_escape_arrhenius`, `flashing_ratchet_transport`, `brownian_heat_engine_tradeoff`, `tur_ring_1d_precision_bound`, `stochastic_resetting_1d_mfpt`, `abp_mips_2d_phase`)
+- [x] 29 built-in `FigureRecipe` classes covering every solver (`floquet_lindblad_1d_ness`, `tasep_1d_phase_diagram`, `tunneling_1d_multipanel`, `tdse_2d_probability_map`, `lindblad_qubit_decoherence`, `spin_chain_qpt_scaling`, `gpe_1d_soliton_dynamics`, `floquet_1d_localization`, `gpe_2d_vortex_dynamics`, `non_hermitian_skin_1d_spectrum`, `chern_insulator_2d_topology`, `ising_2d_order_parameter`, `ising_2d_binder_crossing`, `xy_2d_helicity_modulus`, `potts_2d_phase_transition`, `ising_3d_binder_susceptibility`, `percolation_2d_critical`, `swendsen_wang_2d_cluster_dynamics`, `wang_landau_2d_dos`, `spin_glass_2d_pt_overlap`, `jarzynski_work_distribution`, `crooks_work_overlap`, `baoab_equipartition_convergence`, `kramers_escape_arrhenius`, `flashing_ratchet_transport`, `brownian_heat_engine_tradeoff`, `tur_ring_1d_precision_bound`, `stochastic_resetting_1d_mfpt`, `abp_mips_2d_phase`)
 - [x] Unified finite-size scaling (FSS) data-collapse & bootstrap band helper (`viz/fss.py`)
 - [x] Automated LaTeX numerical macro export (`macros.py`)
 - [x] Post-render visual QC inspection (`qc.py`)
@@ -93,6 +94,6 @@ Any contributor or maintainer can pick up work on an open track without blocking
 
 - [x] Zero-dependency JSON-RPC 2.0 MCP server (`phasebench-mcp`) exposing 7 tools (`phasebench_list`, `phasebench_validate`, `phasebench_run_single`, `phasebench_run_sweep`, `phasebench_iterate_step`, `phasebench_plot`, and `phasebench_inspect_ledger`)
 - [x] Cross-host `SKILL.md` and `program.md` execution contracts
-- [x] 28 reference reproductions under `reproductions/` (paired 1-to-1 with all 28 solvers and 28 `FigureRecipe`s)
+- [x] 29 reference reproductions under `reproductions/` (paired 1-to-1 with all 29 solvers and 29 `FigureRecipe`s)
 - [x] Zero-friction GitHub Codespaces environment (`.devcontainer/devcontainer.json`)
 - [ ] **(v0.6.x / v0.7.0)** Community Reproduction Gallery with `arxiv_doi` links and automated audit badges

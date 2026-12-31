@@ -49,6 +49,7 @@ from phasebench.viz.spin_glass_2d_pt_recipe import SpinGlass2DPTOverlapRecipe
 from phasebench.viz.stochastic_resetting_1d_recipe import StochasticResetting1DMFPTRecipe
 from phasebench.viz.styles import DEFAULT_PALETTE, JOURNAL_STYLES, apply_journal_style, mm_to_inches
 from phasebench.viz.swendsen_wang_2d_recipe import SwendsenWang2DClusterRecipe
+from phasebench.viz.tasep_1d_recipe import TASEP1DPhaseDiagramRecipe
 from phasebench.viz.tur_ring_1d_recipe import TURRing1DPrecisionBoundRecipe
 from phasebench.viz.wang_landau_2d_recipe import WangLandau2DDOSRecipe
 
@@ -64,6 +65,7 @@ RECIPES.setdefault(WangLandau2DDOSRecipe.name, WangLandau2DDOSRecipe())
 RECIPES.setdefault(ChernInsulator2DTopologyRecipe.name, ChernInsulator2DTopologyRecipe())
 RECIPES.setdefault(ABPMIPS2DPhaseRecipe.name, ABPMIPS2DPhaseRecipe())
 RECIPES.setdefault(SpinGlass2DPTOverlapRecipe.name, SpinGlass2DPTOverlapRecipe())
+RECIPES.setdefault(TASEP1DPhaseDiagramRecipe.name, TASEP1DPhaseDiagramRecipe())
 
 __all__ = [
     "DEFAULT_PALETTE",
@@ -95,6 +97,7 @@ __all__ = [
     "SpinGlass2DPTOverlapRecipe",
     "StochasticResetting1DMFPTRecipe",
     "SwendsenWang2DClusterRecipe",
+    "TASEP1DPhaseDiagramRecipe",
     "TDSE2DProbabilityRecipe",
     "TURRing1DPrecisionBoundRecipe",
     "Tunneling1DRecipe",

@@ -1,0 +1,37 @@
+schema_version: "1.0"
+experiment_id: statphys_tasep_1d
+arxiv_doi: "10.1088/0305-4470/26/7/011"
+domain: statphys
+solver: statphys.tasep_1d
+seed: 42
+physics:
+  alpha: 0.25
+  beta: 0.25
+compute_profiles:
+  web_preview:
+    L: 28
+    n_replicas: 32
+    n_burn: 500
+    n_measure: 800
+    kymograph_steps: 100
+  paper_grade:
+    L: 48
+    n_replicas: 64
+    n_burn: 1200
+    n_measure: 2000
+    kymograph_steps: 160
+audit_thresholds:
+  exclusion_violation: 0.0
+  current_continuity_error: 0.06
+  boundary_current_balance: 0.06
+  dehp_current_rel_error: 0.04
+observables:
+  - name: statphys.tasep_current
+  - name: statphys.tasep_bulk_density
+  - name: statphys.tasep_density_gradient
+figures:
+  - recipe: tasep_1d_phase_diagram
+    style: nature_double
+    export_tex_macros: true
+sweep:
+  physics.alpha: [0.15, 0.25, 0.45, 0.75]
