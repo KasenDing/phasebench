@@ -15,6 +15,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
 from phasebench.core.contracts import FigureArtifact, JournalStyle, RunArtifact
+from phasebench.core.storage import load_run_data
 from phasebench.domains.quantum.floquet_1d import (
     FIRST_BESSEL_J0_ZERO,
     SECOND_BESSEL_J0_ZERO,
@@ -54,7 +55,7 @@ class Floquet1DLocalizationRecipe:
         ref_hbar = 1.0
 
         for run in runs:
-            data = np.load(run.data_h5_path)
+            data = load_run_data(run.data_h5_path)
             J = float(data["J"])
             omega = float(data["omega"])
             hbar = float(data["hbar"])

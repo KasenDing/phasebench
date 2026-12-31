@@ -19,6 +19,7 @@ from matplotlib.lines import Line2D
 from matplotlib.ticker import MaxNLocator
 
 from phasebench.core.contracts import FigureArtifact, JournalStyle, RunArtifact
+from phasebench.core.storage import load_run_data
 from phasebench.domains.quantum.chern_insulator_2d import (
     exact_qwz_bulk_gap,
     exact_qwz_chern_number,
@@ -74,7 +75,7 @@ class ChernInsulator2DTopologyRecipe:
             t = float(phys.get("t", 1.0))
             m = float(phys.get("m", -1.0))
 
-            data = np.load(run.data_h5_path)
+            data = load_run_data(run.data_h5_path)
 
             obs_c = run.observables.get("quantum.chern_number")
             if obs_c is not None and isinstance(obs_c.value, (int, float)):
@@ -96,7 +97,7 @@ class ChernInsulator2DTopologyRecipe:
             score = abs(m + 1.0) + (3.0 if abs(c_val) < 0.5 else 0.0)
             if best_snap_score is None or score < best_snap_score:
                 best_snap_score = score
-                snap_data = {k: np.asarray(data[k], dtype=np.float64) for k in data.files}
+                snap_data = {k: np.asarray(data[k], dtype=np.float64) for k in data}
                 snap_m = m
                 snap_t = t
                 snap_c = int(round(c_val))

@@ -17,6 +17,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
 from phasebench.core.contracts import FigureArtifact, JournalStyle, RunArtifact
+from phasebench.core.storage import load_run_data
 from phasebench.domains.thermo.abp_mips_2d import (
     abp_ideal_swim_pressure,
     abp_peclet_number,
@@ -76,7 +77,7 @@ class ABPMIPS2DPhaseRecipe:
             mobility = float(phys.get("mobility", 1.0))
             pe = abp_peclet_number(v0=v0, Dr=Dr, sigma=sigma)
 
-            data = np.load(run.data_h5_path)
+            data = load_run_data(run.data_h5_path)
             pos = np.asarray(data["positions"], dtype=np.float64)
             n_particles = int(pos.shape[0]) if pos.ndim == 2 else int(grid.get("N", 120))
             box_L = math.sqrt(n_particles * 0.25 * math.pi * sigma * sigma / max(phi, 1e-12))
@@ -114,7 +115,7 @@ class ABPMIPS2DPhaseRecipe:
                     "p_swim_ideal": p_swim_ideal,
                     "gnf_alpha": gnf_alpha,
                     "bimod": bimod_val,
-                    "data": {k: np.asarray(data[k], dtype=np.float64) for k in data.files},
+                    "data": {k: np.asarray(data[k], dtype=np.float64) for k in data},
                 }
             )
 

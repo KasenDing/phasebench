@@ -18,6 +18,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
 from phasebench.core.contracts import FigureArtifact, JournalStyle, RunArtifact
+from phasebench.core.storage import load_run_data
 from phasebench.viz.recipes import _save_and_qc
 from phasebench.viz.styles import apply_journal_style, mm_to_inches
 
@@ -61,7 +62,7 @@ class GPE2DVortexRecipe:
         for run in runs:
             phys = _load_physics_cfg(run)
             sep = float(phys.get("vortex_sep", 2.2))
-            data = np.load(run.data_h5_path)
+            data = load_run_data(run.data_h5_path)
 
             obs_prec = run.observables.get("quantum.gpe_2d_vortex_precession")
             if obs_prec is not None and isinstance(obs_prec.value, (int, float)):
@@ -85,7 +86,7 @@ class GPE2DVortexRecipe:
         snap_candidates.sort(key=lambda item: item[0])
         # Pick median-separation run for panels (a) and (b)
         snap_sep, snap_run, _ = snap_candidates[len(snap_candidates) // 2]
-        snap_data = np.load(snap_run.data_h5_path)
+        snap_data = load_run_data(snap_run.data_h5_path)
 
         x = np.asarray(snap_data["x"], dtype=np.float64)
         y = np.asarray(snap_data["y"], dtype=np.float64)

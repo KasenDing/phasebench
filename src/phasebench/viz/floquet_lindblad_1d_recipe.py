@@ -15,6 +15,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
 from phasebench.core.contracts import FigureArtifact, JournalStyle, RunArtifact
+from phasebench.core.storage import load_run_data
 from phasebench.domains.quantum.floquet_lindblad_1d import FIRST_BESSEL_J0_ZERO
 from phasebench.viz.complex_field import plot_complex_field
 from phasebench.viz.recipes import _save_and_qc
@@ -44,8 +45,7 @@ class FloquetLindblad1DNESSRecipe:
         best_idx = 0
         best_key: tuple[int, float] | None = None
         for idx, run in enumerate(runs):
-            with np.load(run.data_h5_path) as npz:
-                d = {k: npz[k] for k in npz.files}
+            d = load_run_data(run.data_h5_path)
             loaded_runs.append((run, d))
             n_sites = int(d["N"])
             alpha = float(d["alpha"])
