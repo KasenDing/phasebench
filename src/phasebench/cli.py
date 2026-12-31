@@ -127,7 +127,12 @@ def _cmd_run(args: argparse.Namespace) -> int:
     runner = DefaultExperimentRunner(runs_dir=runs_dir)
 
     if args.sweep:
-        artifacts = runner.run_sweep(spec_path, max_workers=args.max_workers)
+        artifacts = runner.run_sweep(
+            spec_path,
+            max_workers=args.max_workers,
+            profile=args.profile,
+            resume=not args.no_resume,
+        )
     else:
         artifacts = [runner.run_single(spec_path, profile=args.profile)]
 
@@ -208,6 +213,11 @@ def build_parser() -> argparse.ArgumentParser:
         type=int,
         default=4,
         help="Maximum parallel workers for sweeps (default: 4).",
+    )
+    p_run.add_argument(
+        "--no-resume",
+        action="store_true",
+        help="Disable content-addressed ledger.jsonl cache reuse during --sweep.",
     )
     p_run.set_defaults(func=_cmd_run)
 

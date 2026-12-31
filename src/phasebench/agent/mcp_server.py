@@ -51,12 +51,17 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
     },
     {
         "name": "phasebench_run_sweep",
-        "description": "Run a Cartesian parameter sweep defined in an experiment.yaml.",
+        "description": (
+            "Run a Cartesian parameter sweep defined in an experiment.yaml with "
+            "content-addressed ledger.jsonl caching and resume."
+        ),
         "inputSchema": {
             "type": "object",
             "properties": {
                 "spec_path": {"type": "string"},
+                "profile": {"type": "string", "default": "paper_grade"},
                 "max_workers": {"type": "integer", "minimum": 1, "default": 4},
+                "resume": {"type": "boolean", "default": True},
             },
             "required": ["spec_path"],
             "additionalProperties": False,
@@ -298,8 +303,13 @@ def dispatch_tool(
         artifacts = runner.run_sweep(
             Path(arguments["spec_path"]),
             max_workers=int(arguments.get("max_workers", 4)),
+            profile=str(arguments.get("profile", "paper_grade")),
+            resume=bool(arguments.get("resume", True)),
         )
-        return {"runs": [_serialize_artifact(a) for a in artifacts]}
+        return {
+            "runs": [_serialize_artifact(a) for a in artifacts],
+            "cache_stats": dict(runner.last_sweep_stats),
+        }
 
     if name == "phasebench_iterate_step":
         decision = runner.iterate_step(

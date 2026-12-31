@@ -7,6 +7,7 @@ import hashlib
 import itertools
 import json
 import subprocess
+import threading
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import asdict
@@ -277,11 +278,57 @@ def _deep_merge(base: dict[str, Any], patch: dict[str, Any]) -> dict[str, Any]:
     return merged
 
 
+def compute_spec_hash(spec: dict[str, Any], profile: str) -> str:
+    """Compute a deterministic SHA-256 content hash for a single (spec, profile) run.
+
+    Hashes only the computational payload (solver, physics, selected compute profile
+    grid, seed, audit_thresholds, observables) so sweep reordering, grid expansion, or
+    experiment_id renaming still hits previously persisted ledger artifacts.
+    """
+    profiles = spec.get("compute_profiles") or {}
+    if profile not in profiles:
+        raise KeyError(f"Compute profile {profile!r} not found in spec")
+    payload = {
+        "solver": str(spec["solver"]),
+        "physics": spec["physics"],
+        "profile": str(profile),
+        "grid": profiles[profile],
+        "seed": int(spec["seed"]),
+        "audit_thresholds": {
+            k: float(v) for k, v in (spec.get("audit_thresholds") or {}).items()
+        },
+        "observables": spec.get("observables", []),
+    }
+    canonical = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
+    return hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+
 def _make_run_id(experiment_id: str, spec: dict[str, Any], profile: str) -> str:
-    canonical = json.dumps({"spec": spec, "profile": profile}, sort_keys=True, default=str)
-    digest = hashlib.sha256(canonical.encode("utf-8")).hexdigest()[:8]
+    digest = compute_spec_hash(spec, profile)[:8]
     nonce = uuid.uuid4().hex[:6]
     return f"{experiment_id}-{digest}-{nonce}"
+
+
+def _artifact_from_record(entry: dict[str, Any]) -> RunArtifact:
+    audit_raw = entry["audit"]
+    audit = AuditReport(
+        passed=bool(audit_raw["passed"]),
+        residuals=dict(audit_raw["residuals"]),
+        thresholds=dict(audit_raw["thresholds"]),
+        warnings=tuple(audit_raw.get("warnings", [])),
+    )
+    observables = {
+        name: _deserialize_observable(raw)
+        for name, raw in entry.get("observables", {}).items()
+    }
+    return RunArtifact(
+        run_id=str(entry["run_id"]),
+        git_commit=str(entry.get("git_commit", "unknown")),
+        spec_path=Path(entry["spec_path"]),
+        data_h5_path=Path(entry["data_path"]),
+        audit=audit,
+        observables=observables,
+    )
 
 
 def _serialize_observable(obs: ObservableValue) -> dict[str, Any]:
@@ -324,6 +371,8 @@ class DefaultExperimentRunner:
         self._schema_path = schema_path or (root / "schemas" / "experiment.schema.json")
         self._runs_dir = runs_dir or (root / "runs")
         self._schema = json.loads(self._schema_path.read_text(encoding="utf-8"))
+        self._ledger_lock = threading.Lock()
+        self.last_sweep_stats: dict[str, int] = {"total": 0, "cached": 0, "executed": 0}
 
     @property
     def ledger_path(self) -> Path:
@@ -364,8 +413,10 @@ class DefaultExperimentRunner:
             observables=observables,
         )
 
+        content_hash = compute_spec_hash(spec, profile)
         record = {
             "run_id": artifact.run_id,
+            "content_hash": content_hash,
             "git_commit": artifact.git_commit,
             "spec_path": str(artifact.spec_path),
             "data_path": str(artifact.data_h5_path),
@@ -385,10 +436,45 @@ class DefaultExperimentRunner:
             json.dumps(record, indent=2, default=str),
             encoding="utf-8",
         )
-        self._runs_dir.mkdir(parents=True, exist_ok=True)
-        with self.ledger_path.open("a", encoding="utf-8") as handle:
-            handle.write(json.dumps(record, default=str) + "\n")
+        with self._ledger_lock:
+            self._runs_dir.mkdir(parents=True, exist_ok=True)
+            with self.ledger_path.open("a", encoding="utf-8") as handle:
+                handle.write(json.dumps(record, default=str) + "\n")
         return artifact
+
+    def _build_ledger_cache(self, require_audit_pass: bool = True) -> dict[str, dict[str, Any]]:
+        """Index valid, on-disk ledger entries by their canonical SHA-256 content_hash."""
+        if not self.ledger_path.exists():
+            return {}
+        with self._ledger_lock:
+            lines = self.ledger_path.read_text(encoding="utf-8").splitlines()
+        cache: dict[str, dict[str, Any]] = {}
+        for line in lines:
+            if not line.strip():
+                continue
+            try:
+                entry = json.loads(line)
+            except json.JSONDecodeError:
+                continue
+            data_path_raw = entry.get("data_path")
+            if not data_path_raw or not Path(data_path_raw).is_file():
+                continue
+            if require_audit_pass and not bool((entry.get("audit") or {}).get("passed", False)):
+                continue
+            content_hash = entry.get("content_hash")
+            if not isinstance(content_hash, str) or not content_hash:
+                entry_spec = entry.get("spec")
+                if not isinstance(entry_spec, dict):
+                    continue
+                try:
+                    content_hash = compute_spec_hash(
+                        entry_spec,
+                        str(entry.get("profile", "paper_grade")),
+                    )
+                except (KeyError, TypeError, ValueError):
+                    continue
+            cache[content_hash] = entry
+        return cache
 
     def _load_ledger_entry(self, run_id: str) -> dict[str, Any]:
         if not self.ledger_path.exists():
@@ -447,12 +533,31 @@ class DefaultExperimentRunner:
             observables=computed_obs,
         )
 
-    def run_sweep(self, spec_path: Path, max_workers: int = 4) -> list[RunArtifact]:
+    def run_sweep(
+        self,
+        spec_path: Path,
+        max_workers: int = 4,
+        *,
+        profile: str = "paper_grade",
+        resume: bool = True,
+        require_audit_pass: bool = True,
+    ) -> list[RunArtifact]:
         spec_path = Path(spec_path)
         base_spec = self._load_and_validate(spec_path)
+        cache = (
+            self._build_ledger_cache(require_audit_pass=require_audit_pass)
+            if resume
+            else {}
+        )
         sweep_cfg = base_spec.get("sweep")
         if not isinstance(sweep_cfg, dict) or not sweep_cfg:
-            return [self.run_single(spec_path)]
+            point_hash = compute_spec_hash(base_spec, profile)
+            if point_hash in cache:
+                self.last_sweep_stats = {"total": 1, "cached": 1, "executed": 0}
+                return [_artifact_from_record(cache[point_hash])]
+            artifact = self.run_single(spec_path, profile=profile)
+            self.last_sweep_stats = {"total": 1, "cached": 0, "executed": 1}
+            return [artifact]
 
         keys = list(sweep_cfg.keys())
         value_lists = [list(sweep_cfg[k]) for k in keys]
@@ -461,20 +566,50 @@ class DefaultExperimentRunner:
         sweep_specs_dir = self._runs_dir / "_sweep_specs"
         sweep_specs_dir.mkdir(parents=True, exist_ok=True)
 
-        spec_paths: list[Path] = []
+        slot_hashes: list[str] = []
+        resolved: dict[str, RunArtifact] = {}
+        pending_paths: dict[str, Path] = {}
+
         for idx, combo in enumerate(combos):
             point_spec = copy.deepcopy(base_spec)
             point_spec.pop("sweep", None)
             point_spec["experiment_id"] = f"{base_spec['experiment_id']}_s{idx}"
             for key, val in zip(keys, combo, strict=True):
                 _set_nested(point_spec, key, val)
-            fname = f"{point_spec['experiment_id']}-{uuid.uuid4().hex[:6]}.yaml"
+            point_hash = compute_spec_hash(point_spec, profile)
+            slot_hashes.append(point_hash)
+
+            if point_hash in resolved or point_hash in pending_paths:
+                continue
+            if point_hash in cache:
+                resolved[point_hash] = _artifact_from_record(cache[point_hash])
+                continue
+
+            fname = f"{point_spec['experiment_id']}-{point_hash[:8]}-{uuid.uuid4().hex[:6]}.yaml"
             point_path = sweep_specs_dir / fname
             point_path.write_text(yaml.safe_dump(point_spec, sort_keys=False), encoding="utf-8")
-            spec_paths.append(point_path)
+            pending_paths[point_hash] = point_path
 
-        with ThreadPoolExecutor(max_workers=max(1, max_workers)) as pool:
-            return list(pool.map(self.run_single, spec_paths))
+        executed_count = len(pending_paths)
+        if pending_paths:
+            pending_items = list(pending_paths.items())
+            with ThreadPoolExecutor(max_workers=max(1, max_workers)) as pool:
+                computed = list(
+                    pool.map(
+                        lambda item: self.run_single(item[1], profile=profile),
+                        pending_items,
+                    )
+                )
+            for (point_hash, _), artifact in zip(pending_items, computed, strict=True):
+                resolved[point_hash] = artifact
+
+        total_count = len(combos)
+        self.last_sweep_stats = {
+            "total": total_count,
+            "cached": total_count - executed_count,
+            "executed": executed_count,
+        }
+        return [resolved[h] for h in slot_hashes]
 
     def iterate_step(
         self,

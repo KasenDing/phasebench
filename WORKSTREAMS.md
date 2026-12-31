@@ -16,7 +16,7 @@ Any contributor or maintainer can pick up work on an open track without blocking
 - [x] `DefaultExperimentRunner` (`run_single`, parallel `run_sweep`, `data.npz` + `metadata.json` + `ledger.jsonl` persistence)
 - [x] Closed-loop `iterate_step` driver (audit-gated keep/discard with diff log)
 - [x] CLI entry points (`phasebench list`, `validate`, `run`, `plot`)
-- [ ] **(v0.6.x / v0.7.0)** Content-addressed `run_sweep` resume and parameter-point caching backed by `ledger.jsonl`
+- [x] Content-addressed `run_sweep` resume and parameter-point caching backed by `ledger.jsonl` (`compute_spec_hash`, thread-safe ledger appends, CLI `--no-resume`, MCP `cache_stats`)
 - [ ] **(v0.6.x / v0.7.0)** Optional native HDF5 storage backend alongside default compressed NumPy `.npz` archives
 - [ ] **(v0.6.x / v0.7.0)** Optional `arxiv_doi` provenance metadata support in `experiment.schema.json`
 

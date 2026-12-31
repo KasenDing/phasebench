@@ -26,7 +26,11 @@
     },
     "domain": {
       "type": "string",
-      "enum": ["quantum", "statphys", "thermo"]
+      "enum": [
+        "quantum",
+        "statphys",
+        "thermo"
+      ]
     },
     "solver": {
       "type": "string",
@@ -42,29 +46,44 @@
     },
     "compute_profiles": {
       "type": "object",
-      "required": ["paper_grade"],
+      "required": [
+        "paper_grade"
+      ],
       "properties": {
-        "web_preview": { "type": "object" },
-        "paper_grade": { "type": "object" }
+        "web_preview": {
+          "type": "object"
+        },
+        "paper_grade": {
+          "type": "object"
+        }
       },
-      "additionalProperties": { "type": "object" }
+      "additionalProperties": {
+        "type": "object"
+      }
     },
     "audit_thresholds": {
       "type": "object",
       "minProperties": 1,
       "additionalProperties": {
         "type": "number",
-        "exclusiveMinimum": 0
+        "minimum": 0
       }
     },
     "observables": {
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["name"],
+        "required": [
+          "name"
+        ],
         "properties": {
-          "name": { "type": "string", "minLength": 3 },
-          "params": { "type": "object" }
+          "name": {
+            "type": "string",
+            "minLength": 3
+          },
+          "params": {
+            "type": "object"
+          }
         },
         "additionalProperties": false
       }
@@ -73,14 +92,35 @@
       "type": "array",
       "items": {
         "type": "object",
-        "required": ["recipe", "style"],
+        "required": [
+          "recipe",
+          "style"
+        ],
         "properties": {
-          "recipe": { "type": "string", "minLength": 3 },
-          "style": { "type": "string", "minLength": 2 },
-          "export_tex_macros": { "type": "boolean" },
-          "options": { "type": "object" }
+          "recipe": {
+            "type": "string",
+            "minLength": 3
+          },
+          "style": {
+            "type": "string",
+            "minLength": 2
+          },
+          "export_tex_macros": {
+            "type": "boolean"
+          },
+          "options": {
+            "type": "object"
+          }
         },
         "additionalProperties": false
+      }
+    },
+    "sweep": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "array",
+        "minItems": 1
       }
     }
   }
