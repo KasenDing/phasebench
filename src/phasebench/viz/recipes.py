@@ -15,6 +15,7 @@ import matplotlib.pyplot as plt
 from matplotlib.ticker import MaxNLocator
 
 from phasebench.core.contracts import FigureArtifact, FigureRecipe, JournalStyle, RunArtifact
+from phasebench.core.storage import load_run_data
 from phasebench.domains.statphys.ising_3d_wolff import (
     ISING_3D_U4_CRIT,
     exact_ising_3d_tc,
@@ -92,7 +93,7 @@ class Tunneling1DRecipe:
         opts = options or {}
         resolved = apply_journal_style(style)
         run = runs[0]
-        data = np.load(run.data_h5_path)
+        data = load_run_data(run.data_h5_path)
 
         x = np.asarray(data["x"], dtype=np.float64)
         prob0 = np.abs(np.asarray(data["psi0"])) ** 2
@@ -163,7 +164,7 @@ class Ising2DOrderParamRecipe:
         mags: list[float] = []
         errs: list[float] = []
         for run in runs:
-            data = np.load(run.data_h5_path)
+            data = load_run_data(run.data_h5_path)
             t_val = float(data["temperature"]) / max(float(data["J"]), 1e-12)
             obs = run.observables.get("statphys.magnetization")
             if obs is not None and isinstance(obs.value, (int, float)):
@@ -228,7 +229,7 @@ class JarzynskiWorkRecipe:
         opts = options or {}
         resolved = apply_journal_style(style)
         run = runs[0]
-        data = np.load(run.data_h5_path)
+        data = load_run_data(run.data_h5_path)
 
         work = np.asarray(data["work"], dtype=np.float64)
         exact_df = float(data["exact_delta_f"])
@@ -297,7 +298,7 @@ class XY2DHelicityRecipe:
         t_bkt = 0.893
         points: list[tuple[float, float, float]] = []
         for run in runs:
-            data = np.load(run.data_h5_path)
+            data = load_run_data(run.data_h5_path)
             coupling_j = max(float(data["J"]), 1e-12)
             temperature = float(data["temperature"])
             k_b = float(data["kB"])
@@ -398,7 +399,7 @@ class CrooksBARRecipe:
         opts = options or {}
         resolved = apply_journal_style(style)
         run = runs[0]
-        data = np.load(run.data_h5_path)
+        data = load_run_data(run.data_h5_path)
 
         k_bt = max(float(data["kBT"]), 1e-12)
         wf = np.asarray(data["work_forward"], dtype=np.float64) / k_bt
@@ -497,7 +498,7 @@ class LindbladQubitRecipe:
         opts = options or {}
         resolved = apply_journal_style(style)
         run = runs[0]
-        data = np.load(run.data_h5_path)
+        data = load_run_data(run.data_h5_path)
 
         times = np.asarray(data["times"], dtype=np.float64)
         pop_e = np.asarray(data["pop_excited"], dtype=np.float64)
@@ -560,7 +561,7 @@ class TDSE2DProbabilityRecipe:
         opts = options or {}
         resolved = apply_journal_style(style)
         run = runs[0]
-        data = np.load(run.data_h5_path)
+        data = load_run_data(run.data_h5_path)
 
         x = np.asarray(data["x"], dtype=np.float64)
         y = np.asarray(data["y"], dtype=np.float64)
@@ -655,7 +656,7 @@ class BAOABEquipartitionRecipe:
         opts = options or {}
         resolved = apply_journal_style(style)
         run = runs[0]
-        data = np.load(run.data_h5_path)
+        data = load_run_data(run.data_h5_path)
 
         times = np.asarray(data["times"], dtype=np.float64)
         k_bt = max(float(data["kBT"]), 1e-12)
@@ -731,7 +732,7 @@ class Ising2DBinderCrossingRecipe:
         grouped: dict[int, list[tuple[float, float, float]]] = {}
         all_temps: list[float] = []
         for run in runs:
-            data = np.load(run.data_h5_path)
+            data = load_run_data(run.data_h5_path)
             coupling_j = max(float(data["J"]), 1e-12)
             t_norm = float(data["temperature"]) / coupling_j
             lattice_size = int(np.asarray(data["final_spins"]).shape[0])
@@ -846,7 +847,7 @@ class SpinChainQPTRecipe:
         all_ents: list[float] = []
 
         for run in runs:
-            data = np.load(run.data_h5_path)
+            data = load_run_data(run.data_h5_path)
             j_scale = max(abs(float(data["J_z"])), 1e-12)
             hx_norm = float(data["h_x"]) / j_scale
             n_sites = int(data["N"])
@@ -993,7 +994,7 @@ class KramersEscapeRecipe:
 
         records: list[dict[str, Any]] = []
         for run in runs:
-            data = np.load(run.data_h5_path)
+            data = load_run_data(run.data_h5_path)
             barrier = float(data["barrier_height"])
             k_bt = max(float(data["kBT"]), 1e-12)
             gamma = max(float(data["gamma"]), 1e-12)
@@ -1178,7 +1179,7 @@ class Potts2DTransitionRecipe:
         all_cv: list[float] = []
 
         for run in runs:
-            data = np.load(run.data_h5_path)
+            data = load_run_data(run.data_h5_path)
             q = int(data["q"])
             coupling_j = max(float(data["J"]), 1e-12)
             k_b = max(float(data["kB"]), 1e-12)
@@ -1330,7 +1331,7 @@ class Ising3DCriticalRecipe:
         all_chi: list[float] = []
 
         for run in runs:
-            data = np.load(run.data_h5_path)
+            data = load_run_data(run.data_h5_path)
             coupling_j = max(float(data["J"]), 1e-12)
             k_b = max(float(data["kB"]), 1e-12)
             temp = float(data["temperature"])
@@ -1483,7 +1484,7 @@ class FlashingRatchetTransportRecipe:
 
         records: list[tuple[float, float, float, float, float]] = []
         for run in runs:
-            data = np.load(run.data_h5_path)
+            data = load_run_data(run.data_h5_path)
             t_flash = float(data["flash_period"])
 
             obs_v = run.observables.get("thermo.ratchet_drift_velocity")
@@ -1647,7 +1648,7 @@ class GPE1DSolitonRecipe:
         opts = options or {}
         resolved = apply_journal_style(style)
         run = runs[0]
-        data = np.load(run.data_h5_path)
+        data = load_run_data(run.data_h5_path)
 
         x = np.asarray(data["x"], dtype=np.float64)
         times = np.asarray(data["times"], dtype=np.float64)
@@ -1795,7 +1796,7 @@ class BrownianHeatEngineTradeoffRecipe:
         opts = options or {}
         resolved = apply_journal_style(style)
 
-        first_data = np.load(runs[0].data_h5_path)
+        first_data = load_run_data(runs[0].data_h5_path)
         t_hot = float(first_data["T_hot"])
         t_cold = float(first_data["T_cold"])
         kappa_cycle = np.asarray(first_data["kappa_cycle"], dtype=np.float64)
@@ -1822,7 +1823,7 @@ class BrownianHeatEngineTradeoffRecipe:
 
         records: list[tuple[float, float, float, float, float, float, float]] = []
         for run in runs:
-            data = np.load(run.data_h5_path)
+            data = load_run_data(run.data_h5_path)
             tau = float(data["cycle_period"])
 
             obs_p = run.observables.get("thermo.heat_engine_power")
