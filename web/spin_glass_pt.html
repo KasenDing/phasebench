@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhaseBench — 2D Edwards–Anderson Spin Glass (PT) Probe</title>
+  <style>
+    :root {
+      --navy: #162D4C;
+      --teal: #0F766E;
+      --teal-soft: #E6F4F2;
+      --burgundy: #9E2A2B;
+      --amber: #B45309;
+      --slate: #475569;
+      --bg: #FAFBFC;
+      --surface: #FFFFFF;
+      --border: #DCE2E8;
+      --text: #1A2433;
+      --muted: #5A6778;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: var(--sans); background: var(--bg); color: var(--text); line-height: 1.45; }
+    header {
+      border-bottom: 1px solid var(--border); background: var(--surface);
+      padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { margin: 0; font-size: 18px; color: var(--navy); }
+    .brand span { font-size: 12px; color: var(--muted); font-family: var(--mono); }
+    .nav-links { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .nav-pill {
+      font-size: 12px; font-family: var(--mono); padding: 5px 10px; border-radius: 4px;
+      border: 1px solid var(--border); text-decoration: none; color: var(--navy); background: var(--bg);
+    }
+    .nav-pill.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    main {
+      max-width: 1180px; margin: 20px auto; padding: 0 20px 32px;
+      display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start;
+    }
+    @media (max-width: 900px) { main { grid-template-columns: 1fr; } }
+    .panel { background: var(--surface); border: 1px solid var(--border); border-radius: 6px; padding: 16px; }
+    .toolbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .btn-row { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .btn {
+      font-family: var(--sans); font-size: 12px; font-weight: 600; padding: 6px 11px;
+      border-radius: 4px; border: 1px solid var(--border); background: var(--surface); color: var(--navy); cursor: pointer;
+    }
+    .btn.primary { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .btn.teal { background: var(--teal); color: #FFF; border-color: var(--teal); }
+    .btn.active-toggle { background: var(--teal-soft); color: var(--teal); border-color: var(--teal); }
+    .btn:hover { opacity: 0.9; }
+    .regime-badge {
+      font-family: var(--mono); font-size: 11px; font-weight: 600; padding: 3px 8px;
+      border-radius: 3px; background: var(--teal-soft); color: var(--teal); border: 1px solid var(--teal);
+    }
+    .regime-badge.glass { background: #FDF2F2; color: var(--burgundy); border-color: var(--burgundy); }
+    .regime-badge.ordered { background: #EEF2F7; color: var(--navy); border-color: var(--navy); }
+    .stage-box {
+      background: var(--bg); border: 1px solid var(--border); border-radius: 4px;
+      padding: 8px 10px; margin-bottom: 10px;
+    }
+    .stage-header {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      font-family: var(--mono); font-size: 11px; color: var(--muted); margin-bottom: 6px; flex-wrap: wrap;
+    }
+    .legend-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 4px; vertical-align: middle; }
+    canvas { width: 100%; display: block; border-radius: 3px; }
+    #arenaCanvas { height: 295px; background: #FFFFFF; border: 1px solid #E5EAF0; cursor: pointer; }
+    #telemetryCanvas { height: 205px; background: #FFFFFF; border: 1px solid #E5EAF0; }
+    .telemetry {
+      display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px;
+      font-family: var(--mono); font-size: 12px;
+    }
+    @media (max-width: 560px) { .telemetry { grid-template-columns: repeat(2, 1fr); } }
+    .metric { background: var(--bg); border: 1px solid var(--border); border-radius: 4px; padding: 8px 6px; text-align: center; }
+    .metric .label { display: block; font-size: 10px; color: var(--muted); }
+    .metric .val { font-size: 14px; font-weight: 700; color: var(--navy); }
+    .metric .sub { display: block; font-size: 10px; color: var(--teal); margin-top: 2px; }
+    .control-group { margin-bottom: 14px; }
+    .control-group label { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
+    .control-group input[type="range"] { width: 100%; accent-color: var(--navy); }
+    .preset-row { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 6px; }
+    .preset-btn {
+      flex: 1; min-width: 72px; font-size: 11px; font-family: var(--mono); padding: 4px 6px;
+      border: 1px solid var(--border); border-radius: 3px; background: var(--bg); color: var(--navy); cursor: pointer;
+    }
+    .preset-btn.active { background: var(--navy); color: #FFF; border-color: var(--navy); }
+    .preset-btn.glass-btn { border-color: var(--burgundy); color: var(--burgundy); }
+    .preset-btn.glass-btn.active { background: var(--burgundy); color: #FFF; }
+    .hint { font-size: 11px; color: var(--muted); margin-top: 6px; }
+    pre.yaml-preview {
+      margin: 10px 0 0; padding: 10px; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 4px; font-family: var(--mono); font-size: 11px; max-height: 220px; overflow: auto; white-space: pre;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PhaseBench</h1>
+      <span>2D Edwards–Anderson Spin Glass (PT) Probe · statphys.spin_glass_2d_pt</span>
+    </div>
+    <nav class="nav-links">
+      <a class="nav-pill" href="index.html">Quantum · 2D Wavepacket</a>
+      <a class="nav-pill" href="gpe_vortex.html">Quantum · 2D GPE Vortex</a>
+      <a class="nav-pill" href="non_hermitian_skin.html">Quantum · 1D NH Skin</a>
+      <a class="nav-pill" href="chern_insulator.html">Quantum · 2D Chern Insulator</a>
+      <a class="nav-pill" href="ising.html">StatPhys · 2D Ising</a>
+      <a class="nav-pill" href="swendsen_wang.html">StatPhys · 2D Swendsen–Wang</a>
+      <a class="nav-pill" href="wang_landau.html">StatPhys · 2D Wang–Landau</a>
+      <a class="nav-pill active" href="spin_glass_pt.html">StatPhys · 2D Spin Glass PT</a>
+      <a class="nav-pill" href="tur_ring.html">Thermo · 1D TUR Ring</a>
+      <a class="nav-pill" href="stochastic_resetting.html">Thermo · 1D Resetting</a>
+      <a class="nav-pill" href="abp_mips.html">Thermo · 2D ABP MIPS</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="panel">
+      <div class="toolbar">
+        <div class="btn-row">
+          <button id="btnPlay" class="btn primary">Pause</button>
+          <button id="btnNewDisorder" class="btn teal">New Disorder</button>
+          <button id="btnFrust" class="btn active-toggle">Frustration ◇</button>
+          <button id="btnView" class="btn">View: Overlap qᵢ</button>
+          <span id="regimeBadge" class="regime-badge glass">Frustrated ±J Glass</span>
+        </div>
+        <span id="simClock" style="font-family:var(--mono);font-size:11px;color:var(--slate);">sweeps = 0 · click cell to flip</span>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>
+            <span class="legend-dot" style="background:#162D4C"></span>qᵢ = +1 / T_min
+            &nbsp;
+            <span class="legend-dot" style="background:#0F766E"></span>Frustrated Plaquette ◇
+            &nbsp;
+            <span class="legend-dot" style="background:#9E2A2B"></span>T_mid
+            &nbsp;
+            <span class="legend-dot" style="background:#64748B"></span>T_max
+          </span>
+          <span>Left: T_min Lattice &amp; Plaquette Frustration · Right: Overlap Distribution P(q)</span>
+        </div>
+        <canvas id="arenaCanvas" width="760" height="295"></canvas>
+      </div>
+
+      <div class="stage-box">
+        <div class="stage-header">
+          <span>
+            <span class="legend-dot" style="background:#162D4C"></span>Walker w₀
+            &nbsp;
+            <span class="legend-dot" style="background:#9E2A2B"></span>Walker w_mid
+            &nbsp;
+            <span class="legend-dot" style="background:#0F766E"></span>Walker w_hot / Swap Rate
+          </span>
+          <span id="ptSummary">Geometric T-ladder · even/odd replica exchange</span>
+        </div>
+        <canvas id="telemetryCanvas" width="760" height="205"></canvas>
+      </div>
+
+      <div class="telemetry">
+        <div class="metric">
+          <span class="label">EA Order q_EA</span>
+          <span id="qeaVal" class="val">0.000</span>
+          <span id="qeaSub" class="sub">|⟨q⟩| = 0.000</span>
+        </div>
+        <div class="metric">
+          <span class="label">SG Suscept χ_SG</span>
+          <span id="chiVal" class="val">0.00</span>
+          <span id="chiSub" class="sub">T_max χ = 1.00</span>
+        </div>
+        <div class="metric">
+          <span class="label">PT Swap Rate</span>
+          <span id="swapVal" class="val">0.00</span>
+          <span id="swapSub" class="sub">min 0.00</span>
+        </div>
+        <div class="metric">
+          <span class="label">Frustration f</span>
+          <span id="frustVal" class="val">0.00</span>
+          <span id="frustSub" class="sub">even parity ✓</span>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="control-group">
+        <label><span>Quenched Bond Mode</span><span id="modeLabel">bimodal</span></label>
+        <div class="preset-row">
+          <button class="preset-btn glass-btn active" data-mode="bimodal">±J Bimodal</button>
+          <button class="preset-btn" data-mode="mattis">Mattis Gauge</button>
+          <button class="preset-btn" data-mode="gaussian">Gaussian</button>
+        </div>
+      </div>
+
+      <div class="control-group">
+        <label><span>AFM Bond Fraction p_afm</span><span id="pafmLabel">0.50</span></label>
+        <input id="pafmSlider" type="range" min="0.00" max="0.50" step="0.05" value="0.50" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Min Temperature T_min</span><span id="tminLabel">0.50</span></label>
+        <input id="tminSlider" type="range" min="0.30" max="1.40" step="0.05" value="0.50" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Max Temperature T_max</span><span id="tmaxLabel">3.20</span></label>
+        <input id="tmaxSlider" type="range" min="2.00" max="4.50" step="0.10" value="3.20" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Lattice Size L × L</span><span id="lLabel">8 × 8</span></label>
+        <input id="lSlider" type="range" min="6" max="14" step="2" value="8" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Temperature Replicas M</span><span id="mLabel">12</span></label>
+        <input id="mSlider" type="range" min="6" max="16" step="2" value="12" />
+      </div>
+
+      <div class="control-group">
+        <label><span>Spin-Glass Presets</span></label>
+        <div class="preset-row">
+          <button class="preset-btn" data-preset="ferro">Ferro (p=0)</button>
+          <button class="preset-btn" data-preset="mattis">Mattis (0 frust)</button>
+          <button class="preset-btn glass-btn active" data-preset="bimodal">±J Glass</button>
+          <button class="preset-btn" data-preset="gaussian">Gaussian</button>
+        </div>
+        <p class="hint">
+          Two independent copies (A, B) evolve across a geometric T-ladder via checkerboard Metropolis
+          and replica-exchange swaps. Mattis gauge has zero frustration and reproduces 2D Ising thermodynamics.
+        </p>
+      </div>
+
+      <div class="control-group" style="border-top:1px solid var(--border); padding-top:12px;">
+        <label><span>PhaseBench v1.0 Experiment YAML</span></label>
+        <div class="btn-row">
+          <button id="btnDownload" class="btn primary">Download YAML</button>
+          <button id="btnCopy" class="btn">Copy YAML</button>
+        </div>
+        <pre id="yamlPreview" class="yaml-preview"></pre>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const HIST_BINS = 25;
+    const TRACE_MAX = 140;
+    const SWEEPS_PER_FRAME = 4;
+
+    const state = {
+      bondMode: 'bimodal',
+      pAfm: 0.50,
+      tMin: 0.50,
+      tMax: 3.20,
+      L: 8,
+      M: 12,
+      running: true,
+      showFrust: true,
+      viewMode: 'overlap',
+      sweeps: 0,
+      temps: new Float64Array(0),
+      betas: new Float64Array(0),
+      Jh: new Float64Array(0),
+      Jv: new Float64Array(0),
+      frustMap: new Uint8Array(0),
+      nFrust: 0,
+      spinsA: [],
+      spinsB: [],
+      walkerAtSlot: new Int32Array(0),
+      slotOfWalker: new Int32Array(0),
+      swapAcc: new Float64Array(0),
+      swapAtt: new Float64Array(0),
+      histLow: new Float64Array(HIST_BINS),
+      histMid: new Float64Array(HIST_BINS),
+      histHigh: new Float64Array(HIST_BINS),
+      qSumLow: 0,
+      q2SumLow: 0,
+      q2SumHigh: 0,
+      nObs: 0,
+      trace: [],
+      latticeRect: { x: 18, y: 18, size: 256 },
+    };
+
+    function randNormal() {
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    }
+
+    function buildTemperatureLadder() {
+      const M = state.M;
+      state.temps = new Float64Array(M);
+      state.betas = new Float64Array(M);
+      const ratio = Math.pow(state.tMax / state.tMin, 1.0 / (M - 1));
+      for (let k = 0; k < M; k++) {
+        const T = state.tMin * Math.pow(ratio, k);
+        state.temps[k] = T;
+        state.betas[k] = 1.0 / T;
+      }
+    }
+
+    function generateBonds() {
+      const L = state.L;
+      const N = L * L;
+      state.Jh = new Float64Array(N);
+      state.Jv = new Float64Array(N);
+      state.frustMap = new Uint8Array(N);
+
+      if (state.bondMode === 'bimodal') {
+        for (let i = 0; i < N; i++) {
+          state.Jh[i] = Math.random() < state.pAfm ? -1.0 : 1.0;
+          state.Jv[i] = Math.random() < state.pAfm ? -1.0 : 1.0;
+        }
+      } else if (state.bondMode === 'mattis') {
+        const tau = new Int8Array(N);
+        for (let i = 0; i < N; i++) tau[i] = Math.random() < 0.5 ? -1 : 1;
+        for (let r = 0; r < L; r++) {
+          for (let c = 0; c < L; c++) {
+            const idx = r * L + c;
+            const right = r * L + ((c + 1) % L);
+            const down = ((r + 1) % L) * L + c;
+            state.Jh[idx] = tau[idx] * tau[right];
+            state.Jv[idx] = tau[idx] * tau[down];
+          }
+        }
+      } else {
+        for (let i = 0; i < N; i++) {
+          state.Jh[i] = randNormal();
+          state.Jv[i] = randNormal();
+        }
+      }
+
+      let nf = 0;
+      for (let r = 0; r < L; r++) {
+        for (let c = 0; c < L; c++) {
+          const idx = r * L + c;
+          const right = r * L + ((c + 1) % L);
+          const down = ((r + 1) % L) * L + c;
+          const wilson = state.Jh[idx] * state.Jv[right] * state.Jh[down] * state.Jv[idx];
+          if (wilson < 0) {
+            state.frustMap[idx] = 1;
+            nf++;
+          }
+        }
+      }
+      state.nFrust = nf;
+    }
+
+    function resetSimulation(newBonds = true) {
+      buildTemperatureLadder();
+      if (newBonds || state.Jh.length !== state.L * state.L) {
+        generateBonds();
+      }
+      const N = state.L * state.L;
+      const M = state.M;
+      state.spinsA = [];
+      state.spinsB = [];
+      for (let k = 0; k < M; k++) {
+        const a = new Int8Array(N);
+        const b = new Int8Array(N);
+        for (let i = 0; i < N; i++) {
+          a[i] = Math.random() < 0.5 ? -1 : 1;
+          b[i] = Math.random() < 0.5 ? -1 : 1;
+        }
+        state.spinsA.push(a);
+        state.spinsB.push(b);
+      }
+      state.walkerAtSlot = new Int32Array(M);
+      state.slotOfWalker = new Int32Array(M);
+      for (let k = 0; k < M; k++) {
+        state.walkerAtSlot[k] = k;
+        state.slotOfWalker[k] = k;
+      }
+      state.swapAcc = new Float64Array(M - 1);
+      state.swapAtt = new Float64Array(M - 1);
+      state.histLow.fill(0);
+      state.histMid.fill(0);
+      state.histHigh.fill(0);
+      state.qSumLow = 0;
+      state.q2SumLow = 0;
+      state.q2SumHigh = 0;
+      state.nObs = 0;
+      state.sweeps = 0;
+      state.trace = [Int32Array.from(state.slotOfWalker)];
+      updateRegimeBadge();
+      updateYAMLPreview();
+    }
+
+    function computeEnergy(spins) {
+      const L = state.L;
+      const Jh = state.Jh;
+      const Jv = state.Jv;
+      let E = 0.0;
+      for (let r = 0; r < L; r++) {
+        const rowOff = r * L;
+        const downOff = ((r + 1) % L) * L;
+        for (let c = 0; c < L; c++) {
+          const i = rowOff + c;
+          const s = spins[i];
+          const jRight = rowOff + ((c + 1) % L);
+          const jDown = downOff + c;
+          E -= Jh[i] * s * spins[jRight] + Jv[i] * s * spins[jDown];
+        }
+      }
+      return E;
+    }
+
+    function metropolisSweep(spins, beta) {
+      const L = state.L;
+      const Jh = state.Jh;
+      const Jv = state.Jv;
+      for (let color = 0; color < 2; color++) {
+        for (let r = 0; r < L; r++) {
+          const rowOff = r * L;
+          const upOff = ((r - 1 + L) % L) * L;
+          const downOff = ((r + 1) % L) * L;
+          for (let c = (r + color) & 1; c < L; c += 2) {
+            const i = rowOff + c;
+            const leftC = (c - 1 + L) % L;
+            const rightC = (c + 1) % L;
+            const hLoc =
+              Jh[i] * spins[rowOff + rightC] +
+              Jh[rowOff + leftC] * spins[rowOff + leftC] +
+              Jv[i] * spins[downOff + c] +
+              Jv[upOff + c] * spins[upOff + c];
+            const dE = 2.0 * spins[i] * hLoc;
+            if (dE <= 0.0 || Math.random() < Math.exp(-beta * dE)) {
+              spins[i] = -spins[i];
+            }
+          }
+        }
+      }
+    }
+
+    function stepParallelTempering() {
+      const M = state.M;
+      const N = state.L * state.L;
+
+      for (let k = 0; k < M; k++) {
+        metropolisSweep(state.spinsA[k], state.betas[k]);
+        metropolisSweep(state.spinsB[k], state.betas[k]);
+      }
+
+      // Exact Z_2 global spin-flip at T_max
+      if (Math.random() < 0.5) {
+        const sA = state.spinsA[M - 1];
+        for (let i = 0; i < N; i++) sA[i] = -sA[i];
+      }
+      if (Math.random() < 0.5) {
+        const sB = state.spinsB[M - 1];
+        for (let i = 0; i < N; i++) sB[i] = -sB[i];
+      }
+
+      // Alternating even/odd adjacent replica swaps
+      if ((state.sweeps & 1) === 1) {
+        const parity = (state.sweeps >> 1) & 1;
+        const eA = new Float64Array(M);
+        const eB = new Float64Array(M);
+        for (let k = 0; k < M; k++) {
+          eA[k] = computeEnergy(state.spinsA[k]);
+          eB[k] = computeEnergy(state.spinsB[k]);
+        }
+        for (let k = parity; k < M - 1; k += 2) {
+          const dBeta = state.betas[k] - state.betas[k + 1];
+          // Copy A
+          state.swapAtt[k] += 1;
+          const logAccA = dBeta * (eA[k] - eA[k + 1]);
+          if (logAccA >= 0 || Math.random() < Math.exp(logAccA)) {
+            const tmp = state.spinsA[k];
+            state.spinsA[k] = state.spinsA[k + 1];
+            state.spinsA[k + 1] = tmp;
+            const w0 = state.walkerAtSlot[k];
+            const w1 = state.walkerAtSlot[k + 1];
+            state.walkerAtSlot[k] = w1;
+            state.walkerAtSlot[k + 1] = w0;
+            state.slotOfWalker[w0] = k + 1;
+            state.slotOfWalker[w1] = k;
+            state.swapAcc[k] += 1;
+          }
+          // Copy B
+          state.swapAtt[k] += 1;
+          const logAccB = dBeta * (eB[k] - eB[k + 1]);
+          if (logAccB >= 0 || Math.random() < Math.exp(logAccB)) {
+            const tmp = state.spinsB[k];
+            state.spinsB[k] = state.spinsB[k + 1];
+            state.spinsB[k + 1] = tmp;
+            state.swapAcc[k] += 1;
+          }
+        }
+      }
+
+      state.sweeps += 1;
+
+      // Measure overlaps after brief warmup
+      if (state.sweeps > 25 && (state.sweeps & 1) === 0) {
+        const mid = M >> 1;
+        let qLow = 0, qMid = 0, qHigh = 0;
+        const aL = state.spinsA[0], bL = state.spinsB[0];
+        const aM = state.spinsA[mid], bM = state.spinsB[mid];
+        const aH = state.spinsA[M - 1], bH = state.spinsB[M - 1];
+        for (let i = 0; i < N; i++) {
+          qLow += aL[i] * bL[i];
+          qMid += aM[i] * bM[i];
+          qHigh += aH[i] * bH[i];
+        }
+        qLow /= N;
+        qMid /= N;
+        qHigh /= N;
+
+        state.qSumLow += qLow;
+        state.q2SumLow += qLow * qLow;
+        state.q2SumHigh += qHigh * qHigh;
+        state.nObs += 1;
+
+        const binOf = (q) => Math.max(0, Math.min(HIST_BINS - 1, Math.floor(((q + 1.0) * 0.5) * HIST_BINS)));
+        state.histLow[binOf(qLow)] += 1;
+        state.histMid[binOf(qMid)] += 1;
+        state.histHigh[binOf(qHigh)] += 1;
+
+        state.trace.push(Int32Array.from(state.slotOfWalker));
+        if (state.trace.length > TRACE_MAX) state.trace.shift();
+      }
+    }
+
+    function updateRegimeBadge() {
+      const badge = document.getElementById('regimeBadge');
+      if (state.bondMode === 'mattis') {
+        badge.textContent = 'Mattis Gauge (0 Frustration)';
+        badge.className = 'regime-badge ordered';
+      } else if (state.bondMode === 'bimodal' && state.pAfm === 0) {
+        badge.textContent = '2D Ferromagnetic Ising';
+        badge.className = 'regime-badge ordered';
+      } else if (state.bondMode === 'gaussian') {
+        badge.textContent = 'Gaussian EA Spin Glass';
+        badge.className = 'regime-badge glass';
+      } else {
+        badge.textContent = `Frustrated ±J Glass (p=${state.pAfm.toFixed(2)})`;
+        badge.className = 'regime-badge glass';
+      }
+    }
+
+    function drawArena() {
+      const canvas = document.getElementById('arenaCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      // Left: L x L lattice at T_min
+      const pad = 18;
+      const size = H - 2 * pad;
+      const x0 = 22;
+      const y0 = pad;
+      state.latticeRect = { x: x0, y: y0, size };
+
+      const L = state.L;
+      const cell = size / L;
+      const sA = state.spinsA[0];
+      const sB = state.spinsB[0];
+
+      for (let r = 0; r < L; r++) {
+        for (let c = 0; c < L; c++) {
+          const i = r * L + c;
+          const val = state.viewMode === 'overlap' ? sA[i] * sB[i] : sA[i];
+          ctx.fillStyle = val > 0 ? '#162D4C' : '#DCE6F2';
+          ctx.fillRect(x0 + c * cell, y0 + r * cell, cell, cell);
+        }
+      }
+
+      // Crisp white lattice gridlines
+      ctx.strokeStyle = 'rgba(255,255,255,0.65)';
+      ctx.lineWidth = 0.8;
+      for (let i = 0; i <= L; i++) {
+        ctx.beginPath();
+        ctx.moveTo(x0 + i * cell, y0);
+        ctx.lineTo(x0 + i * cell, y0 + size);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(x0, y0 + i * cell);
+        ctx.lineTo(x0 + size, y0 + i * cell);
+        ctx.stroke();
+      }
+
+      // Frustrated plaquettes (Wilson loop < 0)
+      if (state.showFrust) {
+        const rad = Math.max(3.2, Math.min(6.0, cell * 0.18));
+        ctx.fillStyle = '#0F766E';
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 1.1;
+        for (let r = 0; r < L; r++) {
+          for (let c = 0; c < L; c++) {
+            if (state.frustMap[r * L + c]) {
+              const cx = x0 + (c + 0.5) * cell;
+              const cy = y0 + (r + 0.5) * cell;
+              ctx.beginPath();
+              ctx.moveTo(cx, cy - rad);
+              ctx.lineTo(cx + rad, cy);
+              ctx.lineTo(cx, cy + rad);
+              ctx.lineTo(cx - rad, cy);
+              ctx.closePath();
+              ctx.fill();
+              ctx.stroke();
+            }
+          }
+        }
+      }
+
+      ctx.strokeStyle = '#94A3B8';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x0, y0, size, size);
+
+      // Right: P(q) histogram across T_min, T_mid, T_max
+      const px = x0 + size + 52;
+      const py = 24;
+      const pw = W - px - 22;
+      const ph = H - 56;
+
+      ctx.strokeStyle = '#E2E8F0';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(px + pw * 0.5, py);
+      ctx.lineTo(px + pw * 0.5, py + ph);
+      ctx.stroke();
+
+      const normHist = (arr) => {
+        let sum = 0;
+        for (let i = 0; i < HIST_BINS; i++) sum += arr[i];
+        const binW = 2.0 / HIST_BINS;
+        const out = new Float64Array(HIST_BINS);
+        if (sum > 0) {
+          for (let i = 0; i < HIST_BINS; i++) out[i] = arr[i] / (sum * binW);
+        }
+        return out;
+      };
+      const dLow = normHist(state.histLow);
+      const dMid = normHist(state.histMid);
+      const dHigh = normHist(state.histHigh);
+      let yMax = 1.2;
+      for (let i = 0; i < HIST_BINS; i++) {
+        yMax = Math.max(yMax, dLow[i], dMid[i], dHigh[i]);
+      }
+      yMax *= 1.15;
+
+      const drawCurve = (dens, color, lw, dashed, fillAlpha) => {
+        ctx.save();
+        if (dashed) ctx.setLineDash([5, 4]);
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        ctx.beginPath();
+        for (let i = 0; i < HIST_BINS; i++) {
+          const cx = px + ((i + 0.5) / HIST_BINS) * pw;
+          const cy = py + ph - (dens[i] / yMax) * ph;
+          if (i === 0) ctx.moveTo(cx, cy);
+          else ctx.lineTo(cx, cy);
+        }
+        ctx.stroke();
+        if (fillAlpha > 0) {
+          ctx.lineTo(px + ((HIST_BINS - 0.5) / HIST_BINS) * pw, py + ph);
+          ctx.lineTo(px + (0.5 / HIST_BINS) * pw, py + ph);
+          ctx.closePath();
+          ctx.fillStyle = color;
+          ctx.globalAlpha = fillAlpha;
+          ctx.fill();
+        }
+        ctx.restore();
+      };
+
+      drawCurve(dHigh, '#64748B', 1.4, true, 0);
+      drawCurve(dMid, '#9E2A2B', 1.7, false, 0);
+      drawCurve(dLow, '#162D4C', 2.0, false, 0.14);
+
+      // Axes & ticks
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px, py + ph);
+      ctx.lineTo(px + pw, py + ph);
+      ctx.stroke();
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '11px ui-monospace, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('-1', px, py + ph + 14);
+      ctx.fillText('0', px + pw * 0.5, py + ph + 14);
+      ctx.fillText('+1', px + pw, py + ph + 14);
+      ctx.fillText('Replica overlap q', px + pw * 0.5, py + ph + 28);
+
+      ctx.textAlign = 'right';
+      ctx.fillText(yMax.toFixed(1), px - 5, py + 8);
+      ctx.fillText('0', px - 5, py + ph + 3);
+
+      // Compact title inside P(q) plot
+      ctx.textAlign = 'left';
+      ctx.fillStyle = '#162D4C';
+      ctx.fillText(`P(q) · T=${state.temps[0].toFixed(2)}, ${state.temps[state.M >> 1].toFixed(2)}, ${state.temps[state.M - 1].toFixed(2)}`, px + 8, py + 12);
+    }
+
+    function drawTelemetry() {
+      const canvas = document.getElementById('telemetryCanvas');
+      const ctx = canvas.getContext('2d');
+      const W = canvas.width;
+      const H = canvas.height;
+      ctx.clearRect(0, 0, W, H);
+
+      const leftW = Math.floor(W * 0.58);
+      const px = 42, py = 18, pw = leftW - 58, ph = H - 48;
+
+      // Left: Replica temperature random-walk trajectories
+      const tMin = state.tMin;
+      const tMax = state.tMax;
+      const tSpan = Math.max(tMax - tMin, 0.1);
+      const nFrames = state.trace.length;
+      const M = state.M;
+      const wMid = M >> 1;
+      const wHot = M - 1;
+
+      const drawWalker = (wIdx, color, lw, alpha) => {
+        if (nFrames < 2) return;
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = lw;
+        ctx.globalAlpha = alpha;
+        ctx.beginPath();
+        for (let t = 0; t < nFrames; t++) {
+          const slot = state.trace[t][wIdx];
+          const temp = state.temps[Math.min(M - 1, Math.max(0, slot))];
+          const x = px + (t / (TRACE_MAX - 1)) * pw;
+          const y = py + ph - ((temp - tMin) / tSpan) * ph;
+          if (t === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      for (let w = 0; w < M; w++) {
+        if (w !== 0 && w !== wMid && w !== wHot) drawWalker(w, '#CBD5E1', 0.8, 0.55);
+      }
+      drawWalker(wHot, '#0F766E', 1.5, 0.92);
+      drawWalker(wMid, '#9E2A2B', 1.5, 0.92);
+      drawWalker(0, '#162D4C', 1.8, 0.98);
+
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(px, py);
+      ctx.lineTo(px, py + ph);
+      ctx.lineTo(px + pw, py + ph);
+      ctx.stroke();
+
+      ctx.fillStyle = '#475569';
+      ctx.font = '10px ui-monospace, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(tMax.toFixed(1), px - 5, py + 7);
+      ctx.fillText(tMin.toFixed(1), px - 5, py + ph + 3);
+      ctx.textAlign = 'center';
+      ctx.fillText('PT Replica Temperature Trajectory T(t)/J', px + pw * 0.5, py + ph + 20);
+
+      // Right: Adjacent-temperature swap acceptance bar chart
+      const bx = leftW + 32;
+      const bw = W - bx - 18;
+      const nPairs = M - 1;
+      const barStep = bw / Math.max(1, nPairs);
+      const barW = Math.max(4, barStep * 0.68);
+
+      // 20% target dashed line
+      const y20 = py + ph - 0.20 * ph;
+      ctx.save();
+      ctx.setLineDash([4, 3]);
+      ctx.strokeStyle = '#9E2A2B';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(bx, y20);
+      ctx.lineTo(bx + bw, y20);
+      ctx.stroke();
+      ctx.restore();
+
+      for (let k = 0; k < nPairs; k++) {
+        const rate = state.swapAtt[k] > 0 ? state.swapAcc[k] / state.swapAtt[k] : 0;
+        const bh = rate * ph;
+        ctx.fillStyle = rate >= 0.20 ? '#0F766E' : '#9E2A2B';
+        ctx.fillRect(bx + k * barStep + (barStep - barW) * 0.5, py + ph - bh, barW, bh);
+      }
+
+      ctx.strokeStyle = '#334155';
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      ctx.moveTo(bx, py);
+      ctx.lineTo(bx, py + ph);
+      ctx.lineTo(bx + bw, py + ph);
+      ctx.stroke();
+
+      ctx.fillStyle = '#475569';
+      ctx.textAlign = 'right';
+      ctx.fillText('1.0', bx - 5, py + 7);
+      ctx.fillText('0.0', bx - 5, py + ph + 3);
+      ctx.textAlign = 'center';
+      ctx.fillText('Adjacent Swap Acceptance A_swap(k)', bx + bw * 0.5, py + ph + 20);
+    }
+
+    function updateMetrics() {
+      const N = state.L * state.L;
+      const nObs = Math.max(1, state.nObs);
+      const qEa = state.q2SumLow / nObs;
+      const qMean = Math.abs(state.qSumLow / nObs);
+      const chiLow = N * qEa;
+      const chiHigh = N * (state.q2SumHigh / nObs);
+
+      let meanSwap = 0, minSwap = 1.0, activePairs = 0;
+      for (let k = 0; k < state.M - 1; k++) {
+        if (state.swapAtt[k] > 0) {
+          const r = state.swapAcc[k] / state.swapAtt[k];
+          meanSwap += r;
+          if (r < minSwap) minSwap = r;
+          activePairs++;
+        }
+      }
+      meanSwap = activePairs > 0 ? meanSwap / activePairs : 0;
+      if (activePairs === 0) minSwap = 0;
+
+      const frustFrac = state.nFrust / N;
+      const parityOk = (state.nFrust % 2) === 0;
+
+      document.getElementById('qeaVal').textContent = qEa.toFixed(3);
+      document.getElementById('qeaSub').textContent = `|⟨q⟩| = ${qMean.toFixed(3)}`;
+      document.getElementById('chiVal').textContent = chiLow.toFixed(2);
+      document.getElementById('chiSub').textContent = `T_max χ = ${chiHigh.toFixed(2)}`;
+      document.getElementById('swapVal').textContent = meanSwap.toFixed(2);
+      document.getElementById('swapSub').textContent = `min ${minSwap.toFixed(2)}`;
+      document.getElementById('frustVal').textContent = frustFrac.toFixed(2);
+      document.getElementById('frustSub').textContent = parityOk ? `n=${state.nFrust} (even ✓)` : 'parity err';
+      document.getElementById('simClock').textContent = `sweeps = ${state.sweeps} · click cell to flip`;
+    }
+
+    function buildSpinGlassExperimentYAML() {
+      const bondMode = state.bondMode;
+      const pAfmStr = state.pAfm.toFixed(2);
+      const tMinStr = state.tMin.toFixed(2);
+      const tMaxStr = state.tMax.toFixed(2);
+      const previewL = String(Math.min(8, Math.max(4, state.L)));
+      const paperL = String(Math.max(8, state.L));
+      const previewM = String(Math.max(8, state.M));
+      const paperM = String(Math.max(16, state.M));
+      return [
+        'schema_version: "1.0"',
+        'experiment_id: statphys_spin_glass_2d_pt',
+        'domain: statphys',
+        'solver: statphys.spin_glass_2d_pt',
+        'seed: 42',
+        '',
+        'physics:',
+        '  J: 1.0',
+        `  bond_mode: ${bondMode}`,
+        `  p_afm: ${pAfmStr}`,
+        `  T_min: ${tMinStr}`,
+        `  T_max: ${tMaxStr}`,
+        '',
+        'compute_profiles:',
+        '  web_preview:',
+        `    L: ${previewL}`,
+        `    n_temps: ${previewM}`,
+        '    n_disorder: 8',
+        '    n_therm: 240',
+        '    n_measure: 480',
+        '    swap_interval: 2',
+        '    measure_interval: 2',
+        '  paper_grade:',
+        `    L: ${paperL}`,
+        `    n_temps: ${paperM}`,
+        '    n_disorder: 16',
+        '    n_therm: 500',
+        '    n_measure: 1000',
+        '    swap_interval: 2',
+        '    measure_interval: 2',
+        '',
+        'audit_thresholds:',
+        '  min_swap_acceptance: 0.20',
+        '  max_overlap_symmetry_err: 0.18',
+        '  max_energy_monotonicity_err: 0.05',
+        '  max_mattis_energy_err: 0.08',
+        '',
+        'observables:',
+        '  - name: statphys.ea_order_parameter',
+        '  - name: statphys.sg_susceptibility',
+        '  - name: statphys.pt_swap_acceptance',
+        '',
+        'sweep:',
+        '  physics.p_afm: [0.0, 0.1, 0.2, 0.35, 0.5]',
+        '',
+        'figures:',
+        '  - recipe: spin_glass_2d_pt_overlap',
+        '    style: nature_double',
+        '    export_tex_macros: true',
+      ].join('\n') + '\n';
+    }
+
+    function updateYAMLPreview() {
+      document.getElementById('yamlPreview').textContent = buildSpinGlassExperimentYAML();
+    }
+
+    function syncControlsToUI() {
+      document.getElementById('modeLabel').textContent = state.bondMode;
+      document.getElementById('pafmSlider').value = state.pAfm.toFixed(2);
+      document.getElementById('pafmLabel').textContent = state.pAfm.toFixed(2);
+      document.getElementById('tminSlider').value = state.tMin.toFixed(2);
+      document.getElementById('tminLabel').textContent = state.tMin.toFixed(2);
+      document.getElementById('tmaxSlider').value = state.tMax.toFixed(2);
+      document.getElementById('tmaxLabel').textContent = state.tMax.toFixed(2);
+      document.getElementById('lSlider').value = String(state.L);
+      document.getElementById('lLabel').textContent = `${state.L} × ${state.L}`;
+      document.getElementById('mSlider').value = String(state.M);
+      document.getElementById('mLabel').textContent = String(state.M);
+      document.querySelectorAll('[data-mode]').forEach((b) => {
+        b.classList.toggle('active', b.dataset.mode === state.bondMode);
+      });
+    }
+
+    // Event bindings
+    document.getElementById('btnPlay').addEventListener('click', (e) => {
+      state.running = !state.running;
+      e.target.textContent = state.running ? 'Pause' : 'Resume';
+    });
+
+    document.getElementById('btnNewDisorder').addEventListener('click', () => resetSimulation(true));
+
+    document.getElementById('btnFrust').addEventListener('click', (e) => {
+      state.showFrust = !state.showFrust;
+      e.target.classList.toggle('active-toggle', state.showFrust);
+      drawArena();
+    });
+
+    document.getElementById('btnView').addEventListener('click', (e) => {
+      state.viewMode = state.viewMode === 'overlap' ? 'spins' : 'overlap';
+      e.target.textContent = state.viewMode === 'overlap' ? 'View: Overlap qᵢ' : 'View: Spins sᵢ^(A)';
+      drawArena();
+    });
+
+    document.querySelectorAll('[data-mode]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.bondMode = btn.dataset.mode;
+        syncControlsToUI();
+        resetSimulation(true);
+      });
+    });
+
+    document.getElementById('pafmSlider').addEventListener('input', (e) => {
+      state.pAfm = parseFloat(e.target.value);
+      document.getElementById('pafmLabel').textContent = state.pAfm.toFixed(2);
+      if (state.bondMode !== 'bimodal') {
+        state.bondMode = 'bimodal';
+        syncControlsToUI();
+      }
+      resetSimulation(true);
+    });
+
+    document.getElementById('tminSlider').addEventListener('input', (e) => {
+      state.tMin = Math.min(parseFloat(e.target.value), state.tMax - 0.3);
+      syncControlsToUI();
+      resetSimulation(false);
+    });
+
+    document.getElementById('tmaxSlider').addEventListener('input', (e) => {
+      state.tMax = Math.max(parseFloat(e.target.value), state.tMin + 0.3);
+      syncControlsToUI();
+      resetSimulation(false);
+    });
+
+    document.getElementById('lSlider').addEventListener('input', (e) => {
+      state.L = parseInt(e.target.value, 10);
+      syncControlsToUI();
+      resetSimulation(true);
+    });
+
+    document.getElementById('mSlider').addEventListener('input', (e) => {
+      state.M = parseInt(e.target.value, 10);
+      syncControlsToUI();
+      resetSimulation(false);
+    });
+
+    document.querySelectorAll('[data-preset]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('[data-preset]').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        const p = btn.dataset.preset;
+        if (p === 'ferro') {
+          state.bondMode = 'bimodal';
+          state.pAfm = 0.00;
+          state.tMin = 0.80;
+          state.tMax = 3.60;
+        } else if (p === 'mattis') {
+          state.bondMode = 'mattis';
+          state.pAfm = 0.50;
+          state.tMin = 0.80;
+          state.tMax = 3.60;
+        } else if (p === 'bimodal') {
+          state.bondMode = 'bimodal';
+          state.pAfm = 0.50;
+          state.tMin = 0.50;
+          state.tMax = 3.20;
+        } else if (p === 'gaussian') {
+          state.bondMode = 'gaussian';
+          state.pAfm = 0.50;
+          state.tMin = 0.45;
+          state.tMax = 3.20;
+        }
+        syncControlsToUI();
+        resetSimulation(true);
+      });
+    });
+
+    document.getElementById('arenaCanvas').addEventListener('click', (e) => {
+      const canvas = document.getElementById('arenaCanvas');
+      const rect = canvas.getBoundingClientRect();
+      const x = (e.clientX - rect.left) * (canvas.width / rect.width);
+      const y = (e.clientY - rect.top) * (canvas.height / rect.height);
+      const lr = state.latticeRect;
+      if (x >= lr.x && x < lr.x + lr.size && y >= lr.y && y < lr.y + lr.size) {
+        const c = Math.floor(((x - lr.x) / lr.size) * state.L);
+        const r = Math.floor(((y - lr.y) / lr.size) * state.L);
+        const idx = r * state.L + c;
+        state.spinsA[0][idx] = -state.spinsA[0][idx];
+        drawArena();
+      }
+    });
+
+    document.getElementById('btnDownload').addEventListener('click', () => {
+      const blob = new Blob([buildSpinGlassExperimentYAML()], { type: 'text/yaml' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = 'statphys_spin_glass_2d_pt_experiment.yaml';
+      a.click();
+      URL.revokeObjectURL(url);
+    });
+
+    document.getElementById('btnCopy').addEventListener('click', (e) => {
+      navigator.clipboard.writeText(buildSpinGlassExperimentYAML()).then(() => {
+        const orig = e.target.textContent;
+        e.target.textContent = 'Copied!';
+        setTimeout(() => { e.target.textContent = orig; }, 1200);
+      });
+    });
+
+    function animate() {
+      if (state.running) {
+        for (let s = 0; s < SWEEPS_PER_FRAME; s++) {
+          stepParallelTempering();
+        }
+        drawArena();
+        drawTelemetry();
+        updateMetrics();
+      }
+      requestAnimationFrame(animate);
+    }
+
+    syncControlsToUI();
+    resetSimulation(true);
+    drawArena();
+    drawTelemetry();
+    updateMetrics();
+    requestAnimationFrame(animate);
+  </script>
+</body>
+</html>
