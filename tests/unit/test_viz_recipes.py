@@ -1,4 +1,4 @@
-"""Unit tests for all 25 1:1 FigureRecipes and phasebench plot CLI."""
+"""Unit tests for all 26 1:1 FigureRecipes and phasebench plot CLI."""
 
 from __future__ import annotations
 
@@ -42,6 +42,7 @@ def test_all_twenty_four_domain_recipes_render_and_pass_qc(tmp_path: Path) -> No
         ("thermo_brownian_heat_engine", "brownian_heat_engine_tradeoff", "nature_single"),
         ("thermo_tur_ring_1d", "tur_ring_1d_precision_bound", "nature_double"),
         ("thermo_stochastic_resetting_1d", "stochastic_resetting_1d_mfpt", "nature_double"),
+        ("thermo_abp_mips_2d", "abp_mips_2d_phase", "nature_double"),
     ]
     assert set(RECIPES.keys()) == {c[1] for c in cases}
 
@@ -477,6 +478,7 @@ def test_floquet_1d_localization_recipe_sweep(tmp_path: Path) -> None:
         "non_hermitian_skin_1d_spectrum",
         "chern_insulator_2d_topology",
         "wang_landau_2d_dos",
+        "abp_mips_2d_phase",
     ],
 )
 def test_new_recipes_reject_empty_runs(tmp_path: Path, recipe_name: str) -> None:
@@ -494,6 +496,7 @@ def test_new_recipes_reject_empty_runs(tmp_path: Path, recipe_name: str) -> None
         ("thermo_brownian_heat_engine", "brownian_heat_engine_tradeoff.pdf"),
         ("thermo_tur_ring_1d", "tur_ring_1d_precision_bound.pdf"),
         ("thermo_stochastic_resetting_1d", "stochastic_resetting_1d_mfpt.pdf"),
+        ("thermo_abp_mips_2d", "abp_mips_2d_phase.pdf"),
         ("statphys_percolation_2d", "percolation_2d_critical.pdf"),
         ("statphys_swendsen_wang_2d", "swendsen_wang_2d_cluster_dynamics.pdf"),
         ("statphys_wang_landau_ising_2d", "wang_landau_2d_dos.pdf"),
@@ -744,3 +747,37 @@ def test_chern_insulator_2d_topology_recipe_double_and_single(tmp_path: Path) ->
         assert r"\ChernNumber" in macros_tex
         assert r"\ChernBulkGap" in macros_tex
         assert r"\ChernEdgeWeight" in macros_tex
+
+
+def test_abp_mips_2d_phase_recipe_double_and_single(tmp_path: Path) -> None:
+    """ABPMIPS2DPhaseRecipe renders Pe sweep cleanly at double and single widths."""
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec_path = REPO_ROOT / "reproductions" / "thermo_abp_mips_2d" / "experiment.yaml"
+    base = yaml.safe_load(spec_path.read_text(encoding="utf-8"))
+
+    runs = []
+    for idx, v0_val in enumerate([0.0, 10.0, 20.0]):
+        pt = dict(base)
+        pt.pop("sweep", None)
+        pt["experiment_id"] = f"abp_mips_viz_s{idx}"
+        pt["physics"] = dict(base["physics"], v0=v0_val)
+        profiles = dict(base["compute_profiles"])
+        profiles["web_preview"] = dict(profiles["web_preview"], N=80, n_steps=1600)
+        pt["compute_profiles"] = profiles
+        pt_path = tmp_path / f"abp_mips_pt_{idx}.yaml"
+        pt_path.write_text(yaml.safe_dump(pt, sort_keys=False), encoding="utf-8")
+        runs.append(runner.run_single(pt_path, profile="web_preview"))
+
+    recipe = get_recipe("abp_mips_2d_phase")
+    for style_name in ("nature_double", "nature_single"):
+        out_dir = tmp_path / f"figs_{style_name}"
+        fig_art = recipe.render(runs, resolve_style(style_name), out_dir)
+        assert fig_art.qc_passed, f"{style_name} QC failed: {fig_art.qc_issues}"
+        assert fig_art.pdf_path.exists()
+        assert fig_art.svg_path.exists()
+        assert fig_art.preview_png.exists()
+        assert fig_art.tex_macros_path is not None and fig_art.tex_macros_path.exists()
+        macros_tex = fig_art.tex_macros_path.read_text(encoding="utf-8")
+        assert r"\MIPSBimodality" in macros_tex
+        assert r"\ABPSwimPressure" in macros_tex
+        assert r"\ABPGNFExp" in macros_tex

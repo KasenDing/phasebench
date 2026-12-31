@@ -386,8 +386,8 @@ class ABPMIPS2DSolver:
         virial_samples: list[float] = []
         bimod_snapshots: list[float] = []
         all_phi_loc: list[np.ndarray] = []
-        gnf_divs = [2, 3, 4, 5, 6]
-        gnf_vars: dict[int, list[float]] = {nd: [] for nd in gnf_divs}
+        gnf_fracs = [0.18, 0.24, 0.30, 0.38, 0.46]
+        gnf_vars: dict[int, list[float]] = {i: [] for i in range(len(gnf_fracs))}
         gnf_snapshot_alphas: list[float] = []
 
         max_newton_res = 0.0
@@ -422,20 +422,18 @@ class ABPMIPS2DSolver:
 
                     snap_stds: list[float] = []
                     snap_means: list[float] = []
-                    for nd in gnf_divs:
-                        cell = L / nd
-                        v_local: list[float] = []
-                        for ox in (0.0, 0.5 * cell):
-                            for oy in (0.0, 0.5 * cell):
-                                ix = np.floor(((pos[:, 0] + ox) % L) / cell).astype(int) % nd
-                                iy = np.floor(((pos[:, 1] + oy) % L) / cell).astype(int) % nd
-                                counts = np.zeros((nd, nd), dtype=np.float64)
-                                np.add.at(counts, (ix, iy), 1.0)
-                                v_local.append(float(np.var(counts, ddof=1)))
-                        v_mean = float(np.mean(v_local))
-                        gnf_vars[nd].append(v_mean)
-                        snap_means.append(n / (nd * nd))
-                        snap_stds.append(math.sqrt(max(v_mean, 1e-12)))
+                    n_win = 48
+                    win_x = rng.uniform(0.0, L, size=n_win)
+                    win_y = rng.uniform(0.0, L, size=n_win)
+                    dx_w = (pos[None, :, 0] - win_x[:, None]) % L
+                    dy_w = (pos[None, :, 1] - win_y[:, None]) % L
+                    for idx_f, frac in enumerate(gnf_fracs):
+                        w_len = frac * L
+                        counts = np.sum((dx_w < w_len) & (dy_w < w_len), axis=1).astype(np.float64)
+                        v_mean = float(np.var(counts, ddof=1))
+                        gnf_vars[idx_f].append(v_mean)
+                        snap_means.append(n * frac * frac)
+                        snap_stds.append(math.sqrt(max(v_mean, 1e-6)))
                     gnf_snapshot_alphas.append(
                         float(np.polyfit(np.log(snap_means), np.log(snap_stds), 1)[0])
                     )
@@ -477,9 +475,9 @@ class ABPMIPS2DSolver:
         p_vir_mean = float(np.mean(vir_arr)) if vir_arr.size else 0.0
         p_total_mean = p_thermal_ideal + p_swim_mean + p_vir_mean
 
-        gnf_means = np.array([n / (nd * nd) for nd in gnf_divs], dtype=np.float64)
+        gnf_means = np.array([n * f * f for f in gnf_fracs], dtype=np.float64)
         gnf_stds = np.array(
-            [math.sqrt(max(float(np.mean(gnf_vars[nd])), 1e-12)) for nd in gnf_divs],
+            [math.sqrt(max(float(np.mean(gnf_vars[i])), 1e-6)) for i in range(len(gnf_fracs))],
             dtype=np.float64,
         )
         gnf_alpha = float(np.polyfit(np.log(gnf_means), np.log(gnf_stds), 1)[0])
