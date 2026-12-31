@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 import sys
 from dataclasses import asdict
 from pathlib import Path
@@ -12,8 +13,9 @@ import jsonschema
 import yaml
 
 from phasebench import __version__
+from phasebench.core.contracts import AuditReport, ObservableValue, RunArtifact
 from phasebench.core.runner import DefaultExperimentRunner, _repo_root
-from phasebench.viz.recipes import RECIPES
+from phasebench.viz import RECIPES, get_recipe, resolve_style
 
 PROTOCOL_VERSION = "2024-11-05"
 SERVER_INFO = {"name": "phasebench-mcp", "version": __version__}
@@ -75,6 +77,68 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
             "additionalProperties": False,
         },
     },
+    {
+        "name": "phasebench_plot",
+        "description": (
+            "Render a 1:1 publication figure and LaTeX numerical macros from one or more "
+            "run IDs or run directories, returning automated layout QC results."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "run_ids": {
+                    "type": "array",
+                    "items": {"type": "string"},
+                    "minItems": 1,
+                    "description": "Run IDs inside the runner's runs directory or paths to run directories.",
+                },
+                "recipe": {
+                    "type": "string",
+                    "description": "Optional FigureRecipe name (defaults to spec.figures[0].recipe).",
+                },
+                "style": {
+                    "type": "string",
+                    "description": "Optional JournalStyle preset (e.g., nature_single, aps_prl_double, ieee_single).",
+                },
+                "out_dir": {
+                    "type": "string",
+                    "description": "Optional output directory (defaults to <first_run_dir>/figures).",
+                },
+            },
+            "required": ["run_ids"],
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "phasebench_inspect_ledger",
+        "description": (
+            "Query run history from ledger.jsonl with optional solver/audit filtering, "
+            "observable sorting, and multi-objective Pareto frontier extraction."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "solver": {"type": "string"},
+                "only_passed": {"type": "boolean", "default": False},
+                "sort_by": {"type": "string"},
+                "descending": {"type": "boolean", "default": True},
+                "limit": {"type": "integer", "minimum": 1, "default": 50},
+                "pareto_objectives": {
+                    "type": "array",
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "name": {"type": "string"},
+                            "maximize": {"type": "boolean", "default": True},
+                        },
+                        "required": ["name"],
+                        "additionalProperties": False,
+                    },
+                },
+            },
+            "additionalProperties": False,
+        },
+    },
 ]
 
 
@@ -92,6 +156,100 @@ def _serialize_artifact(artifact: Any) -> dict[str, Any]:
         },
         "observables": {k: asdict(v) for k, v in artifact.observables.items()},
     }
+
+
+def _resolve_run_dir(run_ref: str, runner: DefaultExperimentRunner) -> Path:
+    direct = Path(run_ref)
+    if (direct / "metadata.json").is_file():
+        return direct
+    candidate = runner._runs_dir / run_ref
+    if (candidate / "metadata.json").is_file():
+        return candidate
+    raise FileNotFoundError(
+        f"Run metadata.json not found for {run_ref!r} (checked {direct} and {candidate})"
+    )
+
+
+def _load_run_artifact(run_dir: Path) -> tuple[RunArtifact, dict[str, Any]]:
+    meta = json.loads((run_dir / "metadata.json").read_text(encoding="utf-8"))
+    audit_raw = meta["audit"]
+    audit = AuditReport(
+        passed=bool(audit_raw["passed"]),
+        residuals=dict(audit_raw["residuals"]),
+        thresholds=dict(audit_raw["thresholds"]),
+        warnings=tuple(audit_raw.get("warnings", [])),
+    )
+    observables = {
+        k: ObservableValue(**v) for k, v in meta.get("observables", {}).items()
+    }
+    artifact = RunArtifact(
+        run_id=str(meta["run_id"]),
+        git_commit=str(meta.get("git_commit", "unknown")),
+        spec_path=Path(meta["spec_path"]),
+        data_h5_path=Path(meta["data_path"]),
+        audit=audit,
+        observables=observables,
+    )
+    return artifact, meta
+
+
+def _extract_scalar_observable(entry: dict[str, Any], obs_name: str) -> float | None:
+    obs_map = entry.get("observables") or {}
+    raw = obs_map.get(obs_name)
+    if not isinstance(raw, dict):
+        return None
+    val = raw.get("value")
+    if isinstance(val, (int, float)) and not isinstance(val, bool):
+        fval = float(val)
+        return fval if math.isfinite(fval) else None
+    return None
+
+
+def _compute_pareto_frontier(
+    entries: list[dict[str, Any]],
+    objectives: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    if not objectives:
+        return []
+
+    parsed_objs = [
+        (str(obj["name"]), bool(obj.get("maximize", True))) for obj in objectives
+    ]
+    candidates: list[tuple[dict[str, Any], list[float], dict[str, float]]] = []
+    for entry in entries:
+        signed_vec: list[float] = []
+        raw_vals: dict[str, float] = {}
+        ok = True
+        for obs_name, maximize in parsed_objs:
+            val = _extract_scalar_observable(entry, obs_name)
+            if val is None:
+                ok = False
+                break
+            raw_vals[obs_name] = val
+            signed_vec.append(val if maximize else -val)
+        if ok:
+            candidates.append((entry, signed_vec, raw_vals))
+
+    frontier: list[dict[str, Any]] = []
+    for i, (entry_i, vec_i, raw_i) in enumerate(candidates):
+        dominated = False
+        for j, (_, vec_j, _) in enumerate(candidates):
+            if i == j:
+                continue
+            if all(vj >= vi for vj, vi in zip(vec_j, vec_i, strict=True)) and any(
+                vj > vi for vj, vi in zip(vec_j, vec_i, strict=True)
+            ):
+                dominated = True
+                break
+        if not dominated:
+            frontier.append(
+                {
+                    "run_id": entry_i.get("run_id"),
+                    "audit_passed": bool((entry_i.get("audit") or {}).get("passed", False)),
+                    "objectives": raw_i,
+                }
+            )
+    return frontier
 
 
 def dispatch_tool(
@@ -156,6 +314,123 @@ def dispatch_tool(
             "objective_delta": decision.objective_delta,
             "reason": decision.reason,
             "candidate_run": _serialize_artifact(decision.candidate_run),
+        }
+
+    if name == "phasebench_plot":
+        run_refs = list(arguments.get("run_ids") or [])
+        if not run_refs:
+            raise ValueError("run_ids must contain at least one run ID or run directory.")
+        run_dirs = [_resolve_run_dir(str(ref), runner) for ref in run_refs]
+        loaded = [_load_run_artifact(d) for d in run_dirs]
+        artifacts = [item[0] for item in loaded]
+        first_spec = loaded[0][1].get("spec", {})
+        fig_specs = first_spec.get("figures") or []
+
+        recipe_name = arguments.get("recipe") or (
+            fig_specs[0]["recipe"] if fig_specs else None
+        )
+        if not recipe_name:
+            raise ValueError(
+                "recipe argument is required when the run spec has no figures entry."
+            )
+        style_name = arguments.get("style") or (
+            fig_specs[0].get("style") if fig_specs else "nature_single"
+        )
+        out_dir = (
+            Path(arguments["out_dir"])
+            if arguments.get("out_dir")
+            else (run_dirs[0] / "figures")
+        )
+
+        recipe = get_recipe(str(recipe_name))
+        style = resolve_style(str(style_name))
+        fig_art = recipe.render(artifacts, style=style, out_dir=out_dir)
+        return {
+            "recipe": recipe.name,
+            "style": style.name,
+            "pdf_path": str(fig_art.pdf_path),
+            "svg_path": str(fig_art.svg_path),
+            "preview_png": str(fig_art.preview_png),
+            "tex_macros_path": (
+                str(fig_art.tex_macros_path) if fig_art.tex_macros_path else None
+            ),
+            "qc_passed": bool(fig_art.qc_passed),
+            "qc_issues": list(fig_art.qc_issues),
+        }
+
+    if name == "phasebench_inspect_ledger":
+        ledger_path = runner.ledger_path
+        if not ledger_path.exists():
+            return {
+                "ledger_path": str(ledger_path),
+                "total_entries": 0,
+                "matched_count": 0,
+                "runs": [],
+                "pareto_frontier": [],
+            }
+
+        raw_entries: list[dict[str, Any]] = []
+        for line in ledger_path.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                raw_entries.append(json.loads(line))
+
+        solver_filter = arguments.get("solver")
+        only_passed = bool(arguments.get("only_passed", False))
+        sort_by = arguments.get("sort_by")
+        descending = bool(arguments.get("descending", True))
+        limit = max(1, int(arguments.get("limit", 50)))
+        pareto_objectives = list(arguments.get("pareto_objectives") or [])
+
+        matched: list[dict[str, Any]] = []
+        for entry in raw_entries:
+            spec = entry.get("spec") or {}
+            audit = entry.get("audit") or {}
+            if solver_filter and spec.get("solver") != solver_filter:
+                continue
+            if only_passed and not bool(audit.get("passed", False)):
+                continue
+            matched.append(entry)
+
+        if sort_by:
+            sort_key_name = str(sort_by)
+
+            def _sort_key(e: dict[str, Any]) -> tuple[int, float]:
+                val = _extract_scalar_observable(e, sort_key_name)
+                if val is None:
+                    return (0, float("-inf")) if descending else (1, float("inf"))
+                return (1, val) if descending else (0, val)
+
+            matched.sort(key=_sort_key, reverse=descending)
+
+        frontier = _compute_pareto_frontier(matched, pareto_objectives)
+        summaries = []
+        for entry in matched[:limit]:
+            spec = entry.get("spec") or {}
+            audit = entry.get("audit") or {}
+            obs_summary = {
+                k: v.get("value") if isinstance(v, dict) else v
+                for k, v in (entry.get("observables") or {}).items()
+            }
+            summaries.append(
+                {
+                    "run_id": entry.get("run_id"),
+                    "experiment_id": spec.get("experiment_id"),
+                    "solver": spec.get("solver"),
+                    "profile": entry.get("profile"),
+                    "audit_passed": bool(audit.get("passed", False)),
+                    "residuals": audit.get("residuals", {}),
+                    "observables": obs_summary,
+                    "physics": spec.get("physics", {}),
+                    "data_path": entry.get("data_path"),
+                }
+            )
+
+        return {
+            "ledger_path": str(ledger_path),
+            "total_entries": len(raw_entries),
+            "matched_count": len(matched),
+            "runs": summaries,
+            "pareto_frontier": frontier,
         }
 
     raise KeyError(f"Unknown tool: {name!r}")

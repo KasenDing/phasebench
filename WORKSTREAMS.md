@@ -91,9 +91,8 @@ Any contributor or maintainer can pick up work on an open track without blocking
 
 **Goal**: Enable human-in-the-loop and autonomous agent workflows for parameter discovery and reproducible papers.
 
-- [x] Zero-dependency JSON-RPC 2.0 MCP server (`phasebench-mcp`) exposing `phasebench_list`, `phasebench_validate`, `phasebench_run_single`, `phasebench_run_sweep`, and `phasebench_iterate_step`
+- [x] Zero-dependency JSON-RPC 2.0 MCP server (`phasebench-mcp`) exposing 7 tools (`phasebench_list`, `phasebench_validate`, `phasebench_run_single`, `phasebench_run_sweep`, `phasebench_iterate_step`, `phasebench_plot`, and `phasebench_inspect_ledger`)
 - [x] Cross-host `SKILL.md` and `program.md` execution contracts
 - [x] 27 reference reproductions under `reproductions/` (paired 1-to-1 with all 27 v0.6.0 solvers and 27 `FigureRecipe`s)
 - [x] Zero-friction GitHub Codespaces environment (`.devcontainer/devcontainer.json`)
-- [ ] **(v0.6.x / v0.7.0)** Extend `phasebench-mcp` with `phasebench_plot` (render + `qc.py` check) and `phasebench_inspect_ledger`
 - [ ] **(v0.6.x / v0.7.0)** Community Reproduction Gallery with `arxiv_doi` links and automated audit badges

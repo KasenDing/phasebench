@@ -4,7 +4,7 @@ PhaseBench is organized around **four parallel capability pillars** rather than 
 
 ## Pillar 1: Audited Physics Solvers & Analytical Benchmarks (`domains/`)
 
-Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.6.0** symmetric **9 × 3** matrix is complete (**27 solvers**, **57 typed observables**, **27 recipes**, **27 reference reproductions**, **11 zero-backend browser probes**, and **247 tests**).
+Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.6.0** symmetric **9 × 3** matrix is complete (**27 solvers**, **57 typed observables**, **27 recipes**, **27 reference reproductions**, **11 zero-backend browser probes**, and **249 tests**).
 
 - **Quantum Mechanics (9 complete)**
   - [x] 1D Time-Dependent Schrödinger Equation (`quantum.tdse_1d_split_step`)
@@ -75,14 +75,13 @@ Goal: resilient high-throughput sweeps, reproducible audit-gated autonomous para
 
 - [x] `SKILL.md` and `program.md` closed-loop execution contracts
 - [x] Reference reproductions across all 27 v0.6.0 solvers (`quantum_tunneling_1d`, `quantum_tdse_2d_double_slit`, `quantum_lindblad_qubit`, `quantum_tfim_spin_chain`, `quantum_gpe_soliton`, `quantum_floquet_driven_1d`, `quantum_gpe_2d_vortex`, `quantum_non_hermitian_skin_1d`, `quantum_chern_insulator_2d`, `ising_2d_phase_transition`, `ising_2d_wolff_critical`, `xy_2d_bkt_transition`, `statphys_potts_2d_wolff`, `ising_3d_wolff_critical`, `statphys_percolation_2d`, `statphys_swendsen_wang_2d`, `statphys_wang_landau_ising_2d`, `statphys_spin_glass_2d_pt`, `jarzynski_1d_work`, `crooks_1d_bar`, `thermo_baoab_equipartition`, `thermo_kramers_escape`, `thermo_flashing_ratchet`, `thermo_brownian_heat_engine`, `thermo_tur_ring_1d`, `thermo_stochastic_resetting_1d`, `thermo_abp_mips_2d`)
-- [x] Lightweight zero-dependency MCP server (`phasebench-mcp`) exposing `phasebench_list`, `phasebench_validate`, `phasebench_run_single`, `phasebench_run_sweep`, and `phasebench_iterate_step`
+- [x] Lightweight zero-dependency MCP server (`phasebench-mcp`) exposing 7 tools (`phasebench_list`, `phasebench_validate`, `phasebench_run_single`, `phasebench_run_sweep`, `phasebench_iterate_step`, `phasebench_plot`, and `phasebench_inspect_ledger`)
 - [x] Zero-friction GitHub Codespaces onboarding (`.devcontainer/devcontainer.json`)
 - [ ] **(v0.6.x / v0.7.0)** Content-addressed `run_sweep` resume & caching in `DefaultExperimentRunner` backed by `ledger.jsonl`, plus optional native HDF5 storage backend alongside default `.npz`
-- [ ] **(v0.6.x / v0.7.0)** Extended `phasebench-mcp` tools: `phasebench_plot` (render + automated `qc.py` layout check) and `phasebench_inspect_ledger` (query run history and Pareto frontiers)
 - [ ] **(v0.6.x / v0.7.0)** Optional `arxiv_doi` metadata in `experiment.yaml` powering a Community Reproduction Gallery with automated audit badges
 
 ## v0.6.0 Delivery Summary & Next Engineering Wave
 
 - [x] **9 × 3 Physics Core**: Landed `quantum.chern_insulator_2d`, `statphys.spin_glass_2d_pt`, and `thermo.abp_mips_2d` with analytical tests, reference reproductions, and 1:1 `FigureRecipe`s.
-- [x] **Interactive Probes, IEEE Presets & FSS Helper**: Landed `web/chern_insulator.html`, `web/spin_glass_pt.html`, `web/abp_mips.html`, unified `web/hub.html`, `ieee_single`/`ieee_double` presets, and `viz/fss.py`, plus `docs/assets/hero_plate.svg` 9 × 3 matrix upgrade.
-- [ ] **Next Wave (v0.6.x / v0.7.0 Infrastructure)**: Commit `.github/workflows/pages.yml` for GitHub Pages, ship `plot_complex_field`, content-addressed `run_sweep` resume, and `phasebench_plot` / `phasebench_inspect_ledger` MCP tools.
+- [x] **Interactive Probes, IEEE Presets, FSS Helper & 7-Tool MCP**: Landed `web/chern_insulator.html`, `web/spin_glass_pt.html`, `web/abp_mips.html`, unified `web/hub.html`, `ieee_single`/`ieee_double` presets, `viz/fss.py`, and `phasebench_plot` / `phasebench_inspect_ledger` MCP tools, plus `docs/assets/hero_plate.svg` 9 × 3 matrix upgrade.
+- [ ] **Next Wave (v0.6.x / v0.7.0 Infrastructure)**: Commit `.github/workflows/pages.yml` for GitHub Pages, ship `plot_complex_field`, and add content-addressed `run_sweep` resume & caching.
