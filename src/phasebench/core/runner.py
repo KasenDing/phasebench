@@ -40,6 +40,12 @@ from phasebench.core.storage import (
     infer_storage_backend,
     save_run_data,
 )
+from phasebench.domains.quantum.anderson_mbl_1d import (
+    AndersonMBL1DSolver,
+    MBLEntanglementEntropyObservable,
+    MBLNeelImbalanceObservable,
+    MBLSpacingRatioObservable,
+)
 from phasebench.domains.quantum.chern_insulator_2d import (
     BulkGapObservable,
     ChernInsulator2DSolver,
@@ -192,9 +198,9 @@ def _repo_root() -> Path:
 
 
 def _default_solvers() -> dict[str, Solver]:
-    """Instantiate and index all 30 built-in physics solvers by registered name."""
+    """Instantiate and index all 31 built-in physics solvers by registered name."""
     solvers: list[Solver] = [
-        # Quantum Mechanics (10)
+        # Quantum Mechanics (11)
         TDSE1DSolver(),
         TDSE2DSolver(),
         LindbladRK4Solver(),
@@ -205,6 +211,7 @@ def _default_solvers() -> dict[str, Solver]:
         GPE2DVortexSolver(),
         NonHermitianSkin1DSolver(),
         ChernInsulator2DSolver(),
+        AndersonMBL1DSolver(),
         # Statistical Physics (10)
         Ising2DSolver(),
         Ising2DWolffSolver(),
@@ -232,7 +239,7 @@ def _default_solvers() -> dict[str, Solver]:
 
 
 def _default_observables() -> dict[str, Observable]:
-    """Instantiate and index all 66 built-in observables by registered name."""
+    """Instantiate and index all 69 built-in observables by registered name."""
     observables: list[Observable] = [
         # Quantum Mechanics
         TransmissionCoeffObservable(),
@@ -259,6 +266,9 @@ def _default_observables() -> dict[str, Observable]:
         ChernNumberObservable(),
         BulkGapObservable(),
         EdgeLocalizationWeightObservable(),
+        MBLSpacingRatioObservable(),
+        MBLNeelImbalanceObservable(),
+        MBLEntanglementEntropyObservable(),
         # Statistical Physics
         MagnetizationObservable(),
         BinderCumulantObservable(),

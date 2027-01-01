@@ -6,7 +6,7 @@ PhaseBench is organized around **four parallel capability pillars** rather than 
 
 Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.7.0** symmetric **10 × 3** matrix is complete (**30 solvers**, **66 typed observables**, **30 recipes**, **30 reference reproductions** with 30/30 verified `arxiv_doi` provenance badges, **15 zero-backend browser probes** in a 5 × 3 symmetric hub, optional native **HDF5 (`.h5`)** storage, and **329 passing tests**).
 
-- **Quantum Mechanics (10 complete · #11 planned for v0.8.0)**
+- **Quantum Mechanics (11 complete)**
   - [x] 1D Time-Dependent Schrödinger Equation (`quantum.tdse_1d_split_step`)
   - [x] 2D Split-Step FFT TDSE (`quantum.tdse_2d_split_step`) with double-slit potential and absorbing CAP boundaries
   - [x] Open quantum systems: Lindblad master equation (`quantum.lindblad_rk4`) with trace, Hermiticity, and positivity audits
@@ -17,7 +17,7 @@ Every solver ships with physical invariant audits (`AuditReport`) and analytical
   - [x] 1D Non-Hermitian Hatano–Nelson / SSH skin-effect chain (`quantum.non_hermitian_skin_1d`) with OBC vs. PBC spectral winding, generalized Brillouin zone $\beta = \sqrt{t_R/t_L}$ similarity audit, and boundary localization IPR
   - [x] 2D QWZ Chern insulator (`quantum.chern_insulator_2d`) with Fukui–Hatsugai–Suzuki discrete Berry curvature, quantized Chern number $C \in \{-1, 0, +1\}$ audit, and ribbon chiral edge dispersion (`quantum.chern_number`, `quantum.bulk_gap`, `quantum.edge_localization_weight`)
   - [x] **(v0.7.0)** Driven-dissipative Floquet–Lindblad steady-state solver (`quantum.floquet_lindblad_1d`) with exact CPTP Strang-split superoperator, Bessel CDT current suppression, Floquet Liouvillian gap, and NESS purity (`quantum.floquet_ness_current`, `quantum.floquet_liouvillian_gap`, `quantum.floquet_ness_purity`)
-  - [ ] **(v0.8.0)** 1D Disordered Spin-Chain Many-Body / Anderson Localization (`quantum.anderson_mbl_1d`) auditing Poisson-to-GOE adjacent level-spacing ratio $\langle r \rangle \in [0.386, 0.531]$, inverse participation ratio, and logarithmic entanglement growth $S(t) \sim \ln t$
+  - [x] **(v0.8.0)** 1D Disordered Spin-Chain Many-Body / Anderson Localization (`quantum.anderson_mbl_1d`) auditing Poisson-to-GOE adjacent level-spacing ratio $\langle r \rangle \in [0.386, 0.531]$, long-time Néel imbalance $\overline{\mathcal{I}}_\infty$, and logarithmic entanglement growth $S(t) \sim \ln t$ (`quantum.mbl_level_spacing_ratio`, `quantum.mbl_neel_imbalance`, `quantum.mbl_entanglement_entropy`)
 - **Statistical Physics (10 complete · #11 planned for v0.8.0)**
   - [x] 2D Ising Metropolis Monte Carlo (`statphys.ising_2d_mc`)
   - [x] 2D Ising single-cluster Wolff Monte Carlo (`statphys.ising_2d_wolff`) with fourth-order Binder cumulant (`statphys.binder_cumulant`)
@@ -55,8 +55,9 @@ Goal: zero post-processing in Illustrator or Inkscape between simulation output 
 - [x] CLI figure pipeline (`phasebench plot <run_dir> --recipe <name> --style aps_prl_single`)
 - [x] Shared complex amplitude-phase dual-encoding primitive (`viz/complex_field.py`: `plot_complex_field`, `complex_to_rgb`, `add_complex_colorwheel` with cyclic phase hue, magnitude luminance, and color-wheel inset)
 - [x] **(v0.7.0)** Unified `load_run_data` loading across all 30 `FigureRecipe` classes so every recipe renders directly from both `.npz` and native `.h5` run artifacts
-- [ ] **(v0.8.0)** 3 paired 1:1 `FigureRecipe` classes for the 11 × 3 matrix (`anderson_mbl_1d_statistics`, `kpz_1d_family_vicsek`, `kuramoto_noise_synchronization`)
-- [ ] **(v0.8.0)** Eliminate remaining Matplotlib `tight_layout` warnings on colorbar/inset figures (migrate affected recipes to `constrained_layout` or explicit `GridSpec` margins)
+- [x] **(v0.8.0)** 1:1 `FigureRecipe` for 1D MBL / Anderson localization (`anderson_mbl_1d_statistics`)
+- [ ] **(v0.8.0)** Remaining 2 paired 1:1 `FigureRecipe` classes for the 11 × 3 matrix (`kpz_1d_family_vicsek`, `kuramoto_noise_synchronization`)
+- [x] **(v0.8.0)** Eliminate remaining Matplotlib `tight_layout` warnings on colorbar/inset/square-aspect figures (`floquet_lindblad_1d_recipe.py`, `maxwell_demon_1d_recipe.py`, `tasep_1d_recipe.py` migrated to explicit `subplots_adjust` margins; zero Matplotlib warnings across full pytest suite)
 - [ ] **(v0.8.0)** Multi-run comparison and diff plotter (`phasebench compare <run_a> <run_b>`) generating side-by-side observable delta tables and overlay plates
 
 ## Pillar 3: Browser-Native Interactive Probes (`web/`)

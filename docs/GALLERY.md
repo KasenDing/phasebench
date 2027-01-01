@@ -1,6 +1,6 @@
 # PhaseBench Community Reproduction Gallery
 
-![Reproductions: 30/30 Valid](https://img.shields.io/badge/Reproductions-30%2F30%20Valid-0F766E.svg) ![Provenance: 30/30 arxiv_doi](https://img.shields.io/badge/Provenance-30%2F30%20arxiv__doi-162D4C.svg) [![Browser Probes: 15 Live](https://img.shields.io/badge/Browser%20Probes-15%20Live-0F766E.svg)](../web/hub.html)
+![Reproductions: 31/31 Valid](https://img.shields.io/badge/Reproductions-31%2F31%20Valid-0F766E.svg) ![Provenance: 31/31 arxiv_doi](https://img.shields.io/badge/Provenance-31%2F31%20arxiv__doi-162D4C.svg) [![Browser Probes: 15 Live](https://img.shields.io/badge/Browser%20Probes-15%20Live-0F766E.svg)](../web/hub.html)
 
 Every reference benchmark below is driven strictly by a schema-validated `experiment.yaml` (v1.0), paired 1-to-1 with an audited solver and publication `FigureRecipe`. Provenance badges link directly to canonical DOI or arXiv records when `arxiv_doi` is declared.
 
@@ -11,10 +11,11 @@ Every reference benchmark below is driven strictly by a schema-validated `experi
 > phasebench gallery --runs-dir runs --output docs/GALLERY.md --badges-dir runs/badges
 > ```
 
-## Quantum Mechanics (10)
+## Quantum Mechanics (11)
 
 | Benchmark | Solver & 1:1 Recipe | Browser Probe | Reference (`arxiv_doi`) | Audit Badge |
 | :--- | :--- | :--- | :--- | :--- |
+| [`quantum_anderson_mbl_1d`](../reproductions/quantum_anderson_mbl_1d/experiment.yaml) | `quantum.anderson_mbl_1d`<br>`anderson_mbl_1d_statistics` | — | [![DOI: 10.1103/PhysRevB.82.174411](https://img.shields.io/badge/DOI-10.1103%2FPhysRevB.82.174411-162D4C.svg)](https://doi.org/10.1103/PhysRevB.82.174411) | ![Audit: VERIFIED](https://img.shields.io/badge/Audit-VERIFIED-162D4C.svg) |
 | [`quantum_chern_insulator_2d`](../reproductions/quantum_chern_insulator_2d/experiment.yaml) | `quantum.chern_insulator_2d`<br>`chern_insulator_2d_topology` | [`chern_insulator.html`](../web/chern_insulator.html) | [![DOI: 10.1103/PhysRevB.74.085308](https://img.shields.io/badge/DOI-10.1103%2FPhysRevB.74.085308-162D4C.svg)](https://doi.org/10.1103/PhysRevB.74.085308) | ![Audit: VERIFIED](https://img.shields.io/badge/Audit-VERIFIED-162D4C.svg) |
 | [`quantum_floquet_driven_1d`](../reproductions/quantum_floquet_driven_1d/experiment.yaml) | `quantum.floquet_1d`<br>`floquet_1d_localization` | — | [![DOI: 10.1103/PhysRevB.34.3625](https://img.shields.io/badge/DOI-10.1103%2FPhysRevB.34.3625-162D4C.svg)](https://doi.org/10.1103/PhysRevB.34.3625) | ![Audit: VERIFIED](https://img.shields.io/badge/Audit-VERIFIED-162D4C.svg) |
 | [`quantum_floquet_lindblad_1d`](../reproductions/quantum_floquet_lindblad_1d/experiment.yaml) | `quantum.floquet_lindblad_1d`<br>`floquet_lindblad_1d_ness` | [`floquet_lindblad.html`](../web/floquet_lindblad.html) | [![DOI: 10.1103/PhysRevLett.67.516](https://img.shields.io/badge/DOI-10.1103%2FPhysRevLett.67.516-162D4C.svg)](https://doi.org/10.1103/PhysRevLett.67.516) | ![Audit: VERIFIED](https://img.shields.io/badge/Audit-VERIFIED-162D4C.svg) |

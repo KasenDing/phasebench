@@ -1,6 +1,7 @@
 """Publication-grade figure styling, recipes, FSS collapse, LaTeX macro export, and visual QC."""
 
 from phasebench.viz.abp_mips_2d_recipe import ABPMIPS2DPhaseRecipe
+from phasebench.viz.anderson_mbl_1d_recipe import AndersonMBL1DStatisticsRecipe
 from phasebench.viz.chern_insulator_2d_recipe import ChernInsulator2DTopologyRecipe
 from phasebench.viz.complex_field import (
     ComplexFieldArtists,
@@ -68,6 +69,7 @@ RECIPES.setdefault(ABPMIPS2DPhaseRecipe.name, ABPMIPS2DPhaseRecipe())
 RECIPES.setdefault(SpinGlass2DPTOverlapRecipe.name, SpinGlass2DPTOverlapRecipe())
 RECIPES.setdefault(TASEP1DPhaseDiagramRecipe.name, TASEP1DPhaseDiagramRecipe())
 RECIPES.setdefault(MaxwellDemon1DInfoEngineRecipe.name, MaxwellDemon1DInfoEngineRecipe())
+RECIPES.setdefault(AndersonMBL1DStatisticsRecipe.name, AndersonMBL1DStatisticsRecipe())
 
 __all__ = [
     "DEFAULT_PALETTE",
@@ -76,6 +78,7 @@ __all__ = [
     "JOURNAL_STYLES",
     "RECIPES",
     "ABPMIPS2DPhaseRecipe",
+    "AndersonMBL1DStatisticsRecipe",
     "BAOABEquipartitionRecipe",
     "BrownianHeatEngineTradeoffRecipe",
     "ChernInsulator2DTopologyRecipe",

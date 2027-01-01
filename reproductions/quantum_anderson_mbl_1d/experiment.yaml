@@ -1,0 +1,40 @@
+schema_version: "1.0"
+experiment_id: quantum_anderson_mbl_1d
+arxiv_doi: "10.1103/PhysRevB.82.174411"
+domain: quantum
+solver: quantum.anderson_mbl_1d
+seed: 42
+physics:
+  J: 1.0
+  Delta: 1.0
+  W: 6.0
+compute_profiles:
+  web_preview:
+    L: 8
+    n_realizations: 16
+    n_times: 28
+    t_min: 0.1
+    t_max: 60.0
+    mid_fraction: 0.5
+  paper_grade:
+    L: 10
+    n_realizations: 40
+    n_times: 36
+    t_min: 0.1
+    t_max: 100.0
+    mid_fraction: 0.5
+audit_thresholds:
+  hermiticity_error: 1.0e-12
+  orthonormality_error: 1.0e-10
+  unitarity_norm_error: 1.0e-10
+  initial_neel_imbalance_error: 1.0e-12
+observables:
+  - name: quantum.mbl_level_spacing_ratio
+  - name: quantum.mbl_neel_imbalance
+  - name: quantum.mbl_entanglement_entropy
+figures:
+  - recipe: anderson_mbl_1d_statistics
+    style: nature_double
+    export_tex_macros: true
+sweep:
+  physics.W: [0.5, 2.0, 4.0, 8.0]

@@ -27,6 +27,7 @@ def test_all_twenty_four_domain_recipes_render_and_pass_qc(tmp_path: Path) -> No
         ("quantum_non_hermitian_skin_1d", "non_hermitian_skin_1d_spectrum", "nature_double"),
         ("quantum_chern_insulator_2d", "chern_insulator_2d_topology", "nature_double"),
         ("quantum_floquet_lindblad_1d", "floquet_lindblad_1d_ness", "nature_double"),
+        ("quantum_anderson_mbl_1d", "anderson_mbl_1d_statistics", "nature_double"),
         ("ising_2d_phase_transition", "ising_2d_order_parameter", "nature_single"),
         ("ising_2d_wolff_critical", "ising_2d_binder_crossing", "nature_single"),
         ("ising_3d_wolff_critical", "ising_3d_binder_susceptibility", "nature_single"),
