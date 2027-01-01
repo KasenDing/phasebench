@@ -18,7 +18,7 @@ Every solver ships with physical invariant audits (`AuditReport`) and analytical
   - [x] 2D QWZ Chern insulator (`quantum.chern_insulator_2d`) with Fukui–Hatsugai–Suzuki discrete Berry curvature, quantized Chern number $C \in \{-1, 0, +1\}$ audit, and ribbon chiral edge dispersion (`quantum.chern_number`, `quantum.bulk_gap`, `quantum.edge_localization_weight`)
   - [x] **(v0.7.0)** Driven-dissipative Floquet–Lindblad steady-state solver (`quantum.floquet_lindblad_1d`) with exact CPTP Strang-split superoperator, Bessel CDT current suppression, Floquet Liouvillian gap, and NESS purity (`quantum.floquet_ness_current`, `quantum.floquet_liouvillian_gap`, `quantum.floquet_ness_purity`)
   - [x] **(v0.8.0)** 1D Disordered Spin-Chain Many-Body / Anderson Localization (`quantum.anderson_mbl_1d`) auditing Poisson-to-GOE adjacent level-spacing ratio $\langle r \rangle \in [0.386, 0.531]$, long-time Néel imbalance $\overline{\mathcal{I}}_\infty$, and logarithmic entanglement growth $S(t) \sim \ln t$ (`quantum.mbl_level_spacing_ratio`, `quantum.mbl_neel_imbalance`, `quantum.mbl_entanglement_entropy`)
-- **Statistical Physics (10 complete · #11 planned for v0.8.0)**
+- **Statistical Physics (11 complete)**
   - [x] 2D Ising Metropolis Monte Carlo (`statphys.ising_2d_mc`)
   - [x] 2D Ising single-cluster Wolff Monte Carlo (`statphys.ising_2d_wolff`) with fourth-order Binder cumulant (`statphys.binder_cumulant`)
   - [x] 2D XY model (`statphys.xy_2d_mc`) with helicity modulus and BKT transition benchmark
@@ -29,7 +29,7 @@ Every solver ships with physical invariant audits (`AuditReport`) and analytical
   - [x] 2D Ising Wang–Landau density-of-states sampler (`statphys.wang_landau_ising_2d`) with histogram flatness audit, exact Beale microcanonical $\ln g(E)$ benchmark, and all-temperature canonical reweighting $C_v(T)$
   - [x] 2D $\pm J$ Edwards–Anderson spin glass with parallel tempering (`statphys.spin_glass_2d_pt`) benchmarked against the zero-frustration Mattis gauge exact Onsager limit, replica overlap distribution $P(q)$, and replica-exchange acceptance audit (`statphys.ea_order_parameter`, `statphys.sg_susceptibility`, `statphys.pt_swap_acceptance`)
   - [x] **(v0.7.0)** 1D open-boundary Totally Asymmetric Simple Exclusion Process (`statphys.tasep_1d`) audited against exact finite-$L$ DEHP Matrix Product Ansatz currents and density profiles (`statphys.tasep_current`, `statphys.tasep_bulk_density`, `statphys.tasep_density_gradient`)
-  - [ ] **(v0.8.0)** 1D Kardar–Parisi–Zhang (KPZ) Interface Growth (`statphys.kpz_1d_growth`) via RSOS / ballistic deposition auditing Family–Vicsek dynamic scaling ($\beta = 1/3$, $\alpha = 1/2$, $z = 3/2$) and Tracy–Widom GOE/GUE height-fluctuation skewness & kurtosis
+  - [x] **(v0.8.0)** 1D Kardar–Parisi–Zhang (KPZ) Interface Growth (`statphys.kpz_1d_growth`) via RSOS / Random Deposition auditing Family–Vicsek dynamic scaling ($\beta = 1/3$, $\alpha = 1/2$, $z = 3/2$) and Tracy–Widom GOE height-fluctuation skewness & kurtosis (`statphys.kpz_growth_exponent`, `statphys.kpz_saturation_width`, `statphys.kpz_height_skewness`)
 - **Thermodynamics & Stochastic Dynamics (10 complete · #11 planned for v0.8.0)**
   - [x] 1D Overdamped Langevin + Jarzynski equality (`thermo.langevin_jarzynski_1d`)
   - [x] Crooks fluctuation theorem bidirectional BAR estimator (`thermo.crooks_bar`)
@@ -56,7 +56,8 @@ Goal: zero post-processing in Illustrator or Inkscape between simulation output 
 - [x] Shared complex amplitude-phase dual-encoding primitive (`viz/complex_field.py`: `plot_complex_field`, `complex_to_rgb`, `add_complex_colorwheel` with cyclic phase hue, magnitude luminance, and color-wheel inset)
 - [x] **(v0.7.0)** Unified `load_run_data` loading across all 30 `FigureRecipe` classes so every recipe renders directly from both `.npz` and native `.h5` run artifacts
 - [x] **(v0.8.0)** 1:1 `FigureRecipe` for 1D MBL / Anderson localization (`anderson_mbl_1d_statistics`)
-- [ ] **(v0.8.0)** Remaining 2 paired 1:1 `FigureRecipe` classes for the 11 × 3 matrix (`kpz_1d_family_vicsek`, `kuramoto_noise_synchronization`)
+- [x] **(v0.8.0)** 1:1 `FigureRecipe` for 1D KPZ interface growth & Family–Vicsek scaling (`kpz_1d_family_vicsek`)
+- [ ] **(v0.8.0)** Remaining 1 paired 1:1 `FigureRecipe` class for the 11 × 3 matrix (`kuramoto_noise_synchronization`)
 - [x] **(v0.8.0)** Eliminate remaining Matplotlib `tight_layout` warnings on colorbar/inset/square-aspect figures (`floquet_lindblad_1d_recipe.py`, `maxwell_demon_1d_recipe.py`, `tasep_1d_recipe.py` migrated to explicit `subplots_adjust` margins; zero Matplotlib warnings across full pytest suite)
 - [ ] **(v0.8.0)** Multi-run comparison and diff plotter (`phasebench compare <run_a> <run_b>`) generating side-by-side observable delta tables and overlay plates
 

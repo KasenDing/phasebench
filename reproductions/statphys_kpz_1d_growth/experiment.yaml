@@ -1,0 +1,33 @@
+schema_version: "1.0"
+experiment_id: statphys_kpz_1d_growth
+arxiv_doi: "10.1103/PhysRevLett.56.889"
+domain: statphys
+solver: statphys.kpz_1d_growth
+seed: 42
+physics:
+  model: rsos
+  max_slope: 1
+  p_deposit: 0.5
+compute_profiles:
+  web_preview:
+    L: 128
+    n_realizations: 64
+    n_sweeps: 360
+  paper_grade:
+    L: 256
+    n_realizations: 120
+    n_sweeps: 800
+audit_thresholds:
+  rsos_slope_violation: 0.0
+  height_conservation_error: 1.0e-12
+  monotonicity_violation: 0.0
+observables:
+  - name: statphys.kpz_growth_exponent
+  - name: statphys.kpz_saturation_width
+  - name: statphys.kpz_height_skewness
+figures:
+  - recipe: kpz_1d_family_vicsek
+    style: nature_double
+    export_tex_macros: true
+sweep:
+  compute_profiles.web_preview.L: [48, 96, 192]

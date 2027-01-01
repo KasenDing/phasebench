@@ -1,6 +1,6 @@
 # PhaseBench Community Reproduction Gallery
 
-![Reproductions: 31/31 Valid](https://img.shields.io/badge/Reproductions-31%2F31%20Valid-0F766E.svg) ![Provenance: 31/31 arxiv_doi](https://img.shields.io/badge/Provenance-31%2F31%20arxiv__doi-162D4C.svg) [![Browser Probes: 15 Live](https://img.shields.io/badge/Browser%20Probes-15%20Live-0F766E.svg)](../web/hub.html)
+![Reproductions: 32/32 Valid](https://img.shields.io/badge/Reproductions-32%2F32%20Valid-0F766E.svg) ![Provenance: 32/32 arxiv_doi](https://img.shields.io/badge/Provenance-32%2F32%20arxiv__doi-162D4C.svg) [![Browser Probes: 15 Live](https://img.shields.io/badge/Browser%20Probes-15%20Live-0F766E.svg)](../web/hub.html)
 
 Every reference benchmark below is driven strictly by a schema-validated `experiment.yaml` (v1.0), paired 1-to-1 with an audited solver and publication `FigureRecipe`. Provenance badges link directly to canonical DOI or arXiv records when `arxiv_doi` is declared.
 
@@ -27,13 +27,14 @@ Every reference benchmark below is driven strictly by a schema-validated `experi
 | [`quantum_tfim_spin_chain`](../reproductions/quantum_tfim_spin_chain/experiment.yaml) | `quantum.spin_chain_ed`<br>`spin_chain_qpt_scaling` | — | [![DOI: 10.1016/0003-4916(70)90270-8](https://img.shields.io/badge/DOI-10.1016%2F0003--4916%2870%2990270--8-162D4C.svg)](https://doi.org/10.1016/0003-4916%2870%2990270-8) | ![Audit: VERIFIED](https://img.shields.io/badge/Audit-VERIFIED-162D4C.svg) |
 | [`quantum_tunneling_1d`](../reproductions/quantum_tunneling_1d/experiment.yaml) | `quantum.tdse_1d_split_step`<br>`tunneling_1d_multipanel` | — | [![DOI: 10.1119/1.1973991](https://img.shields.io/badge/DOI-10.1119%2F1.1973991-162D4C.svg)](https://doi.org/10.1119/1.1973991) | ![Audit: VERIFIED](https://img.shields.io/badge/Audit-VERIFIED-162D4C.svg) |
 
-## Statistical Physics (10)
+## Statistical Physics (11)
 
 | Benchmark | Solver & 1:1 Recipe | Browser Probe | Reference (`arxiv_doi`) | Audit Badge |
 | :--- | :--- | :--- | :--- | :--- |
 | [`ising_2d_phase_transition`](../reproductions/ising_2d_phase_transition/experiment.yaml) | `statphys.ising_2d_mc`<br>`ising_2d_order_parameter` | [`ising.html`](../web/ising.html) | [![DOI: 10.1103/PhysRev.65.117](https://img.shields.io/badge/DOI-10.1103%2FPhysRev.65.117-162D4C.svg)](https://doi.org/10.1103/PhysRev.65.117) | ![Audit: VERIFIED](https://img.shields.io/badge/Audit-VERIFIED-162D4C.svg) |
 | [`ising_2d_wolff_critical`](../reproductions/ising_2d_wolff_critical/experiment.yaml) | `statphys.ising_2d_wolff`<br>`ising_2d_binder_crossing` | — | [![DOI: 10.1103/PhysRevLett.62.361](https://img.shields.io/badge/DOI-10.1103%2FPhysRevLett.62.361-162D4C.svg)](https://doi.org/10.1103/PhysRevLett.62.361) | ![Audit: VERIFIED](https://img.shields.io/badge/Audit-VERIFIED-162D4C.svg) |
 | [`ising_3d_wolff_critical`](../reproductions/ising_3d_wolff_critical/experiment.yaml) | `statphys.ising_3d_wolff`<br>`ising_3d_binder_susceptibility` | — | [![DOI: 10.1103/PhysRevE.97.043301](https://img.shields.io/badge/DOI-10.1103%2FPhysRevE.97.043301-162D4C.svg)](https://doi.org/10.1103/PhysRevE.97.043301) | ![Audit: VERIFIED](https://img.shields.io/badge/Audit-VERIFIED-162D4C.svg) |
+| [`statphys_kpz_1d_growth`](../reproductions/statphys_kpz_1d_growth/experiment.yaml) | `statphys.kpz_1d_growth`<br>`kpz_1d_family_vicsek` | — | [![DOI: 10.1103/PhysRevLett.56.889](https://img.shields.io/badge/DOI-10.1103%2FPhysRevLett.56.889-162D4C.svg)](https://doi.org/10.1103/PhysRevLett.56.889) | ![Audit: VERIFIED](https://img.shields.io/badge/Audit-VERIFIED-162D4C.svg) |
 | [`statphys_percolation_2d`](../reproductions/statphys_percolation_2d/experiment.yaml) | `statphys.percolation_2d`<br>`percolation_2d_critical` | — | [![DOI: 10.1103/PhysRevB.14.3438](https://img.shields.io/badge/DOI-10.1103%2FPhysRevB.14.3438-162D4C.svg)](https://doi.org/10.1103/PhysRevB.14.3438) | ![Audit: VERIFIED](https://img.shields.io/badge/Audit-VERIFIED-162D4C.svg) |
 | [`statphys_potts_2d_wolff`](../reproductions/statphys_potts_2d_wolff/experiment.yaml) | `statphys.potts_2d_wolff`<br>`potts_2d_phase_transition` | — | [![DOI: 10.1103/RevModPhys.54.235](https://img.shields.io/badge/DOI-10.1103%2FRevModPhys.54.235-162D4C.svg)](https://doi.org/10.1103/RevModPhys.54.235) | ![Audit: VERIFIED](https://img.shields.io/badge/Audit-VERIFIED-162D4C.svg) |
 | [`statphys_spin_glass_2d_pt`](../reproductions/statphys_spin_glass_2d_pt/experiment.yaml) | `statphys.spin_glass_2d_pt`<br>`spin_glass_2d_pt_overlap` | [`spin_glass_pt.html`](../web/spin_glass_pt.html) | [![DOI: 10.1143/JPSJ.65.1604](https://img.shields.io/badge/DOI-10.1143%2FJPSJ.65.1604-162D4C.svg)](https://doi.org/10.1143/JPSJ.65.1604) | ![Audit: VERIFIED](https://img.shields.io/badge/Audit-VERIFIED-162D4C.svg) |

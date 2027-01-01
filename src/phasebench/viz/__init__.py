@@ -21,6 +21,7 @@ from phasebench.viz.fss import (
     scale_curve,
 )
 from phasebench.viz.gpe_2d_vortex_recipe import GPE2DVortexRecipe
+from phasebench.viz.kpz_1d_growth_recipe import KPZ1DFamilyVicsekRecipe
 from phasebench.viz.macros import export_tex_macros
 from phasebench.viz.maxwell_demon_1d_recipe import MaxwellDemon1DInfoEngineRecipe
 from phasebench.viz.non_hermitian_skin_1d_recipe import NonHermitianSkin1DSpectrumRecipe
@@ -70,6 +71,7 @@ RECIPES.setdefault(SpinGlass2DPTOverlapRecipe.name, SpinGlass2DPTOverlapRecipe()
 RECIPES.setdefault(TASEP1DPhaseDiagramRecipe.name, TASEP1DPhaseDiagramRecipe())
 RECIPES.setdefault(MaxwellDemon1DInfoEngineRecipe.name, MaxwellDemon1DInfoEngineRecipe())
 RECIPES.setdefault(AndersonMBL1DStatisticsRecipe.name, AndersonMBL1DStatisticsRecipe())
+RECIPES.setdefault(KPZ1DFamilyVicsekRecipe.name, KPZ1DFamilyVicsekRecipe())
 
 __all__ = [
     "DEFAULT_PALETTE",
@@ -93,6 +95,7 @@ __all__ = [
     "Ising2DOrderParamRecipe",
     "Ising3DCriticalRecipe",
     "JarzynskiWorkRecipe",
+    "KPZ1DFamilyVicsekRecipe",
     "KramersEscapeRecipe",
     "LindbladQubitRecipe",
     "MaxwellDemon1DInfoEngineRecipe",

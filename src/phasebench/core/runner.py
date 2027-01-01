@@ -99,6 +99,12 @@ from phasebench.domains.statphys.ising_2d_wolff import (
     BinderCumulantObservable,
     Ising2DWolffSolver,
 )
+from phasebench.domains.statphys.kpz_1d_growth import (
+    KPZ1DGrowthSolver,
+    KPZGrowthExponentObservable,
+    KPZHeightSkewnessObservable,
+    KPZSaturationWidthObservable,
+)
 from phasebench.domains.statphys.ising_3d_wolff import (
     Ising3DWolffSolver,
     MagneticSusceptibilityObservable,
@@ -198,7 +204,7 @@ def _repo_root() -> Path:
 
 
 def _default_solvers() -> dict[str, Solver]:
-    """Instantiate and index all 31 built-in physics solvers by registered name."""
+    """Instantiate and index all 32 built-in physics solvers by registered name."""
     solvers: list[Solver] = [
         # Quantum Mechanics (11)
         TDSE1DSolver(),
@@ -212,7 +218,7 @@ def _default_solvers() -> dict[str, Solver]:
         NonHermitianSkin1DSolver(),
         ChernInsulator2DSolver(),
         AndersonMBL1DSolver(),
-        # Statistical Physics (10)
+        # Statistical Physics (11)
         Ising2DSolver(),
         Ising2DWolffSolver(),
         Ising3DWolffSolver(),
@@ -223,6 +229,7 @@ def _default_solvers() -> dict[str, Solver]:
         WangLandauIsing2DSolver(),
         SpinGlass2DPTSolver(),
         TASEP1DSolver(),
+        KPZ1DGrowthSolver(),
         # Thermodynamics & Stochastic Dynamics (10)
         LangevinJarzynski1DSolver(),
         CrooksBARSolver(),
@@ -239,7 +246,7 @@ def _default_solvers() -> dict[str, Solver]:
 
 
 def _default_observables() -> dict[str, Observable]:
-    """Instantiate and index all 69 built-in observables by registered name."""
+    """Instantiate and index all 72 built-in observables by registered name."""
     observables: list[Observable] = [
         # Quantum Mechanics
         TransmissionCoeffObservable(),
@@ -291,6 +298,9 @@ def _default_observables() -> dict[str, Observable]:
         TASEPCurrentObservable(),
         TASEPBulkDensityObservable(),
         TASEPDensityGradientObservable(),
+        KPZGrowthExponentObservable(),
+        KPZSaturationWidthObservable(),
+        KPZHeightSkewnessObservable(),
         # Thermodynamics & Stochastic Dynamics
         FreeEnergyObservable(),
         CrooksFreeEnergyObservable(),

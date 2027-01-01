@@ -38,6 +38,7 @@ def test_all_twenty_four_domain_recipes_render_and_pass_qc(tmp_path: Path) -> No
         ("statphys_wang_landau_ising_2d", "wang_landau_2d_dos", "nature_double"),
         ("statphys_spin_glass_2d_pt", "spin_glass_2d_pt_overlap", "nature_double"),
         ("statphys_tasep_1d", "tasep_1d_phase_diagram", "nature_double"),
+        ("statphys_kpz_1d_growth", "kpz_1d_family_vicsek", "nature_double"),
         ("jarzynski_1d_work", "jarzynski_work_distribution", "nature_single"),
         ("crooks_1d_bar", "crooks_work_overlap", "nature_single"),
         ("thermo_baoab_equipartition", "baoab_equipartition_convergence", "nature_single"),
