@@ -38,6 +38,7 @@ Any contributor or maintainer can pick up work on an open track without blocking
   - [x] 2D QWZ Chern insulator (`quantum.chern_insulator_2d`) with Fukui–Hatsugai–Suzuki quantized Chern number audit and ribbon chiral edge dispersion (`quantum.chern_number`, `quantum.bulk_gap`, `quantum.edge_localization_weight`)
   - [x] **(v0.7.0)** Driven-dissipative Floquet–Lindblad steady-state solver (`quantum.floquet_lindblad_1d`) with `quantum.floquet_ness_current`, `quantum.floquet_liouvillian_gap`, and `quantum.floquet_ness_purity`
   - [x] **(v0.8.0)** 1D Disordered Spin-Chain Many-Body / Anderson Localization (`quantum.anderson_mbl_1d`) with `quantum.mbl_level_spacing_ratio`, `quantum.mbl_neel_imbalance`, and `quantum.mbl_entanglement_entropy`
+  - [x] **(v0.9.0-dev)** 1D Kitaev $p$-wave Topological Superconductor Chain (`quantum.kitaev_chain_1d`) with `quantum.kitaev_z2_invariant`, `quantum.kitaev_majorana_splitting`, and `quantum.kitaev_edge_weight`
 - **Sub-track B2: Statistical Physics (`domains/statphys/`)**
   - [x] 2D Ising Metropolis Monte Carlo (`statphys.ising_2d_mc`) with Onsager $T_c$ benchmark, opt-in Numba/JAX acceleration & `statphys.magnetization`
   - [x] 2D Ising single-cluster Wolff Monte Carlo (`statphys.ising_2d_wolff`) with `statphys.binder_cumulant`
@@ -50,6 +51,7 @@ Any contributor or maintainer can pick up work on an open track without blocking
   - [x] 2D $\pm J$ Edwards–Anderson spin glass with parallel tempering (`statphys.spin_glass_2d_pt`) benchmarked against Mattis zero-frustration Onsager limit (`statphys.ea_order_parameter`, `statphys.sg_susceptibility`, `statphys.pt_swap_acceptance`)
   - [x] **(v0.7.0)** 1D open-boundary TASEP (`statphys.tasep_1d`) with exact finite-$L$ DEHP Matrix Product Ansatz benchmarks (`statphys.tasep_current`, `statphys.tasep_bulk_density`, `statphys.tasep_density_gradient`)
   - [x] **(v0.8.0)** 1D Kardar–Parisi–Zhang (KPZ) Interface Growth (`statphys.kpz_1d_growth`) with Family–Vicsek scaling & Tracy–Widom GOE benchmarks (`statphys.kpz_growth_exponent`, `statphys.kpz_saturation_width`, `statphys.kpz_height_skewness`)
+  - [x] **(v0.9.0-dev)** 1+1D Directed Percolation Absorbing-State Transition (`statphys.directed_percolation_1d`) with Domany–Kinzel critical decay & survival benchmarks (`statphys.dp_stationary_density`, `statphys.dp_decay_exponent`, `statphys.dp_survival_prob`)
 - **Sub-track B3: Thermodynamics (`domains/thermo/`)**
   - [x] 1D overdamped Langevin + Jarzynski equality (`thermo.langevin_jarzynski_1d`) with `thermo.jarzynski_free_energy`
   - [x] Crooks fluctuation theorem bidirectional BAR estimator (`thermo.crooks_bar`) with `thermo.crooks_free_energy`
@@ -62,6 +64,7 @@ Any contributor or maintainer can pick up work on an open track without blocking
   - [x] 2D Active Brownian Particles & Motility-Induced Phase Separation (`thermo.abp_mips_2d`) with WCA steric repulsion and dilute-limit ABP MSD audit (`thermo.mips_density_bimodality`, `thermo.swim_pressure`, `thermo.giant_number_fluct_exp`)
   - [x] **(v0.7.0)** 1D feedback-controlled Brownian Maxwell's demon (`thermo.maxwell_demon_1d`) with Sagawa–Ueda GJE & generalized second law benchmarks (`thermo.demon_extracted_work`, `thermo.demon_mutual_info`, `thermo.demon_info_efficiency`)
   - [x] **(v0.8.0)** 1D Stochastic Kuramoto Oscillator Synchronization (`thermo.kuramoto_noise_1d`) with exact Sakaguchi–Kuramoto critical coupling & phase-slip entropy production (`thermo.kuramoto_order_parameter`, `thermo.kuramoto_critical_coupling`, `thermo.kuramoto_entropy_production`)
+  - [x] **(v0.9.0-dev)** 1D Finite-Time Double-Well Landauer Bit Erasure (`thermo.landauer_erasure_1d`) with generalized Landauer bound & $O(1/\tau)$ dissipation benchmarks (`thermo.landauer_mean_work`, `thermo.landauer_erasure_fidelity`, `thermo.landauer_excess_dissipation`)
 
 ## Track C — Publication Figures & Visual QC (`viz/`) — Complete (v0.8.0)
 

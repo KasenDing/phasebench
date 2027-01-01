@@ -6,7 +6,7 @@ PhaseBench is organized around **four parallel capability pillars** rather than 
 
 Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.8.0** symmetric **11 × 3** matrix is complete (**33 solvers**, **75 typed observables**, **33 recipes**, **33 reference reproductions** with 33/33 verified `arxiv_doi` provenance badges, **18 zero-backend browser probes** in a 6 × 3 symmetric hub, Schema v1.1 multi-seed ensembles, multi-run comparison, opt-in Numba/JAX JIT hooks, 9-tool MCP server, optional native **HDF5 (`.h5`)** storage, and **360 passing tests** with zero Matplotlib layout warnings).
 
-- **Quantum Mechanics (11 complete)**
+- **Quantum Mechanics (12 complete)**
   - [x] 1D Time-Dependent Schrödinger Equation (`quantum.tdse_1d_split_step`)
   - [x] 2D Split-Step FFT TDSE (`quantum.tdse_2d_split_step`) with double-slit potential and absorbing CAP boundaries
   - [x] Open quantum systems: Lindblad master equation (`quantum.lindblad_rk4`) with trace, Hermiticity, and positivity audits
@@ -18,7 +18,8 @@ Every solver ships with physical invariant audits (`AuditReport`) and analytical
   - [x] 2D QWZ Chern insulator (`quantum.chern_insulator_2d`) with Fukui–Hatsugai–Suzuki discrete Berry curvature, quantized Chern number $C \in \{-1, 0, +1\}$ audit, and ribbon chiral edge dispersion (`quantum.chern_number`, `quantum.bulk_gap`, `quantum.edge_localization_weight`)
   - [x] **(v0.7.0)** Driven-dissipative Floquet–Lindblad steady-state solver (`quantum.floquet_lindblad_1d`) with exact CPTP Strang-split superoperator, Bessel CDT current suppression, Floquet Liouvillian gap, and NESS purity (`quantum.floquet_ness_current`, `quantum.floquet_liouvillian_gap`, `quantum.floquet_ness_purity`)
   - [x] **(v0.8.0)** 1D Disordered Spin-Chain Many-Body / Anderson Localization (`quantum.anderson_mbl_1d`) auditing Poisson-to-GOE adjacent level-spacing ratio $\langle r \rangle \in [0.386, 0.531]$, long-time Néel imbalance $\overline{\mathcal{I}}_\infty$, and logarithmic entanglement growth $S(t) \sim \ln t$ (`quantum.mbl_level_spacing_ratio`, `quantum.mbl_neel_imbalance`, `quantum.mbl_entanglement_entropy`)
-- **Statistical Physics (11 complete)**
+  - [x] **(v0.9.0-dev)** 1D Kitaev $p$-wave Topological Superconductor Chain (`quantum.kitaev_chain_1d`) auditing exact BDI winding / $\mathbb{Z}_2$ invariant $\nu \in \{0, 1\}$, particle-hole symmetry, exponential Majorana zero-mode splitting $E_0(L) \sim e^{-L/\xi}$, and opposite-end Majorana edge weight (`quantum.kitaev_z2_invariant`, `quantum.kitaev_majorana_splitting`, `quantum.kitaev_edge_weight`)
+- **Statistical Physics (12 complete)**
   - [x] 2D Ising Metropolis Monte Carlo (`statphys.ising_2d_mc`)
   - [x] 2D Ising single-cluster Wolff Monte Carlo (`statphys.ising_2d_wolff`) with fourth-order Binder cumulant (`statphys.binder_cumulant`)
   - [x] 2D XY model (`statphys.xy_2d_mc`) with helicity modulus and BKT transition benchmark
@@ -30,7 +31,8 @@ Every solver ships with physical invariant audits (`AuditReport`) and analytical
   - [x] 2D $\pm J$ Edwards–Anderson spin glass with parallel tempering (`statphys.spin_glass_2d_pt`) benchmarked against the zero-frustration Mattis gauge exact Onsager limit, replica overlap distribution $P(q)$, and replica-exchange acceptance audit (`statphys.ea_order_parameter`, `statphys.sg_susceptibility`, `statphys.pt_swap_acceptance`)
   - [x] **(v0.7.0)** 1D open-boundary Totally Asymmetric Simple Exclusion Process (`statphys.tasep_1d`) audited against exact finite-$L$ DEHP Matrix Product Ansatz currents and density profiles (`statphys.tasep_current`, `statphys.tasep_bulk_density`, `statphys.tasep_density_gradient`)
   - [x] **(v0.8.0)** 1D Kardar–Parisi–Zhang (KPZ) Interface Growth (`statphys.kpz_1d_growth`) via RSOS / Random Deposition auditing Family–Vicsek dynamic scaling ($\beta = 1/3$, $\alpha = 1/2$, $z = 3/2$) and Tracy–Widom GOE height-fluctuation skewness & kurtosis (`statphys.kpz_growth_exponent`, `statphys.kpz_saturation_width`, `statphys.kpz_height_skewness`)
-- **Thermodynamics & Stochastic Dynamics (11 complete)**
+  - [x] **(v0.9.0-dev)** 1+1D Directed Percolation Absorbing-State Transition (`statphys.directed_percolation_1d`) via Domany–Kinzel bond/site automaton auditing absorbing-state irreversibility, survival monotonicity, mean-field bound, and critical decay $\rho(t) \sim t^{-\delta}$ ($\delta \approx 0.1595$) (`statphys.dp_stationary_density`, `statphys.dp_decay_exponent`, `statphys.dp_survival_prob`)
+- **Thermodynamics & Stochastic Dynamics (12 complete)**
   - [x] 1D Overdamped Langevin + Jarzynski equality (`thermo.langevin_jarzynski_1d`)
   - [x] Crooks fluctuation theorem bidirectional BAR estimator (`thermo.crooks_bar`)
   - [x] Underdamped Langevin BAOAB integrator (`thermo.langevin_baoab_1d`) with kinetic/potential equipartition audit (`thermo.kinetic_temperature`)
@@ -42,6 +44,7 @@ Every solver ships with physical invariant audits (`AuditReport`) and analytical
   - [x] 2D Active Brownian Particles & Motility-Induced Phase Separation (`thermo.abp_mips_2d`) with WCA steric repulsion, dilute-limit exact ABP mean-squared displacement & passive-fluid equilibrium audits, local density bimodality, swim pressure, and giant number fluctuations (`thermo.mips_density_bimodality`, `thermo.swim_pressure`, `thermo.giant_number_fluct_exp`)
   - [x] **(v0.7.0)** 1D feedback-controlled Brownian Maxwell's demon (`thermo.maxwell_demon_1d`) benchmarking Sagawa–Ueda generalized second law, generalized Jarzynski equality $\langle e^{-\beta W - I} \rangle = 1$, feedback efficacy $\gamma$, and $\varepsilon = 0$ absolute irreversibility (`thermo.demon_extracted_work`, `thermo.demon_mutual_info`, `thermo.demon_info_efficiency`)
   - [x] **(v0.8.0)** Stochastic Kuramoto Oscillator Synchronization (`thermo.kuramoto_noise_1d`) auditing exact Sakaguchi–Kuramoto critical coupling $K_c = 2(\gamma + D)$, synchronization order parameter $R(K)$, and nonequilibrium phase-slip entropy production (`thermo.kuramoto_order_parameter`, `thermo.kuramoto_critical_coupling`, `thermo.kuramoto_entropy_production`)
+  - [x] **(v0.9.0-dev)** 1D Finite-Time Double-Well Landauer Bit Erasure (`thermo.landauer_erasure_1d`) auditing discrete First Law conservation, generalized Landauer bound $\langle W \rangle \ge k_B T [\ln 2 - H(p_R)]$, and finite-time $O(1/\tau)$ excess dissipation (`thermo.landauer_mean_work`, `thermo.landauer_erasure_fidelity`, `thermo.landauer_excess_dissipation`)
 
 ## Pillar 2: 1:1 Publication Figure Gallery (`viz/`)
 
@@ -58,6 +61,9 @@ Goal: zero post-processing in Illustrator or Inkscape between simulation output 
 - [x] **(v0.8.0)** 1:1 `FigureRecipe` for 1D MBL / Anderson localization (`anderson_mbl_1d_statistics`)
 - [x] **(v0.8.0)** 1:1 `FigureRecipe` for 1D KPZ interface growth & Family–Vicsek scaling (`kpz_1d_family_vicsek`)
 - [x] **(v0.8.0)** 1:1 `FigureRecipe` for stochastic Kuramoto synchronization & dissipation (`kuramoto_noise_synchronization`) — completing the 11 × 3 = 33 paired recipe matrix
+- [x] **(v0.9.0-dev)** 1:1 `FigureRecipe` for 1D Kitaev topological superconductor chain & Majorana zero modes (`kitaev_chain_1d_majorana`)
+- [x] **(v0.9.0-dev)** 1:1 `FigureRecipe` for 1+1D Directed Percolation absorbing-state transition & cluster scaling (`directed_percolation_1d_scaling`)
+- [x] **(v0.9.0-dev)** 1:1 `FigureRecipe` for 1D finite-time Landauer bit erasure (`landauer_erasure_1d_bound`) — completing the 12 × 3 = 36 paired recipe matrix
 - [x] **(v0.8.0)** Eliminate remaining Matplotlib `tight_layout` warnings on colorbar/inset/square-aspect figures (`floquet_lindblad_1d_recipe.py`, `maxwell_demon_1d_recipe.py`, `tasep_1d_recipe.py` migrated to explicit `subplots_adjust` margins; zero Matplotlib warnings across full pytest suite)
 - [x] **(v0.8.0)** Multi-run comparison and diff plotter (`phasebench compare <run_a> <run_b>` / `core/compare.py`) generating side-by-side observable delta/z-score tables and 1:1 comparison plates
 
