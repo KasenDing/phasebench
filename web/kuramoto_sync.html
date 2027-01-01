@@ -1,0 +1,890 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhaseBench · Stochastic Kuramoto Oscillator Synchronization Probe</title>
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --border: #DCE2E8;
+      --text: #1A202C;
+      --muted: #5A6778;
+      --navy: #162D4C;
+      --teal: #0F766E;
+      --crimson: #9E2A2B;
+      --slate: #475569;
+      --mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+      color: var(--navy);
+    }
+    .brand span {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .nav-links {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      font-size: 11px;
+      font-family: var(--mono);
+      text-decoration: none;
+      color: var(--navy);
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg);
+    }
+    .nav-links a.active {
+      background: var(--crimson);
+      color: #FFFFFF;
+      border-color: var(--crimson);
+    }
+    main {
+      max-width: 1320px;
+      margin: 20px auto;
+      padding: 0 20px 36px;
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 18px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--navy);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .control-group { margin-bottom: 12px; }
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    .control-header .val {
+      font-family: var(--mono);
+      font-weight: 600;
+      color: var(--crimson);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--crimson);
+      cursor: pointer;
+    }
+    select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--bg);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text);
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    button {
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--navy);
+      cursor: pointer;
+    }
+    button:hover { background: #EBF1F6; }
+    button.primary {
+      background: var(--crimson);
+      color: #FFFFFF;
+      border-color: var(--crimson);
+    }
+    button.primary:hover { background: #7D1F20; }
+    button.navy {
+      background: var(--navy);
+      color: #FFFFFF;
+      border-color: var(--navy);
+    }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .btn-row button { flex: 1; }
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 720px) {
+      .telemetry-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+    .metric .label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .metric .value {
+      font-family: var(--mono);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-top: 2px;
+    }
+    .metric .sub {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .canvas-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 820px) {
+      .canvas-grid { grid-template-columns: 1fr; }
+    }
+    .canvas-box {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      background: #FFFFFF;
+    }
+    .canvas-box.full { grid-column: 1 / -1; }
+    .canvas-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .canvas-title span {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    canvas {
+      width: 100%;
+      display: block;
+      border-radius: 4px;
+      background: #FAFBFD;
+    }
+    .note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+    pre.yaml-preview {
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 12px 14px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      overflow-x: auto;
+      margin: 10px 0 0;
+      max-height: 280px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PhaseBench · Stochastic Kuramoto Synchronization</h1>
+      <span>thermo.kuramoto_noise_1d · Acebrón et al. (2005)</span>
+    </div>
+    <nav class="nav-links" aria-label="Probe navigation">
+      <a href="hub.html">Hub (18)</a>
+      <a href="index.html">TDSE 2D</a>
+      <a href="gpe_vortex.html">GPE Vortex</a>
+      <a href="non_hermitian_skin.html">NH Skin</a>
+      <a href="chern_insulator.html">Chern 2D</a>
+      <a href="floquet_lindblad.html">Floquet NESS</a>
+      <a href="anderson_mbl.html">MBL 1D</a>
+      <a href="ising.html">Ising 2D</a>
+      <a href="swendsen_wang.html">Swendsen–Wang</a>
+      <a href="wang_landau.html">Wang–Landau</a>
+      <a href="spin_glass_pt.html">Spin Glass PT</a>
+      <a href="tasep.html">TASEP 1D</a>
+      <a href="kpz_growth.html">KPZ 1D</a>
+      <a href="tur_ring.html">TUR Ring</a>
+      <a href="stochastic_resetting.html">Resetting</a>
+      <a href="abp_mips.html">ABP MIPS</a>
+      <a href="maxwell_demon.html">Maxwell Demon</a>
+      <a href="brownian_heat_engine.html">Heat Engine</a>
+      <a href="kuramoto_sync.html" class="active">Kuramoto Sync</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="card" aria-label="Kuramoto Controls">
+      <h2>Oscillator Network Parameters</h2>
+
+      <div class="preset-grid">
+        <button type="button" id="presetSync">Synchronized (K=3.0)</button>
+        <button type="button" id="presetCrit">Critical (K=Kc)</button>
+        <button type="button" id="presetIncoh">Incoherent (K=0.8)</button>
+        <button type="button" id="presetEq">Identical Eq. (γ=0)</button>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <label for="kSlider">Coupling strength K</label>
+          <span class="val" id="kVal">3.00</span>
+        </div>
+        <input id="kSlider" type="range" min="0.0" max="5.0" step="0.05" value="3.0" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <label for="dSlider">Phase noise D</label>
+          <span class="val" id="dVal">0.30</span>
+        </div>
+        <input id="dSlider" type="range" min="0.05" max="1.5" step="0.05" value="0.3" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <label for="wSlider">Frequency width γ</label>
+          <span class="val" id="wVal">0.50</span>
+        </div>
+        <input id="wSlider" type="range" min="0.0" max="1.5" step="0.05" value="0.5" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <label for="distSelect">Natural frequency g(ω)</label>
+          <span class="val" id="distVal">lorentzian</span>
+        </div>
+        <select id="distSelect">
+          <option value="lorentzian" selected>Lorentzian · Kc = 2(γ + D)</option>
+          <option value="gaussian">Gaussian · width σ = γ</option>
+          <option value="identical">Identical · ωⱼ = 0 (Eq.)</option>
+        </select>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="primary" id="btnToggle">Pause</button>
+        <button type="button" id="btnReset">Re-Randomize Phases</button>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="navy" id="btnDownloadYaml">Download experiment.yaml</button>
+      </div>
+
+      <p class="note">
+        Integrates <strong>N = 120</strong> noisy Kuramoto oscillators via Euler–Maruyama in O(N) time.
+        Click anywhere on the <code>R(K)</code> phase diagram to jump directly to a new coupling
+        <code>K</code> and watch locked oscillators (teal) separate from drifting ones (crimson).
+      </p>
+
+      <pre class="yaml-preview" id="yamlPreview"></pre>
+    </section>
+
+    <section class="card" aria-label="Kuramoto Live Diagnostics">
+      <h2>Live Synchronization &amp; Dissipation Telemetry</h2>
+
+      <div class="telemetry-grid">
+        <div class="metric">
+          <div class="label">Order Param R</div>
+          <div class="value" id="metricR">—</div>
+          <div class="sub" id="metricRTheory">Exact R = —</div>
+        </div>
+        <div class="metric">
+          <div class="label">Critical Kc</div>
+          <div class="value" id="metricKc">—</div>
+          <div class="sub">Sakaguchi threshold</div>
+        </div>
+        <div class="metric">
+          <div class="label">Entropy Prod. σ̇</div>
+          <div class="value" id="metricEp">—</div>
+          <div class="sub">Second law σ̇ ≥ 0</div>
+        </div>
+        <div class="metric">
+          <div class="label">Locked Fraction</div>
+          <div class="value" id="metricLocked">—</div>
+          <div class="sub">|ωⱼ| ≤ K·R</div>
+        </div>
+      </div>
+
+      <div class="canvas-grid">
+        <div class="canvas-box">
+          <div class="canvas-title">
+            Unit-Circle Phase Ring &amp; Collective Vector Re^{iψ}
+            <span>Teal: locked · Crimson: drifting</span>
+          </div>
+          <canvas id="ringCanvas" width="410" height="270"></canvas>
+        </div>
+
+        <div class="canvas-box">
+          <div class="canvas-title">
+            Sakaguchi Transition R(K) (Click to Set K)
+            <span>Exact mean-field branch vs. live R</span>
+          </div>
+          <canvas id="phaseCanvas" width="410" height="270"></canvas>
+        </div>
+
+        <div class="canvas-box full">
+          <div class="canvas-title">
+            Live Order-Parameter Trace R(t) &amp; Frequency-Locking Plateau ⟨θ̇ⱼ⟩(ωⱼ)
+            <span>Rolling synchronization stability</span>
+          </div>
+          <canvas id="traceCanvas" width="840" height="175"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const N_LIVE = 120;
+      const DT = 0.025;
+
+      const state = {
+        K: 3.0,
+        D: 0.3,
+        gamma: 0.5,
+        freqDist: 'lorentzian',
+        running: true,
+        theta: new Float64Array(N_LIVE),
+        omega: new Float64Array(N_LIVE),
+        velAvg: new Float64Array(N_LIVE),
+        R: 0.0,
+        psi: 0.0,
+        epRate: 0.0,
+        rTrace: [],
+      };
+
+      const kSlider = document.getElementById('kSlider');
+      const dSlider = document.getElementById('dSlider');
+      const wSlider = document.getElementById('wSlider');
+      const distSelect = document.getElementById('distSelect');
+      const yamlPreview = document.getElementById('yamlPreview');
+
+      const ringCanvas = document.getElementById('ringCanvas');
+      const phaseCanvas = document.getElementById('phaseCanvas');
+      const traceCanvas = document.getElementById('traceCanvas');
+
+      function randn() {
+        let u = 0, v = 0;
+        while (u === 0) u = Math.random();
+        while (v === 0) v = Math.random();
+        return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+      }
+
+      function computeKc() {
+        if (state.freqDist === 'lorentzian') return 2.0 * (state.gamma + state.D);
+        if (state.freqDist === 'identical' || state.gamma < 1e-6) return 2.0 * state.D;
+        const nQuad = 160;
+        const limit = 6.0 * state.gamma;
+        const dw = (2.0 * limit) / nQuad;
+        let integral = 0.0;
+        for (let i = 0; i <= nQuad; i++) {
+          const w = -limit + i * dw;
+          const g = Math.exp(-0.5 * (w / state.gamma) * (w / state.gamma)) /
+            (Math.sqrt(2.0 * Math.PI) * state.gamma);
+          const f = g * (state.D / (state.D * state.D + w * w));
+          integral += (i === 0 || i === nQuad ? 0.5 : 1.0) * f * dw;
+        }
+        return 2.0 / Math.max(1e-9, integral);
+      }
+
+      function exactR(K) {
+        const Kc = computeKc();
+        if (K <= Kc) return 0.0;
+        return Math.sqrt(Math.max(0.0, 1.0 - Kc / K));
+      }
+
+      function buildKuramotoExperimentYAML() {
+        const kStr = state.K.toFixed(2);
+        const dStr = state.D.toFixed(2);
+        const wStr = state.gamma.toFixed(2);
+        const distStr = state.freqDist;
+        const previewN = '400';
+        const paperN = '1600';
+
+        return [
+          'schema_version: "1.0"',
+          'experiment_id: thermo_kuramoto_noise_1d',
+          'arxiv_doi: "10.1103/RevModPhys.77.137"',
+          'domain: thermo',
+          'solver: thermo.kuramoto_noise_1d',
+          'seed: 42',
+          'physics:',
+          `  coupling_K: ${kStr}`,
+          `  noise_D: ${dStr}`,
+          `  freq_width: ${wStr}`,
+          `  freq_dist: ${distStr}`,
+          'compute_profiles:',
+          '  web_preview:',
+          `    n_oscillators: ${previewN}`,
+          '    dt: 0.02',
+          '    n_steps: 1800',
+          '    burn_in_frac: 0.4',
+          '  paper_grade:',
+          `    n_oscillators: ${paperN}`,
+          '    dt: 0.01',
+          '    n_steps: 6000',
+          '    burn_in_frac: 0.4',
+          'audit_thresholds:',
+          '  order_param_bounds_violation: 1.0e-12',
+          '  second_law_violation: 1.0e-2',
+          '  phase_wrap_error: 1.0e-12',
+          '  frequency_symmetry_error: 1.0e-12',
+          'observables:',
+          '  - name: thermo.kuramoto_order_parameter',
+          '  - name: thermo.kuramoto_critical_coupling',
+          '  - name: thermo.kuramoto_entropy_production',
+          'figures:',
+          '  - recipe: kuramoto_noise_synchronization',
+          '    style: nature_double',
+          '    export_tex_macros: true',
+          'sweep:',
+          '  physics.coupling_K: [0.6, 1.2, 1.6, 2.2, 3.0, 4.0]',
+        ].join('\n') + '\n';
+      }
+
+      function initFrequencies() {
+        for (let j = 0; j < N_LIVE; j++) {
+          const u = (j + 0.5) / N_LIVE;
+          if (state.freqDist === 'identical' || state.gamma < 1e-6) {
+            state.omega[j] = 0.0;
+          } else if (state.freqDist === 'lorentzian') {
+            state.omega[j] = state.gamma * Math.tan(Math.PI * (u - 0.5));
+            state.omega[j] = Math.max(-6.0, Math.min(6.0, state.omega[j]));
+          } else {
+            state.omega[j] = state.gamma * randn();
+          }
+        }
+        let meanW = 0.0;
+        for (let j = 0; j < N_LIVE; j++) meanW += state.omega[j];
+        meanW /= N_LIVE;
+        for (let j = 0; j < N_LIVE; j++) state.omega[j] -= meanW;
+      }
+
+      function resetPhases() {
+        for (let j = 0; j < N_LIVE; j++) {
+          state.theta[j] = Math.random() * 2.0 * Math.PI;
+          state.velAvg[j] = state.omega[j];
+        }
+        state.rTrace = [];
+        updateOrderParam();
+      }
+
+      function updateOrderParam() {
+        let sx = 0.0, sy = 0.0;
+        for (let j = 0; j < N_LIVE; j++) {
+          sx += Math.cos(state.theta[j]);
+          sy += Math.sin(state.theta[j]);
+        }
+        sx /= N_LIVE;
+        sy /= N_LIVE;
+        state.R = Math.hypot(sx, sy);
+        state.psi = Math.atan2(sy, sx);
+      }
+
+      function stepDynamics(subSteps) {
+        const noiseScale = Math.sqrt(2.0 * state.D * DT);
+        let epAccum = 0.0;
+        for (let s = 0; s < subSteps; s++) {
+          updateOrderParam();
+          let stepEp = 0.0;
+          for (let j = 0; j < N_LIVE; j++) {
+            const drift = state.omega[j] + state.K * state.R * Math.sin(state.psi - state.theta[j]);
+            const dTheta = drift * DT + noiseScale * randn();
+            state.theta[j] = (state.theta[j] + dTheta) % (2.0 * Math.PI);
+            if (state.theta[j] < 0) state.theta[j] += 2.0 * Math.PI;
+            const instVel = dTheta / DT;
+            state.velAvg[j] = 0.96 * state.velAvg[j] + 0.04 * drift;
+            stepEp += state.omega[j] * instVel;
+          }
+          epAccum += stepEp / (N_LIVE * Math.max(1e-4, state.D));
+        }
+        state.epRate = 0.92 * state.epRate + 0.08 * (epAccum / subSteps);
+        updateOrderParam();
+        state.rTrace.push(state.R);
+        if (state.rTrace.length > 220) state.rTrace.shift();
+      }
+
+      function updateUI() {
+        document.getElementById('kVal').textContent = state.K.toFixed(2);
+        document.getElementById('dVal').textContent = state.D.toFixed(2);
+        document.getElementById('wVal').textContent = state.gamma.toFixed(2);
+        document.getElementById('distVal').textContent = state.freqDist;
+        yamlPreview.textContent = buildKuramotoExperimentYAML();
+      }
+
+      function drawRing() {
+        const ctx = ringCanvas.getContext('2d');
+        const W = ringCanvas.width;
+        const H = ringCanvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        const cx = W * 0.5;
+        const cy = H * 0.5;
+        const rad = Math.min(W, H) * 0.38;
+
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(cx, cy, rad, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(cx - rad - 12, cy);
+        ctx.lineTo(cx + rad + 12, cy);
+        ctx.moveTo(cx, cy - rad - 12);
+        ctx.lineTo(cx, cy + rad + 12);
+        ctx.stroke();
+
+        const lockThresh = state.K * state.R;
+        let lockedCount = 0;
+        for (let j = 0; j < N_LIVE; j++) {
+          const isLocked = Math.abs(state.omega[j]) <= lockThresh + 1e-6;
+          if (isLocked) lockedCount += 1;
+          const x = cx + rad * Math.cos(state.theta[j]);
+          const y = cy - rad * Math.sin(state.theta[j]);
+          ctx.beginPath();
+          ctx.arc(x, y, isLocked ? 4.2 : 3.2, 0, Math.PI * 2);
+          ctx.fillStyle = isLocked ? 'rgba(15, 118, 110, 0.82)' : 'rgba(158, 42, 43, 0.58)';
+          ctx.fill();
+        }
+
+        const vx = cx + rad * state.R * Math.cos(state.psi);
+        const vy = cy - rad * state.R * Math.sin(state.psi);
+        ctx.strokeStyle = '#162D4C';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(cx, cy);
+        ctx.lineTo(vx, vy);
+        ctx.stroke();
+
+        ctx.beginPath();
+        ctx.arc(vx, vy, 5.5, 0, Math.PI * 2);
+        ctx.fillStyle = '#162D4C';
+        ctx.fill();
+
+        document.getElementById('metricLocked').textContent =
+          Math.round((100 * lockedCount) / N_LIVE) + '%';
+      }
+
+      function drawPhaseDiagram() {
+        const ctx = phaseCanvas.getContext('2d');
+        const W = phaseCanvas.width;
+        const H = phaseCanvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        const pad = { l: 42, r: 16, t: 18, b: 30 };
+        const pw = W - pad.l - pad.r;
+        const ph = H - pad.t - pad.b;
+
+        const kMax = 5.0;
+        const Kc = computeKc();
+        const xOf = (k) => pad.l + (k / kMax) * pw;
+        const yOf = (r) => pad.t + ph - r * ph;
+
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 1;
+        for (let g = 0; g <= 4; g++) {
+          const y = pad.t + ph - (g / 4) * ph;
+          ctx.beginPath();
+          ctx.moveTo(pad.l, y);
+          ctx.lineTo(W - pad.r, y);
+          ctx.stroke();
+        }
+
+        if (Kc <= kMax) {
+          const kx = xOf(Kc);
+          ctx.strokeStyle = '#9E2A2B';
+          ctx.lineWidth = 1.4;
+          ctx.setLineDash([4, 3]);
+          ctx.beginPath();
+          ctx.moveTo(kx, pad.t);
+          ctx.lineTo(kx, pad.t + ph);
+          ctx.stroke();
+          ctx.setLineDash([]);
+          ctx.fillStyle = '#9E2A2B';
+          ctx.font = '11px monospace';
+          ctx.textAlign = 'left';
+          ctx.fillText(`Kc=${Kc.toFixed(2)}`, Math.min(W - 72, kx + 4), pad.t + 14);
+        }
+
+        ctx.strokeStyle = '#0F766E';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let i = 0; i <= 100; i++) {
+          const k = (i / 100) * kMax;
+          const r = exactR(k);
+          const x = xOf(k);
+          const y = yOf(r);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        const curX = xOf(state.K);
+        const curY = yOf(state.R);
+        ctx.beginPath();
+        ctx.arc(curX, curY, 6, 0, Math.PI * 2);
+        ctx.fillStyle = '#162D4C';
+        ctx.fill();
+        ctx.strokeStyle = '#FFFFFF';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(pad.l, pad.t);
+        ctx.lineTo(pad.l, pad.t + ph);
+        ctx.lineTo(W - pad.r, pad.t + ph);
+        ctx.stroke();
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('Coupling K ∈ [0, 5] (click to tune)', pad.l + pw / 2, H - 8);
+      }
+
+      function drawTrace() {
+        const ctx = traceCanvas.getContext('2d');
+        const W = traceCanvas.width;
+        const H = traceCanvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        const padL = { l: 42, r: 20, t: 16, b: 26 };
+        const halfW = W * 0.52;
+        const pw1 = halfW - padL.l - padL.r;
+        const ph = H - padL.t - padL.b;
+
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 1;
+        for (let g = 0; g <= 2; g++) {
+          const y = padL.t + ph - (g / 2) * ph;
+          ctx.beginPath();
+          ctx.moveTo(padL.l, y);
+          ctx.lineTo(padL.l + pw1, y);
+          ctx.stroke();
+        }
+
+        if (state.rTrace.length > 1) {
+          ctx.strokeStyle = '#162D4C';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          for (let i = 0; i < state.rTrace.length; i++) {
+            const x = padL.l + (i / 219) * pw1;
+            const y = padL.t + ph - state.rTrace[i] * ph;
+            if (i === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(padL.l, padL.t);
+        ctx.lineTo(padL.l, padL.t + ph);
+        ctx.lineTo(padL.l + pw1, padL.t + ph);
+        ctx.stroke();
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('Live Order Parameter R(t)', padL.l + pw1 / 2, H - 7);
+
+        const x0 = halfW + 30;
+        const pw2 = W - x0 - 18;
+        const wMax = 3.2;
+        const mapX = (w) => x0 + ((w + wMax) / (2 * wMax)) * pw2;
+        const mapY = (v) => padL.t + ph * 0.5 - (v / wMax) * (ph * 0.48);
+
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.moveTo(mapX(-wMax), mapY(-wMax));
+        ctx.lineTo(mapX(wMax), mapY(wMax));
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        for (let j = 0; j < N_LIVE; j++) {
+          const w = state.omega[j];
+          const v = state.velAvg[j];
+          if (Math.abs(w) <= wMax && Math.abs(v) <= wMax) {
+            const isLocked = Math.abs(w) <= state.K * state.R + 1e-6;
+            ctx.beginPath();
+            ctx.arc(mapX(w), mapY(v), 2.8, 0, Math.PI * 2);
+            ctx.fillStyle = isLocked ? '#0F766E' : '#9E2A2B';
+            ctx.fill();
+          }
+        }
+
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(x0, padL.t);
+        ctx.lineTo(x0, padL.t + ph);
+        ctx.lineTo(x0 + pw2, padL.t + ph);
+        ctx.stroke();
+
+        ctx.fillStyle = '#475569';
+        ctx.fillText('Frequency Locking ⟨θ̇ⱼ⟩ vs ωⱼ', x0 + pw2 / 2, H - 7);
+      }
+
+      function renderTelemetry() {
+        const Kc = computeKc();
+        const rTh = exactR(state.K);
+        document.getElementById('metricR').textContent = state.R.toFixed(3);
+        document.getElementById('metricRTheory').textContent = `Exact R = ${rTh.toFixed(3)}`;
+        document.getElementById('metricKc').textContent = Kc.toFixed(2);
+        document.getElementById('metricEp').textContent = Math.max(0.0, state.epRate).toFixed(3);
+      }
+
+      phaseCanvas.addEventListener('click', (ev) => {
+        const rect = phaseCanvas.getBoundingClientRect();
+        const sx = ((ev.clientX - rect.left) / rect.width) * phaseCanvas.width;
+        const padL = 42, padR = 16;
+        const pw = phaseCanvas.width - padL - padR;
+        const frac = Math.max(0, Math.min(1, (sx - padL) / pw));
+        state.K = Math.round(frac * 5.0 * 20) / 20;
+        kSlider.value = String(state.K);
+        updateUI();
+      });
+
+      kSlider.addEventListener('input', () => { state.K = parseFloat(kSlider.value); updateUI(); });
+      dSlider.addEventListener('input', () => { state.D = parseFloat(dSlider.value); updateUI(); });
+      wSlider.addEventListener('input', () => {
+        state.gamma = parseFloat(wSlider.value);
+        initFrequencies();
+        updateUI();
+      });
+      distSelect.addEventListener('change', () => {
+        state.freqDist = distSelect.value;
+        initFrequencies();
+        updateUI();
+      });
+
+      document.getElementById('presetSync').addEventListener('click', () => {
+        state.K = 3.0; state.D = 0.3; state.gamma = 0.5; state.freqDist = 'lorentzian';
+        kSlider.value = '3.0'; dSlider.value = '0.3'; wSlider.value = '0.5'; distSelect.value = 'lorentzian';
+        initFrequencies(); updateUI();
+      });
+      document.getElementById('presetCrit').addEventListener('click', () => {
+        state.D = 0.3; state.gamma = 0.5; state.freqDist = 'lorentzian';
+        state.K = 1.6;
+        kSlider.value = '1.6'; dSlider.value = '0.3'; wSlider.value = '0.5'; distSelect.value = 'lorentzian';
+        initFrequencies(); updateUI();
+      });
+      document.getElementById('presetIncoh').addEventListener('click', () => {
+        state.K = 0.8; state.D = 0.3; state.gamma = 0.5; state.freqDist = 'lorentzian';
+        kSlider.value = '0.8'; dSlider.value = '0.3'; wSlider.value = '0.5'; distSelect.value = 'lorentzian';
+        initFrequencies(); updateUI();
+      });
+      document.getElementById('presetEq').addEventListener('click', () => {
+        state.K = 2.0; state.D = 0.3; state.gamma = 0.0; state.freqDist = 'identical';
+        kSlider.value = '2.0'; dSlider.value = '0.3'; wSlider.value = '0.0'; distSelect.value = 'identical';
+        initFrequencies(); updateUI();
+      });
+
+      const btnToggle = document.getElementById('btnToggle');
+      btnToggle.addEventListener('click', () => {
+        state.running = !state.running;
+        btnToggle.textContent = state.running ? 'Pause' : 'Resume';
+      });
+      document.getElementById('btnReset').addEventListener('click', resetPhases);
+      document.getElementById('btnDownloadYaml').addEventListener('click', () => {
+        const blob = new Blob([buildKuramotoExperimentYAML()], { type: 'text/yaml' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'thermo_kuramoto_noise_1d.yaml';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      function frame() {
+        if (state.running) {
+          stepDynamics(3);
+          renderTelemetry();
+          drawRing();
+          drawPhaseDiagram();
+          drawTrace();
+        }
+        requestAnimationFrame(frame);
+      }
+
+      initFrequencies();
+      resetPhases();
+      updateUI();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

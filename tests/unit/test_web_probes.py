@@ -46,16 +46,19 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         "non_hermitian_skin.html",
         "chern_insulator.html",
         "floquet_lindblad.html",
+        "anderson_mbl.html",
         "ising.html",
         "swendsen_wang.html",
         "wang_landau.html",
         "spin_glass_pt.html",
         "tasep.html",
+        "kpz_growth.html",
         "tur_ring.html",
         "stochastic_resetting.html",
         "abp_mips.html",
         "maxwell_demon.html",
         "brownian_heat_engine.html",
+        "kuramoto_sync.html",
     ]
     for name in expected:
         path = WEB_DIR / name
@@ -79,6 +82,9 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
     floquet_html = (WEB_DIR / "floquet_lindblad.html").read_text(encoding="utf-8")
     tasep_html = (WEB_DIR / "tasep.html").read_text(encoding="utf-8")
     engine_html = (WEB_DIR / "brownian_heat_engine.html").read_text(encoding="utf-8")
+    mbl_html = (WEB_DIR / "anderson_mbl.html").read_text(encoding="utf-8")
+    kpz_html = (WEB_DIR / "kpz_growth.html").read_text(encoding="utf-8")
+    kuramoto_html = (WEB_DIR / "kuramoto_sync.html").read_text(encoding="utf-8")
 
     for html in (
         gpe_html,
@@ -95,6 +101,9 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         floquet_html,
         tasep_html,
         engine_html,
+        mbl_html,
+        kpz_html,
+        kuramoto_html,
     ):
         assert 'href="index.html"' in html
         assert 'href="gpe_vortex.html"' in html
@@ -700,7 +709,159 @@ def test_brownian_heat_engine_probe_exported_yaml_is_schema_valid_and_runnable(
     assert "thermo.heat_engine_entropy_production" in artifact.observables
 
 
-def test_probe_hub_covers_all_fifteen_probes_and_metadata() -> None:
+def test_anderson_mbl_probe_exported_yaml_is_schema_valid_and_runnable(
+    tmp_path: Path,
+) -> None:
+    mbl_html = (WEB_DIR / "anderson_mbl.html").read_text(encoding="utf-8")
+    assert not re.search(r'<script[^>]+src="https?://', mbl_html)
+    assert not re.search(r'<link[^>]+href="https?://', mbl_html)
+    assert 'href="hub.html"' in mbl_html
+    assert 'href="anderson_mbl.html"' in mbl_html
+
+    yaml_text = _extract_js_yaml_template(
+        mbl_html,
+        "buildAndersonMBLExperimentYAML",
+        {
+            "jStr": "1.00",
+            "deltaStr": "1.00",
+            "wStr": "6.00",
+            "previewL": "6",
+            "paperL": "8",
+        },
+    )
+    spec_path = tmp_path / "quantum_anderson_mbl_1d_experiment.yaml"
+    spec_path.write_text(yaml_text, encoding="utf-8")
+
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec = runner._load_and_validate(spec_path)
+    assert spec["solver"] == "quantum.anderson_mbl_1d"
+    assert spec["domain"] == "quantum"
+    assert spec["arxiv_doi"] == "10.1103/PhysRevB.82.174411"
+    assert spec["figures"][0]["recipe"] == "anderson_mbl_1d_statistics"
+    assert get_recipe(spec["figures"][0]["recipe"]).name == "anderson_mbl_1d_statistics"
+
+    fast_spec = dict(spec)
+    fast_spec["compute_profiles"] = {
+        "web_preview": {
+            "L": 6,
+            "n_realizations": 6,
+            "n_times": 14,
+            "t_min": 0.1,
+            "t_max": 30.0,
+            "mid_fraction": 0.5,
+        },
+        "paper_grade": spec["compute_profiles"]["paper_grade"],
+    }
+    fast_path = tmp_path / "fast_mbl.yaml"
+    fast_path.write_text(yaml.safe_dump(fast_spec, sort_keys=False), encoding="utf-8")
+    artifact = runner.run_single(fast_path, profile="web_preview")
+    assert artifact.audit.passed
+    assert "quantum.mbl_level_spacing_ratio" in artifact.observables
+    assert "quantum.mbl_neel_imbalance" in artifact.observables
+    assert "quantum.mbl_entanglement_entropy" in artifact.observables
+
+
+def test_kpz_growth_probe_exported_yaml_is_schema_valid_and_runnable(
+    tmp_path: Path,
+) -> None:
+    kpz_html = (WEB_DIR / "kpz_growth.html").read_text(encoding="utf-8")
+    assert not re.search(r'<script[^>]+src="https?://', kpz_html)
+    assert not re.search(r'<link[^>]+href="https?://', kpz_html)
+    assert 'href="hub.html"' in kpz_html
+    assert 'href="kpz_growth.html"' in kpz_html
+
+    yaml_text = _extract_js_yaml_template(
+        kpz_html,
+        "buildKPZExperimentYAML",
+        {
+            "modelStr": "rsos",
+            "maxSlopeStr": "1",
+            "pDepStr": "0.50",
+            "previewL": "64",
+            "paperL": "128",
+        },
+    )
+    spec_path = tmp_path / "statphys_kpz_1d_growth_experiment.yaml"
+    spec_path.write_text(yaml_text, encoding="utf-8")
+
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec = runner._load_and_validate(spec_path)
+    assert spec["solver"] == "statphys.kpz_1d_growth"
+    assert spec["domain"] == "statphys"
+    assert spec["arxiv_doi"] == "10.1103/PhysRevLett.56.889"
+    assert spec["figures"][0]["recipe"] == "kpz_1d_family_vicsek"
+    assert get_recipe(spec["figures"][0]["recipe"]).name == "kpz_1d_family_vicsek"
+
+    fast_spec = dict(spec)
+    fast_spec["compute_profiles"] = {
+        "web_preview": {
+            "L": 48,
+            "n_realizations": 16,
+            "n_sweeps": 120,
+        },
+        "paper_grade": spec["compute_profiles"]["paper_grade"],
+    }
+    fast_path = tmp_path / "fast_kpz.yaml"
+    fast_path.write_text(yaml.safe_dump(fast_spec, sort_keys=False), encoding="utf-8")
+    artifact = runner.run_single(fast_path, profile="web_preview")
+    assert artifact.audit.passed
+    assert "statphys.kpz_growth_exponent" in artifact.observables
+    assert "statphys.kpz_saturation_width" in artifact.observables
+    assert "statphys.kpz_height_skewness" in artifact.observables
+
+
+def test_kuramoto_sync_probe_exported_yaml_is_schema_valid_and_runnable(
+    tmp_path: Path,
+) -> None:
+    kuramoto_html = (WEB_DIR / "kuramoto_sync.html").read_text(encoding="utf-8")
+    assert not re.search(r'<script[^>]+src="https?://', kuramoto_html)
+    assert not re.search(r'<link[^>]+href="https?://', kuramoto_html)
+    assert 'href="hub.html"' in kuramoto_html
+    assert 'href="kuramoto_sync.html"' in kuramoto_html
+
+    yaml_text = _extract_js_yaml_template(
+        kuramoto_html,
+        "buildKuramotoExperimentYAML",
+        {
+            "kStr": "3.00",
+            "dStr": "0.30",
+            "wStr": "0.50",
+            "distStr": "lorentzian",
+            "previewN": "400",
+            "paperN": "1600",
+        },
+    )
+    spec_path = tmp_path / "thermo_kuramoto_noise_1d_experiment.yaml"
+    spec_path.write_text(yaml_text, encoding="utf-8")
+
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec = runner._load_and_validate(spec_path)
+    assert spec["solver"] == "thermo.kuramoto_noise_1d"
+    assert spec["domain"] == "thermo"
+    assert spec["arxiv_doi"] == "10.1103/RevModPhys.77.137"
+    assert spec["figures"][0]["recipe"] == "kuramoto_noise_synchronization"
+    assert get_recipe(spec["figures"][0]["recipe"]).name == "kuramoto_noise_synchronization"
+
+    fast_spec = dict(spec)
+    fast_spec["compute_profiles"] = {
+        "web_preview": {
+            "n_oscillators": 160,
+            "dt": 0.025,
+            "n_steps": 450,
+            "burn_in_frac": 0.4,
+        },
+        "paper_grade": spec["compute_profiles"]["paper_grade"],
+    }
+    fast_path = tmp_path / "fast_kuramoto.yaml"
+    fast_path.write_text(yaml.safe_dump(fast_spec, sort_keys=False), encoding="utf-8")
+    artifact = runner.run_single(fast_path, profile="web_preview")
+    assert artifact.audit.passed
+    assert "thermo.kuramoto_order_parameter" in artifact.observables
+    assert "thermo.kuramoto_critical_coupling" in artifact.observables
+    assert "thermo.kuramoto_entropy_production" in artifact.observables
+
+
+def test_probe_hub_covers_all_eighteen_probes_and_metadata() -> None:
     registered_solvers = set(DefaultExperimentRunner()._solvers.keys())
 
     hub_path = WEB_DIR / "hub.html"
@@ -719,16 +880,19 @@ def test_probe_hub_covers_all_fifteen_probes_and_metadata() -> None:
         ("non_hermitian_skin.html", "quantum.non_hermitian_skin_1d", "non_hermitian_skin_1d_spectrum"),
         ("chern_insulator.html", "quantum.chern_insulator_2d", "chern_insulator_2d_topology"),
         ("floquet_lindblad.html", "quantum.floquet_lindblad_1d", "floquet_lindblad_1d_ness"),
+        ("anderson_mbl.html", "quantum.anderson_mbl_1d", "anderson_mbl_1d_statistics"),
         ("ising.html", "statphys.ising_2d_mc", "ising_2d_order_parameter"),
         ("swendsen_wang.html", "statphys.swendsen_wang_2d", "swendsen_wang_2d_cluster_dynamics"),
         ("wang_landau.html", "statphys.wang_landau_ising_2d", "wang_landau_2d_dos"),
         ("spin_glass_pt.html", "statphys.spin_glass_2d_pt", "spin_glass_2d_pt_overlap"),
         ("tasep.html", "statphys.tasep_1d", "tasep_1d_phase_diagram"),
+        ("kpz_growth.html", "statphys.kpz_1d_growth", "kpz_1d_family_vicsek"),
         ("tur_ring.html", "thermo.tur_ring_1d", "tur_ring_1d_precision_bound"),
         ("stochastic_resetting.html", "thermo.stochastic_resetting_1d", "stochastic_resetting_1d_mfpt"),
         ("abp_mips.html", "thermo.abp_mips_2d", "abp_mips_2d_phase"),
         ("maxwell_demon.html", "thermo.maxwell_demon_1d", "maxwell_demon_1d_info_engine"),
         ("brownian_heat_engine.html", "thermo.brownian_heat_engine_1d", "brownian_heat_engine_tradeoff"),
+        ("kuramoto_sync.html", "thermo.kuramoto_noise_1d", "kuramoto_noise_synchronization"),
     ]
     for filename, solver_id, recipe_name in expected_probes:
         assert f'href="{filename}"' in html, f"hub.html missing href to {filename}"
@@ -741,6 +905,6 @@ def test_probe_hub_covers_all_fifteen_probes_and_metadata() -> None:
     for domain in ("all", "quantum", "statphys", "thermo"):
         assert f'data-domain="{domain}"' in html
     cli_paths = re.findall(r'data-cli="phasebench run (reproductions/[^"]+)"', html)
-    assert len(cli_paths) == 15, f"Expected 15 CLI paths in hub.html, found {len(cli_paths)}"
+    assert len(cli_paths) == 18, f"Expected 18 CLI paths in hub.html, found {len(cli_paths)}"
     for rel_spec in cli_paths:
         assert (REPO_ROOT / rel_spec).is_file(), f"Missing reproduction spec referenced by hub: {rel_spec}"

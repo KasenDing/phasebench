@@ -81,7 +81,7 @@ Goal: instant physical intuition with zero install, exporting schema-valid `expe
 - [x] **(v0.7.0)** Interactive 1D open-boundary TASEP probe (`web/tasep.html`) with live exclusion hopping track, space-time kymograph, clickable `(α, β)` LD/HD/MC phase diagram, exact finite-`L` DEHP shock density profiles, and schema-valid YAML export
 - [x] **(v0.7.0)** Interactive 1D Brownian stochastic heat engine probe (`web/brownian_heat_engine.html`) with live breathing harmonic trap, `(κ, ⟨x²⟩)` work indicator loop, interactive Carnot/Stirling `P(τ)`–`η(τ)` trade-off vs. Carnot & Curzon–Ahlborn bounds, completing the 5 × 3 = 15 symmetric probe hub
 - [x] Unified three-domain probe hub (`web/hub.html`) with live domain filtering, instant search, and CLI copy
-- [ ] **(v0.8.0)** 3 new zero-backend probes (`web/anderson_mbl.html`, `web/kpz_growth.html`, `web/kuramoto_sync.html`) expanding `web/hub.html` to a symmetric **6 × 3 = 18** matrix
+- [x] **(v0.8.0)** 3 new zero-backend probes (`web/anderson_mbl.html`, `web/kpz_growth.html`, `web/kuramoto_sync.html`) expanding `web/hub.html` to a symmetric **6 × 3 = 18** matrix
 - [ ] **(v0.8.0)** Automated GitHub Pages deployment (`.github/workflows/pages.yml`, requires `workflow` scope) to host `web/hub.html` live
 - [ ] **(v0.8.0+)** Optional WebGL2 / WebGPU compute path for high-resolution 2D lattices (`512x512`) and large active-matter swarms
 

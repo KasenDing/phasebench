@@ -1,0 +1,1087 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhaseBench · 1D Disordered Spin-Chain Many-Body Localization Probe</title>
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --border: #DCE2E8;
+      --text: #1A202C;
+      --muted: #5A6778;
+      --navy: #162D4C;
+      --teal: #0F766E;
+      --crimson: #9E2A2B;
+      --slate: #475569;
+      --amber: #B45309;
+      --mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+      color: var(--navy);
+    }
+    .brand span {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .nav-links {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      font-size: 11px;
+      font-family: var(--mono);
+      text-decoration: none;
+      color: var(--navy);
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg);
+    }
+    .nav-links a.active {
+      background: var(--navy);
+      color: #FFFFFF;
+      border-color: var(--navy);
+    }
+    main {
+      max-width: 1320px;
+      margin: 20px auto;
+      padding: 0 20px 36px;
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 18px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--navy);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .control-group { margin-bottom: 12px; }
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    .control-header .val {
+      font-family: var(--mono);
+      font-weight: 600;
+      color: var(--navy);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--navy);
+      cursor: pointer;
+    }
+    select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--bg);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text);
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    button {
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--navy);
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    button:hover { background: #EBF1F6; }
+    button.primary {
+      background: var(--navy);
+      color: #FFFFFF;
+      border-color: var(--navy);
+    }
+    button.primary:hover { background: #0E1F36; }
+    button.teal {
+      background: var(--teal);
+      color: #FFFFFF;
+      border-color: var(--teal);
+    }
+    button.teal:hover { background: #0B5E58; }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .btn-row button { flex: 1; }
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 720px) {
+      .telemetry-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+    .metric .label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .metric .value {
+      font-family: var(--mono);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-top: 2px;
+    }
+    .metric .sub {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .canvas-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 14px;
+    }
+    @media (max-width: 820px) {
+      .canvas-grid { grid-template-columns: 1fr; }
+    }
+    .canvas-box {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      background: #FFFFFF;
+    }
+    .canvas-box.full { grid-column: 1 / -1; }
+    .canvas-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .canvas-title span {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    canvas {
+      width: 100%;
+      display: block;
+      border-radius: 4px;
+      background: #FAFBFD;
+    }
+    .note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+    pre.yaml-preview {
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 12px 14px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      overflow-x: auto;
+      margin: 10px 0 0;
+      max-height: 280px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PhaseBench · 1D Anderson / Many-Body Localization</h1>
+      <span>quantum.anderson_mbl_1d · Pal &amp; Huse (2010)</span>
+    </div>
+    <nav class="nav-links" aria-label="Probe navigation">
+      <a href="hub.html">Hub (18)</a>
+      <a href="index.html">TDSE 2D</a>
+      <a href="gpe_vortex.html">GPE Vortex</a>
+      <a href="non_hermitian_skin.html">NH Skin</a>
+      <a href="chern_insulator.html">Chern 2D</a>
+      <a href="floquet_lindblad.html">Floquet NESS</a>
+      <a href="anderson_mbl.html" class="active">MBL 1D</a>
+      <a href="ising.html">Ising 2D</a>
+      <a href="swendsen_wang.html">Swendsen–Wang</a>
+      <a href="wang_landau.html">Wang–Landau</a>
+      <a href="spin_glass_pt.html">Spin Glass PT</a>
+      <a href="tasep.html">TASEP 1D</a>
+      <a href="kpz_growth.html">KPZ 1D</a>
+      <a href="tur_ring.html">TUR Ring</a>
+      <a href="stochastic_resetting.html">Resetting</a>
+      <a href="abp_mips.html">ABP MIPS</a>
+      <a href="maxwell_demon.html">Maxwell Demon</a>
+      <a href="brownian_heat_engine.html">Heat Engine</a>
+      <a href="kuramoto_sync.html">Kuramoto Sync</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="card" aria-label="MBL Controls">
+      <h2>Hamiltonian Parameters</h2>
+
+      <div class="preset-grid">
+        <button type="button" id="presetErgodic">Ergodic (W=0.5)</button>
+        <button type="button" id="presetCross">Crossover (W=3.2)</button>
+        <button type="button" id="presetMBL">Deep MBL (W=6.0)</button>
+        <button type="button" id="presetAnderson">Anderson (Δ=0)</button>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <label for="wSlider">Disorder strength W</label>
+          <span class="val" id="wVal">6.00</span>
+        </div>
+        <input id="wSlider" type="range" min="0.2" max="10.0" step="0.1" value="6.0" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <label for="deltaSlider">XXZ interaction Δ</label>
+          <span class="val" id="deltaVal">1.00</span>
+        </div>
+        <input id="deltaSlider" type="range" min="0.0" max="2.5" step="0.05" value="1.0" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <label for="jSlider">Spin exchange J</label>
+          <span class="val" id="jVal">1.00</span>
+        </div>
+        <input id="jSlider" type="range" min="0.5" max="2.0" step="0.05" value="1.0" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <label for="lSelect">Export chain length L</label>
+          <span class="val" id="lVal">8</span>
+        </div>
+        <select id="lSelect">
+          <option value="6">L = 6 (dim = 20, instant)</option>
+          <option value="8" selected>L = 8 (dim = 70, web_preview)</option>
+          <option value="10">L = 10 (dim = 252, paper_grade)</option>
+        </select>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="primary" id="btnToggle">Pause</button>
+        <button type="button" id="btnResample">New Disorder</button>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="teal" id="btnDownloadYaml">Download experiment.yaml</button>
+      </div>
+
+      <p class="note">
+        Live browser ED solves the exact <strong>L = 6</strong> (<em>S<sub>z</sub></em> = 0, dim = 20)
+        random-field XXZ Hamiltonian across 16 disorder realizations using Jacobi diagonalization,
+        computing exact level-spacing ratio <code>⟨r⟩</code>, Néel imbalance <code>I(t)</code>,
+        and half-chain entanglement entropy <code>S(t)</code>.
+      </p>
+
+      <pre class="yaml-preview" id="yamlPreview"></pre>
+    </section>
+
+    <section class="card" aria-label="MBL Live Diagnostics">
+      <h2>Live Exact-Diagonalization Telemetry</h2>
+
+      <div class="telemetry-grid">
+        <div class="metric">
+          <div class="label">Spacing Ratio ⟨r⟩</div>
+          <div class="value" id="metricR">—</div>
+          <div class="sub">GOE 0.531 · Poisson 0.386</div>
+        </div>
+        <div class="metric">
+          <div class="label">Late Imbalance I∞</div>
+          <div class="value" id="metricI">—</div>
+          <div class="sub">0 thermal · &gt;0 localized</div>
+        </div>
+        <div class="metric">
+          <div class="label">Late Entropy S∞</div>
+          <div class="value" id="metricS">—</div>
+          <div class="sub">Page ≈ 1.55 nats (L=6)</div>
+        </div>
+        <div class="metric">
+          <div class="label">Regime</div>
+          <div class="value" id="metricRegime">—</div>
+          <div class="sub" id="metricTime">t = 0.0</div>
+        </div>
+      </div>
+
+      <div class="canvas-grid">
+        <div class="canvas-box full">
+          <div class="canvas-title">
+            Live Néel State Local Magnetization ⟨σᵢᶻ(t)⟩ Across Chain Sites
+            <span id="chainSubtitle">Initial state |↑↓↑↓↑↓⟩ · memory retention vs. thermalization</span>
+          </div>
+          <canvas id="chainCanvas" width="840" height="120"></canvas>
+        </div>
+
+        <div class="canvas-box">
+          <div class="canvas-title">
+            Adjacent Level-Spacing Distribution P(r)
+            <span>Exact 16-sample mid-spectrum histogram</span>
+          </div>
+          <canvas id="spacingCanvas" width="410" height="250"></canvas>
+        </div>
+
+        <div class="canvas-box">
+          <div class="canvas-title">
+            Néel Imbalance I(t) &amp; Half-Chain Entropy S(t)
+            <span>Log-time evolution t ∈ [0.1, 60]</span>
+          </div>
+          <canvas id="dynamicsCanvas" width="410" height="250"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      'use strict';
+
+      // --- Seeded PRNG (Mulberry32) for deterministic disorder realizations ---
+      function mulberry32(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6D2B79F5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+
+      // --- Generate Sz = 0 basis for L = 6 (20 states) ---
+      const L_LIVE = 6;
+      const BASIS = [];
+      const STATE_TO_IDX = new Map();
+      for (let mask = 0; mask < (1 << L_LIVE); mask++) {
+        let bits = 0;
+        for (let b = 0; b < L_LIVE; b++) {
+          if ((mask >> b) & 1) bits += 1;
+        }
+        if (bits === L_LIVE / 2) {
+          STATE_TO_IDX.set(mask, BASIS.length);
+          BASIS.push(mask);
+        }
+      }
+      const DIM = BASIS.length; // 20
+      const NEEL_MASK = 0b101010;
+      const NEEL_IDX = STATE_TO_IDX.get(NEEL_MASK);
+
+      // --- Jacobi eigensolver for small real symmetric matrices (n x n) ---
+      function jacobiEigen(A, n) {
+        const M = new Float64Array(A);
+        const V = new Float64Array(n * n);
+        for (let i = 0; i < n; i++) V[i * n + i] = 1.0;
+
+        for (let iter = 0; iter < 60; iter++) {
+          let maxOff = 0.0;
+          let p = 0;
+          let q = 1;
+          for (let i = 0; i < n; i++) {
+            for (let j = i + 1; j < n; j++) {
+              const val = Math.abs(M[i * n + j]);
+              if (val > maxOff) {
+                maxOff = val;
+                p = i;
+                q = j;
+              }
+            }
+          }
+          if (maxOff < 1e-11) break;
+
+          const app = M[p * n + p];
+          const aqq = M[q * n + q];
+          const apq = M[p * n + q];
+          const tau = (aqq - app) / (2.0 * apq);
+          const t = tau >= 0
+            ? 1.0 / (tau + Math.sqrt(1.0 + tau * tau))
+            : -1.0 / (-tau + Math.sqrt(1.0 + tau * tau));
+          const c = 1.0 / Math.sqrt(1.0 + t * t);
+          const s = t * c;
+
+          M[p * n + p] = app - t * apq;
+          M[q * n + q] = aqq + t * apq;
+          M[p * n + q] = 0.0;
+          M[q * n + p] = 0.0;
+
+          for (let k = 0; k < n; k++) {
+            if (k !== p && k !== q) {
+              const mkp = M[k * n + p];
+              const mkq = M[k * n + q];
+              M[k * n + p] = c * mkp - s * mkq;
+              M[p * n + k] = M[k * n + p];
+              M[k * n + q] = s * mkp + c * mkq;
+              M[q * n + k] = M[k * n + q];
+            }
+          }
+          for (let k = 0; k < n; k++) {
+            const vkp = V[k * n + p];
+            const vkq = V[k * n + q];
+            V[k * n + p] = c * vkp - s * vkq;
+            V[k * n + q] = s * vkp + c * vkq;
+          }
+        }
+
+        const evals = new Float64Array(n);
+        const order = Array.from({ length: n }, (_, i) => i);
+        for (let i = 0; i < n; i++) evals[i] = M[i * n + i];
+        order.sort((a, b) => evals[a] - evals[b]);
+
+        const sortedVals = new Float64Array(n);
+        const sortedVecs = new Float64Array(n * n);
+        for (let col = 0; col < n; col++) {
+          const orig = order[col];
+          sortedVals[col] = evals[orig];
+          for (let row = 0; row < n; row++) {
+            sortedVecs[row * n + col] = V[row * n + orig];
+          }
+        }
+        return { vals: sortedVals, vecs: sortedVecs };
+      }
+
+      // --- Build open-boundary disordered XXZ Hamiltonian in Sz = 0 sector ---
+      function buildHamiltonian(J, Delta, hFields) {
+        const H = new Float64Array(DIM * DIM);
+        for (let idx = 0; idx < DIM; idx++) {
+          const state = BASIS[idx];
+          let diag = 0.0;
+          for (let site = 0; site < L_LIVE; site++) {
+            const sz = ((state >> site) & 1) ? 0.5 : -0.5;
+            diag += hFields[site] * sz;
+          }
+          for (let site = 0; site < L_LIVE - 1; site++) {
+            const b1 = (state >> site) & 1;
+            const b2 = (state >> (site + 1)) & 1;
+            const sz1 = b1 ? 0.5 : -0.5;
+            const sz2 = b2 ? 0.5 : -0.5;
+            diag += J * Delta * sz1 * sz2;
+            if (b1 !== b2) {
+              const flipped = state ^ ((1 << site) | (1 << (site + 1)));
+              const target = STATE_TO_IDX.get(flipped);
+              H[idx * DIM + target] += 0.5 * J;
+            }
+          }
+          H[idx * DIM + idx] = diag;
+        }
+        return H;
+      }
+
+      // --- Compute half-chain von Neumann entanglement entropy S_A for L = 6 ---
+      function halfChainEntropy(psiRe, psiIm) {
+        const nA = 8;
+        const rhoRe = new Float64Array(nA * nA);
+        const sectors = [[], [], [], []];
+        for (let a = 0; a < 8; a++) {
+          const pop = (a & 1) + ((a >> 1) & 1) + ((a >> 2) & 1);
+          sectors[pop].push(a);
+        }
+        let entropy = 0.0;
+        for (let pop = 0; pop <= 3; pop++) {
+          const leftStates = sectors[pop];
+          const rightStates = sectors[3 - pop];
+          const d = leftStates.length;
+          const rRe = new Float64Array(d * d);
+          const rIm = new Float64Array(d * d);
+          for (let i = 0; i < d; i++) {
+            for (let j = 0; j < d; j++) {
+              let sumRe = 0.0;
+              let sumIm = 0.0;
+              for (let k = 0; k < rightStates.length; k++) {
+                const maskI = leftStates[i] | (rightStates[k] << 3);
+                const maskJ = leftStates[j] | (rightStates[k] << 3);
+                const idxI = STATE_TO_IDX.get(maskI);
+                const idxJ = STATE_TO_IDX.get(maskJ);
+                const aR = psiRe[idxI], aI = psiIm[idxI];
+                const bR = psiRe[idxJ], bI = psiIm[idxJ];
+                sumRe += aR * bR + aI * bI;
+                sumIm += aI * bR - aR * bI;
+              }
+              rRe[i * d + j] = sumRe;
+              rIm[i * d + j] = sumIm;
+            }
+          }
+          if (d === 1) {
+            const p = rRe[0];
+            if (p > 1e-12) entropy -= p * Math.log(p);
+          } else {
+            const m2 = 2 * d;
+            const sym = new Float64Array(m2 * m2);
+            for (let i = 0; i < d; i++) {
+              for (let j = 0; j < d; j++) {
+                sym[i * m2 + j] = rRe[i * d + j];
+                sym[(i + d) * m2 + (j + d)] = rRe[i * d + j];
+                sym[i * m2 + (j + d)] = -rIm[i * d + j];
+                sym[(i + d) * m2 + j] = rIm[i * d + j];
+              }
+            }
+            const eig = jacobiEigen(sym, m2);
+            for (let k = 0; k < m2; k += 2) {
+              const p = 0.5 * (eig.vals[k] + eig.vals[k + 1]);
+              if (p > 1e-12) entropy -= p * Math.log(p);
+            }
+          }
+        }
+        return entropy;
+      }
+
+      // --- State & UI refs ---
+      const state = {
+        W: 6.0,
+        Delta: 1.0,
+        J: 1.0,
+        exportL: 8,
+        seed: 42,
+        running: true,
+        timeIndex: 0,
+        times: [],
+        imbalanceCurve: [],
+        entropyCurve: [],
+        siteMagnetization: [],
+        rSamples: [],
+        meanR: 0.39,
+        lateI: 0.65,
+        lateS: 0.60,
+      };
+
+      const N_TIMES = 32;
+      for (let i = 0; i < N_TIMES; i++) {
+        const logT = Math.log(0.1) + (i / (N_TIMES - 1)) * (Math.log(60.0) - Math.log(0.1));
+        state.times.push(Math.exp(logT));
+      }
+
+      const wSlider = document.getElementById('wSlider');
+      const deltaSlider = document.getElementById('deltaSlider');
+      const jSlider = document.getElementById('jSlider');
+      const lSelect = document.getElementById('lSelect');
+      const wVal = document.getElementById('wVal');
+      const deltaVal = document.getElementById('deltaVal');
+      const jVal = document.getElementById('jVal');
+      const lVal = document.getElementById('lVal');
+      const yamlPreview = document.getElementById('yamlPreview');
+
+      const chainCanvas = document.getElementById('chainCanvas');
+      const spacingCanvas = document.getElementById('spacingCanvas');
+      const dynamicsCanvas = document.getElementById('dynamicsCanvas');
+
+      // --- Schema-valid ExperimentSpec YAML builder ---
+      function buildAndersonMBLExperimentYAML() {
+        const jStr = state.J.toFixed(2);
+        const deltaStr = state.Delta.toFixed(2);
+        const wStr = state.W.toFixed(2);
+        const previewL = String(state.exportL);
+        const paperL = String(Math.min(12, state.exportL + 2));
+
+        return [
+          'schema_version: "1.0"',
+          'experiment_id: quantum_anderson_mbl_1d',
+          'arxiv_doi: "10.1103/PhysRevB.82.174411"',
+          'domain: quantum',
+          'solver: quantum.anderson_mbl_1d',
+          'seed: 42',
+          'physics:',
+          `  J: ${jStr}`,
+          `  Delta: ${deltaStr}`,
+          `  W: ${wStr}`,
+          'compute_profiles:',
+          '  web_preview:',
+          `    L: ${previewL}`,
+          '    n_realizations: 16',
+          '    n_times: 28',
+          '    t_min: 0.1',
+          '    t_max: 60.0',
+          '    mid_fraction: 0.5',
+          '  paper_grade:',
+          `    L: ${paperL}`,
+          '    n_realizations: 40',
+          '    n_times: 36',
+          '    t_min: 0.1',
+          '    t_max: 100.0',
+          '    mid_fraction: 0.5',
+          'audit_thresholds:',
+          '  hermiticity_error: 1.0e-12',
+          '  orthonormality_error: 1.0e-10',
+          '  unitarity_norm_error: 1.0e-10',
+          '  initial_neel_imbalance_error: 1.0e-12',
+          'observables:',
+          '  - name: quantum.mbl_level_spacing_ratio',
+          '  - name: quantum.mbl_neel_imbalance',
+          '  - name: quantum.mbl_entanglement_entropy',
+          'figures:',
+          '  - recipe: anderson_mbl_1d_statistics',
+          '    style: nature_double',
+          '    export_tex_macros: true',
+          'sweep:',
+          '  physics.W: [0.5, 2.0, 4.0, 8.0]',
+        ].join('\n') + '\n';
+      }
+
+      // --- Solve 16-realization disorder ensemble ---
+      function recomputeEnsemble() {
+        const rng = mulberry32(state.seed);
+        const nReal = 16;
+        const imbSum = new Float64Array(N_TIMES);
+        const entSum = new Float64Array(N_TIMES);
+        const siteMag = Array.from({ length: N_TIMES }, () => new Float64Array(L_LIVE));
+        const rSamples = [];
+
+        const psiRe = new Float64Array(DIM);
+        const psiIm = new Float64Array(DIM);
+
+        for (let r = 0; r < nReal; r++) {
+          const hFields = new Float64Array(L_LIVE);
+          for (let s = 0; s < L_LIVE; s++) {
+            hFields[s] = (2.0 * rng() - 1.0) * state.W;
+          }
+          const H = buildHamiltonian(state.J, state.Delta, hFields);
+          const { vals, vecs } = jacobiEigen(H, DIM);
+
+          const lo = Math.floor(DIM * 0.25);
+          const hi = Math.floor(DIM * 0.75);
+          for (let k = lo + 1; k < hi - 1; k++) {
+            const s1 = vals[k] - vals[k - 1];
+            const s2 = vals[k + 1] - vals[k];
+            const mx = Math.max(s1, s2);
+            if (mx > 1e-12) rSamples.push(Math.min(s1, s2) / mx);
+          }
+
+          const coeffs = new Float64Array(DIM);
+          for (let n = 0; n < DIM; n++) {
+            coeffs[n] = vecs[NEEL_IDX * DIM + n];
+          }
+
+          for (let ti = 0; ti < N_TIMES; ti++) {
+            const t = state.times[ti];
+            psiRe.fill(0.0);
+            psiIm.fill(0.0);
+            for (let n = 0; n < DIM; n++) {
+              const cn = coeffs[n];
+              const ph = -vals[n] * t;
+              const cRe = cn * Math.cos(ph);
+              const cIm = cn * Math.sin(ph);
+              for (let row = 0; row < DIM; row++) {
+                const v = vecs[row * DIM + n];
+                psiRe[row] += v * cRe;
+                psiIm[row] += v * cIm;
+              }
+            }
+
+            let imb = 0.0;
+            for (let row = 0; row < DIM; row++) {
+              const prob = psiRe[row] * psiRe[row] + psiIm[row] * psiIm[row];
+              const mask = BASIS[row];
+              for (let site = 0; site < L_LIVE; site++) {
+                const sz = ((mask >> site) & 1) ? 1.0 : -1.0;
+                const neelSign = ((NEEL_MASK >> site) & 1) ? 1.0 : -1.0;
+                siteMag[ti][site] += prob * sz;
+                imb += prob * sz * neelSign;
+              }
+            }
+            imbSum[ti] += imb / L_LIVE;
+            entSum[ti] += halfChainEntropy(psiRe, psiIm);
+          }
+        }
+
+        state.imbalanceCurve = Array.from(imbSum, (v) => v / nReal);
+        state.entropyCurve = Array.from(entSum, (v) => v / nReal);
+        state.siteMagnetization = siteMag.map((arr) => Array.from(arr, (v) => v / nReal));
+        state.rSamples = rSamples;
+        state.meanR = rSamples.reduce((a, b) => a + b, 0) / Math.max(1, rSamples.length);
+
+        const tailStart = Math.floor(N_TIMES * 0.7);
+        let iSum = 0.0;
+        let sSum = 0.0;
+        for (let k = tailStart; k < N_TIMES; k++) {
+          iSum += state.imbalanceCurve[k];
+          sSum += state.entropyCurve[k];
+        }
+        const tailCount = N_TIMES - tailStart;
+        state.lateI = iSum / tailCount;
+        state.lateS = sSum / tailCount;
+
+        updateUI();
+        drawSpacingHistogram();
+        drawDynamics();
+        drawChainAtTime(state.timeIndex);
+      }
+
+      function updateUI() {
+        wVal.textContent = state.W.toFixed(2);
+        deltaVal.textContent = state.Delta.toFixed(2);
+        jVal.textContent = state.J.toFixed(2);
+        lVal.textContent = String(state.exportL);
+        document.getElementById('metricR').textContent = state.meanR.toFixed(3);
+        document.getElementById('metricI').textContent = state.lateI.toFixed(3);
+        document.getElementById('metricS').textContent = state.lateS.toFixed(3);
+
+        let regime = 'Crossover';
+        if (state.Delta < 0.05 && state.W > 1.0) regime = 'Anderson';
+        else if (state.meanR >= 0.49 && state.lateI < 0.15) regime = 'Ergodic (GOE)';
+        else if (state.meanR <= 0.43 && state.lateI > 0.25) regime = 'MBL (Poisson)';
+        document.getElementById('metricRegime').textContent = regime;
+
+        yamlPreview.textContent = buildAndersonMBLExperimentYAML();
+      }
+
+      function drawChainAtTime(ti) {
+        const ctx = chainCanvas.getContext('2d');
+        const W = chainCanvas.width;
+        const H = chainCanvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        const mags = state.siteMagnetization[ti] || new Array(L_LIVE).fill(0);
+        const tNow = state.times[ti] || 0.1;
+        document.getElementById('metricTime').textContent = `t = ${tNow.toFixed(2)}`;
+
+        const padX = 70;
+        const spacing = (W - 2 * padX) / (L_LIVE - 1);
+        const cy = H * 0.54;
+
+        ctx.strokeStyle = '#CBD5E1';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(padX, cy);
+        ctx.lineTo(W - padX, cy);
+        ctx.stroke();
+
+        for (let i = 0; i < L_LIVE; i++) {
+          const x = padX + i * spacing;
+          const m = mags[i];
+          const barH = Math.abs(m) * 34;
+
+          ctx.fillStyle = m >= 0 ? '#0F766E' : '#9E2A2B';
+          ctx.globalAlpha = 0.25 + 0.7 * Math.abs(m);
+          if (m >= 0) {
+            ctx.fillRect(x - 16, cy - barH, 32, barH);
+          } else {
+            ctx.fillRect(x - 16, cy, 32, barH);
+          }
+          ctx.globalAlpha = 1.0;
+
+          ctx.beginPath();
+          ctx.arc(x, cy, 11, 0, Math.PI * 2);
+          ctx.fillStyle = m >= 0 ? '#0F766E' : '#9E2A2B';
+          ctx.fill();
+          ctx.strokeStyle = '#FFFFFF';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+
+          ctx.fillStyle = '#FFFFFF';
+          ctx.font = 'bold 11px monospace';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(m >= 0 ? '↑' : '↓', x, cy + 0.5);
+
+          ctx.fillStyle = '#475569';
+          ctx.font = '11px monospace';
+          ctx.fillText(`j=${i + 1} (${m >= 0 ? '+' : ''}${m.toFixed(2)})`, x, H - 12);
+        }
+      }
+
+      function drawSpacingHistogram() {
+        const ctx = spacingCanvas.getContext('2d');
+        const W = spacingCanvas.width;
+        const H = spacingCanvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        const pad = { l: 42, r: 16, t: 18, b: 32 };
+        const pw = W - pad.l - pad.r;
+        const ph = H - pad.t - pad.b;
+
+        const bins = 12;
+        const counts = new Float64Array(bins);
+        for (const r of state.rSamples) {
+          const b = Math.min(bins - 1, Math.floor(r * bins));
+          counts[b] += 1;
+        }
+        const total = Math.max(1, state.rSamples.length);
+        const bw = 1.0 / bins;
+        const yMax = 2.4;
+
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 1;
+        for (let g = 0; g <= 4; g++) {
+          const y = pad.t + ph - (g / 4) * ph;
+          ctx.beginPath();
+          ctx.moveTo(pad.l, y);
+          ctx.lineTo(W - pad.r, y);
+          ctx.stroke();
+        }
+
+        ctx.fillStyle = 'rgba(22, 45, 76, 0.28)';
+        ctx.strokeStyle = '#162D4C';
+        ctx.lineWidth = 1;
+        for (let b = 0; b < bins; b++) {
+          const density = counts[b] / (total * bw);
+          const x = pad.l + (b / bins) * pw;
+          const w = pw / bins - 2;
+          const h = Math.min(ph, (density / yMax) * ph);
+          ctx.fillRect(x + 1, pad.t + ph - h, w, h);
+          ctx.strokeRect(x + 1, pad.t + ph - h, w, h);
+        }
+
+        ctx.strokeStyle = '#9E2A2B';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 3]);
+        ctx.beginPath();
+        for (let i = 0; i <= 80; i++) {
+          const r = i / 80;
+          const p = 2.0 / Math.pow(1.0 + r, 2);
+          const x = pad.l + r * pw;
+          const y = pad.t + ph - (Math.min(yMax, p) / yMax) * ph;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = '#0F766E';
+        ctx.lineWidth = 2;
+        ctx.setLineDash([]);
+        ctx.beginPath();
+        for (let i = 0; i <= 80; i++) {
+          const r = i / 80;
+          const p = (27.0 / 4.0) * (r + r * r) / Math.pow(1.0 + r + r * r, 2.5);
+          const x = pad.l + r * pw;
+          const y = pad.t + ph - (Math.min(yMax, p) / yMax) * ph;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(pad.l, pad.t);
+        ctx.lineTo(pad.l, pad.t + ph);
+        ctx.lineTo(W - pad.r, pad.t + ph);
+        ctx.stroke();
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('Level-spacing ratio r', pad.l + pw / 2, H - 8);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#0F766E';
+        ctx.fillText('— GOE (0.531)', pad.l + 8, pad.t + 14);
+        ctx.fillStyle = '#9E2A2B';
+        ctx.fillText('-- Poisson (0.386)', pad.l + 115, pad.t + 14);
+      }
+
+      function drawDynamics() {
+        const ctx = dynamicsCanvas.getContext('2d');
+        const W = dynamicsCanvas.width;
+        const H = dynamicsCanvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        const pad = { l: 42, r: 16, t: 18, b: 32 };
+        const pw = W - pad.l - pad.r;
+        const ph = H - pad.t - pad.b;
+
+        const logMin = Math.log10(state.times[0]);
+        const logMax = Math.log10(state.times[N_TIMES - 1]);
+        const xOf = (t) => pad.l + ((Math.log10(t) - logMin) / (logMax - logMin)) * pw;
+
+        ctx.strokeStyle = '#E2E8F0';
+        ctx.lineWidth = 1;
+        for (let g = 0; g <= 4; g++) {
+          const y = pad.t + ph - (g / 4) * ph;
+          ctx.beginPath();
+          ctx.moveTo(pad.l, y);
+          ctx.lineTo(W - pad.r, y);
+          ctx.stroke();
+        }
+
+        const yMax = 1.7;
+        ctx.strokeStyle = '#162D4C';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let i = 0; i < N_TIMES; i++) {
+          const x = xOf(state.times[i]);
+          const y = pad.t + ph - (Math.max(0, state.imbalanceCurve[i]) / yMax) * ph;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        ctx.strokeStyle = '#0F766E';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let i = 0; i < N_TIMES; i++) {
+          const x = xOf(state.times[i]);
+          const y = pad.t + ph - (Math.min(yMax, state.entropyCurve[i]) / yMax) * ph;
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        const curX = xOf(state.times[state.timeIndex]);
+        ctx.strokeStyle = '#9E2A2B';
+        ctx.lineWidth = 1.2;
+        ctx.setLineDash([3, 3]);
+        ctx.beginPath();
+        ctx.moveTo(curX, pad.t);
+        ctx.lineTo(curX, pad.t + ph);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.strokeStyle = '#475569';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(pad.l, pad.t);
+        ctx.lineTo(pad.l, pad.t + ph);
+        ctx.lineTo(W - pad.r, pad.t + ph);
+        ctx.stroke();
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '11px monospace';
+        ctx.textAlign = 'center';
+        ctx.fillText('Time t (log scale: 0.1 → 60)', pad.l + pw / 2, H - 8);
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#162D4C';
+        ctx.fillText('— I(t) Imbalance', pad.l + 8, pad.t + 14);
+        ctx.fillStyle = '#0F766E';
+        ctx.fillText('— S(t) Entropy', pad.l + 130, pad.t + 14);
+      }
+
+      wSlider.addEventListener('input', () => {
+        state.W = parseFloat(wSlider.value);
+        recomputeEnsemble();
+      });
+      deltaSlider.addEventListener('input', () => {
+        state.Delta = parseFloat(deltaSlider.value);
+        recomputeEnsemble();
+      });
+      jSlider.addEventListener('input', () => {
+        state.J = parseFloat(jSlider.value);
+        recomputeEnsemble();
+      });
+      lSelect.addEventListener('change', () => {
+        state.exportL = parseInt(lSelect.value, 10);
+        updateUI();
+      });
+
+      document.getElementById('presetErgodic').addEventListener('click', () => {
+        state.W = 0.5; state.Delta = 1.0; state.J = 1.0;
+        wSlider.value = '0.5'; deltaSlider.value = '1.0'; jSlider.value = '1.0';
+        recomputeEnsemble();
+      });
+      document.getElementById('presetCross').addEventListener('click', () => {
+        state.W = 3.2; state.Delta = 1.0; state.J = 1.0;
+        wSlider.value = '3.2'; deltaSlider.value = '1.0'; jSlider.value = '1.0';
+        recomputeEnsemble();
+      });
+      document.getElementById('presetMBL').addEventListener('click', () => {
+        state.W = 6.0; state.Delta = 1.0; state.J = 1.0;
+        wSlider.value = '6.0'; deltaSlider.value = '1.0'; jSlider.value = '1.0';
+        recomputeEnsemble();
+      });
+      document.getElementById('presetAnderson').addEventListener('click', () => {
+        state.W = 4.0; state.Delta = 0.0; state.J = 1.0;
+        wSlider.value = '4.0'; deltaSlider.value = '0.0'; jSlider.value = '1.0';
+        recomputeEnsemble();
+      });
+
+      const btnToggle = document.getElementById('btnToggle');
+      btnToggle.addEventListener('click', () => {
+        state.running = !state.running;
+        btnToggle.textContent = state.running ? 'Pause' : 'Resume';
+      });
+      document.getElementById('btnResample').addEventListener('click', () => {
+        state.seed = (state.seed + 137) % 100000;
+        recomputeEnsemble();
+      });
+      document.getElementById('btnDownloadYaml').addEventListener('click', () => {
+        const blob = new Blob([buildAndersonMBLExperimentYAML()], { type: 'text/yaml' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'quantum_anderson_mbl_1d.yaml';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      let lastTick = 0;
+      function animate(ts) {
+        if (state.running && ts - lastTick > 160) {
+          lastTick = ts;
+          state.timeIndex = (state.timeIndex + 1) % N_TIMES;
+          drawChainAtTime(state.timeIndex);
+          drawDynamics();
+        }
+        requestAnimationFrame(animate);
+      }
+
+      recomputeEnsemble();
+      requestAnimationFrame(animate);
+    })();
+  </script>
+</body>
+</html>

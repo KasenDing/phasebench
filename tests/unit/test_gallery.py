@@ -82,7 +82,7 @@ def test_collect_gallery_entries_covers_all_thirty_reproductions() -> None:
         assert entry.reference_url.startswith("https://")
 
     entries_with_probe = [entry for entry in entries if entry.probe_file]
-    assert len(entries_with_probe) == 15
+    assert len(entries_with_probe) == 18
 
 
 def test_gallery_ledger_status_and_local_svg_badges(tmp_path: Path) -> None:
