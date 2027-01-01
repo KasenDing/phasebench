@@ -1,0 +1,35 @@
+schema_version: "1.0"
+experiment_id: quantum_kitaev_chain_1d
+arxiv_doi: "10.1070/1063-7869/44/10S/S29"
+domain: quantum
+solver: quantum.kitaev_chain_1d
+seed: 42
+physics:
+  t: 1.0
+  Delta: 1.0
+  mu: 0.5
+  edge_sites: 2
+compute_profiles:
+  web_preview:
+    L: 32
+    n_k: 256
+  paper_grade:
+    L: 64
+    n_k: 512
+audit_thresholds:
+  max_hermiticity_err: 1.0e-12
+  max_particle_hole_err: 1.0e-12
+  max_spectrum_symmetry_err: 1.0e-11
+  max_bulk_gap_err: 0.02
+  max_winding_quant_err: 1.0e-6
+  max_winding_exact_err: 1.0e-6
+observables:
+  - name: quantum.kitaev_z2_invariant
+  - name: quantum.kitaev_majorana_splitting
+  - name: quantum.kitaev_edge_weight
+figures:
+  - recipe: kitaev_chain_1d_majorana
+    style: nature_double
+    export_tex_macros: true
+sweep:
+  physics.mu: [0.0, 0.8, 1.5, 2.5, 3.2]

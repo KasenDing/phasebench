@@ -1,0 +1,33 @@
+schema_version: "1.0"
+experiment_id: thermo_landauer_erasure_1d
+arxiv_doi: "10.1103/PhysRevLett.125.100602"
+domain: thermo
+solver: thermo.landauer_erasure_1d
+seed: 42
+physics:
+  E_barrier: 6.0
+  A_tilt: 4.0
+  kT: 1.0
+  gamma: 1.0
+  tau: 12.0
+compute_profiles:
+  web_preview:
+    n_steps: 450
+    n_trajectories: 1000
+  paper_grade:
+    n_steps: 1200
+    n_trajectories: 5000
+audit_thresholds:
+  max_first_law_err: 1.0e-11
+  max_init_symmetry_err: 0.08
+  max_non_finite_count: 0.0
+observables:
+  - name: thermo.landauer_mean_work
+  - name: thermo.landauer_erasure_fidelity
+  - name: thermo.landauer_excess_dissipation
+figures:
+  - recipe: landauer_erasure_1d_bound
+    style: nature_double
+    export_tex_macros: true
+sweep:
+  physics.tau: [1.5, 4.0, 12.0, 30.0]

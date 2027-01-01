@@ -1,0 +1,40 @@
+schema_version: "1.0"
+experiment_id: statphys_directed_percolation_1d
+arxiv_doi: "10.1080/00018730050198152"
+domain: statphys
+solver: statphys.directed_percolation_1d
+seed: 42
+physics:
+  mode: bond
+  p: 0.6447
+compute_profiles:
+  web_preview:
+    L: 128
+    n_steps: 160
+    n_runs: 32
+    n_seed_runs: 64
+    fit_t_min: 12
+    fit_t_max: 160
+  paper_grade:
+    L: 512
+    n_steps: 500
+    n_runs: 64
+    n_seed_runs: 256
+    fit_t_min: 20
+    fit_t_max: 500
+audit_thresholds:
+  max_absorbing_violations: 0.0
+  max_density_bounds_err: 1.0e-12
+  max_initial_density_err: 1.0e-12
+  max_survival_monotonicity_err: 1.0e-12
+  max_mean_field_excess: 0.05
+observables:
+  - name: statphys.dp_stationary_density
+  - name: statphys.dp_decay_exponent
+  - name: statphys.dp_survival_prob
+figures:
+  - recipe: directed_percolation_1d_scaling
+    style: nature_double
+    export_tex_macros: true
+sweep:
+  physics.p: [0.58, 0.6447, 0.70, 0.78]
