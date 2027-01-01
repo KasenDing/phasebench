@@ -17,6 +17,7 @@ from typing import Any, Sequence
 import jsonschema
 import yaml
 
+from phasebench.core.compare import compare_runs
 from phasebench.core.contracts import AuditReport, ObservableValue, RunArtifact
 from phasebench.core.gallery import (
     collect_gallery_entries,
@@ -125,7 +126,11 @@ def _cmd_validate(args: argparse.Namespace) -> int:
         return 1
 
     doi_suffix = f", arxiv_doi={spec['arxiv_doi']}" if spec.get("arxiv_doi") else ""
-    print(f"VALID: {spec_path} (experiment_id={spec['experiment_id']}, solver={spec['solver']}{doi_suffix})")
+    seeds_suffix = f", seeds={len(spec['seeds'])}" if spec.get("seeds") else ""
+    print(
+        f"VALID: {spec_path} (experiment_id={spec['experiment_id']}, "
+        f"solver={spec['solver']}{doi_suffix}{seeds_suffix})"
+    )
     return 0
 
 
@@ -139,7 +144,9 @@ def _print_artifact(artifact: RunArtifact) -> None:
         value = observable.value
         if isinstance(value, (int, float)):
             if observable.stderr is not None:
-                print(f"  {observable_name}: {value:.6g} +/- {observable.stderr:.3g} ({observable.units})")
+                print(
+                    f"  {observable_name}: {value:.6g} +/- {observable.stderr:.3g} ({observable.units})"
+                )
             else:
                 print(f"  {observable_name}: {value:.6g} ({observable.units})")
         else:
@@ -209,6 +216,41 @@ def _cmd_plot(args: argparse.Namespace) -> int:
     for issue in figure_artifact.qc_issues:
         print(f"  qc_issue: {issue}", file=sys.stderr)
     return 0 if figure_artifact.qc_passed else 1
+
+
+def _cmd_compare(args: argparse.Namespace) -> int:
+    """Compare two persisted PhaseBench runs and optionally render a 1:1 comparison plate."""
+    runs_dir = Path(args.runs_dir) if args.runs_dir else None
+    plot_out_dir = Path(args.plot_dir) if args.plot_dir else None
+    try:
+        report = compare_runs(
+            args.run_a,
+            args.run_b,
+            runs_dir=runs_dir,
+            plot_out_dir=plot_out_dir,
+            style=args.style,
+        )
+    except FileNotFoundError as exc:
+        print(f"Error: {exc}", file=sys.stderr)
+        return 2
+
+    if args.json:
+        print(json.dumps(report, indent=2))
+    else:
+        print(report["markdown_table"], end="")
+        figure = report.get("figure")
+        if figure:
+            qc_status = "QC PASS" if figure["qc_passed"] else "QC FAIL"
+            print(
+                f"[{qc_status}] comparison_plate pdf={figure['pdf_path']} svg={figure['svg_path']}"
+            )
+            for issue in figure.get("qc_issues", []):
+                print(f"  qc_issue: {issue}", file=sys.stderr)
+
+    figure_ok = True
+    if report.get("figure"):
+        figure_ok = bool(report["figure"]["qc_passed"])
+    return 0 if (report["both_audit_passed"] and figure_ok) else 1
 
 
 def _cmd_gallery(args: argparse.Namespace) -> int:
@@ -332,6 +374,30 @@ def build_parser() -> argparse.ArgumentParser:
     plot_parser.add_argument("--style", default=None, help="Journal style name (e.g. nature_single).")
     plot_parser.add_argument("--out-dir", default=None, help="Output directory for PDF/SVG/PNG/TeX.")
     plot_parser.set_defaults(func=_cmd_plot)
+
+    compare_parser = subparsers.add_parser(
+        "compare",
+        help="Compare two persisted runs (observable deltas, audit residuals, and optional 1:1 plate).",
+    )
+    compare_parser.add_argument("run_a", help="Baseline run directory or run ID.")
+    compare_parser.add_argument("run_b", help="Candidate run directory or run ID.")
+    compare_parser.add_argument(
+        "--runs-dir",
+        default=None,
+        help="Optional runs directory used to resolve bare run IDs (default: ./runs).",
+    )
+    compare_parser.add_argument("--json", action="store_true", help="Output comparison report as JSON.")
+    compare_parser.add_argument(
+        "--plot-dir",
+        default=None,
+        help="Optional output directory to render a 1:1 side-by-side comparison plate.",
+    )
+    compare_parser.add_argument(
+        "--style",
+        default="nature_double",
+        help="Journal style preset for the optional comparison plate (default: nature_double).",
+    )
+    compare_parser.set_defaults(func=_cmd_compare)
 
     gallery_parser = subparsers.add_parser(
         "gallery",

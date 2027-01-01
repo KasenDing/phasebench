@@ -59,7 +59,7 @@ Goal: zero post-processing in Illustrator or Inkscape between simulation output 
 - [x] **(v0.8.0)** 1:1 `FigureRecipe` for 1D KPZ interface growth & Family–Vicsek scaling (`kpz_1d_family_vicsek`)
 - [x] **(v0.8.0)** 1:1 `FigureRecipe` for stochastic Kuramoto synchronization & dissipation (`kuramoto_noise_synchronization`) — completing the 11 × 3 = 33 paired recipe matrix
 - [x] **(v0.8.0)** Eliminate remaining Matplotlib `tight_layout` warnings on colorbar/inset/square-aspect figures (`floquet_lindblad_1d_recipe.py`, `maxwell_demon_1d_recipe.py`, `tasep_1d_recipe.py` migrated to explicit `subplots_adjust` margins; zero Matplotlib warnings across full pytest suite)
-- [ ] **(v0.8.0)** Multi-run comparison and diff plotter (`phasebench compare <run_a> <run_b>`) generating side-by-side observable delta tables and overlay plates
+- [x] **(v0.8.0)** Multi-run comparison and diff plotter (`phasebench compare <run_a> <run_b>` / `core/compare.py`) generating side-by-side observable delta/z-score tables and 1:1 comparison plates
 
 ## Pillar 3: Browser-Native Interactive Probes (`web/`)
 
@@ -91,16 +91,16 @@ Goal: resilient high-throughput sweeps, reproducible audit-gated autonomous para
 
 - [x] `SKILL.md` and `program.md` closed-loop execution contracts
 - [x] Reference reproductions across all 30 solvers (`quantum_floquet_lindblad_1d`, `statphys_tasep_1d`, `thermo_maxwell_demon_1d`, `quantum_tunneling_1d`, `quantum_tdse_2d_double_slit`, `quantum_lindblad_qubit`, `quantum_tfim_spin_chain`, `quantum_gpe_soliton`, `quantum_floquet_driven_1d`, `quantum_gpe_2d_vortex`, `quantum_non_hermitian_skin_1d`, `quantum_chern_insulator_2d`, `ising_2d_phase_transition`, `ising_2d_wolff_critical`, `xy_2d_bkt_transition`, `statphys_potts_2d_wolff`, `ising_3d_wolff_critical`, `statphys_percolation_2d`, `statphys_swendsen_wang_2d`, `statphys_wang_landau_ising_2d`, `statphys_spin_glass_2d_pt`, `jarzynski_1d_work`, `crooks_1d_bar`, `thermo_baoab_equipartition`, `thermo_kramers_escape`, `thermo_flashing_ratchet`, `thermo_brownian_heat_engine`, `thermo_tur_ring_1d`, `thermo_stochastic_resetting_1d`, `thermo_abp_mips_2d`)
-- [x] Lightweight zero-dependency MCP server (`phasebench-mcp`) exposing 7 tools (`phasebench_list`, `phasebench_validate`, `phasebench_run_single`, `phasebench_run_sweep`, `phasebench_iterate_step`, `phasebench_plot`, and `phasebench_inspect_ledger`)
+- [x] Lightweight zero-dependency MCP server (`phasebench-mcp`) exposing 9 tools (`phasebench_list`, `phasebench_validate`, `phasebench_run_single`, `phasebench_run_sweep`, `phasebench_iterate_step`, `phasebench_plot`, `phasebench_inspect_ledger`, `phasebench_gallery`, and `phasebench_compare_runs`)
 - [x] Zero-friction GitHub Codespaces onboarding (`.devcontainer/devcontainer.json`)
 - [x] Content-addressed `run_sweep` resume & caching in `DefaultExperimentRunner` backed by `ledger.jsonl` (`compute_spec_hash`, `--no-resume` CLI flag, MCP `cache_stats`)
 - [x] **(v0.7.0)** Optional native HDF5 storage backend (`data.h5` via `h5py`, `storage_backend="hdf5"`, CLI `--storage`, and isolated `ledger.jsonl` resume cache) alongside default `.npz`
 - [x] Optional `arxiv_doi` provenance metadata in `schemas/experiment.schema.json`, `metadata.json`/`ledger.jsonl` (excluded from `compute_spec_hash`), CLI `validate`, and MCP `phasebench_inspect_ledger` filtering
 - [x] **(v0.7.0)** Community Reproduction Gallery (`docs/GALLERY.md`) with **30/30** verified `arxiv_doi` provenance links and automated SVG/Markdown audit badge generator (`phasebench gallery` / `core/gallery.py`)
 - [x] **(v0.7.0)** Beginner-friendly user & maintainer guide (`docs/GUIDE.md`) and core readability/docstring refactor across `core/` and `cli.py`
-- [ ] **(v0.8.0)** Backward-compatible Schema v1.1 multi-seed ensemble aggregation (`seeds: [...]`) in `DefaultExperimentRunner` with automatic bootstrap/jackknife uncertainty reporting in `metadata.json` and `ledger.jsonl`
+- [x] **(v0.8.0)** Backward-compatible Schema v1.1 multi-seed ensemble aggregation (`seeds: [...]`) in `DefaultExperimentRunner` with automatic standard-error and deterministic bootstrap 95% CI reporting in `metadata.json` and `ledger.jsonl`
 - [ ] **(v0.8.0)** Opt-in JIT acceleration hooks (`numba` / `jax` extras) for Monte Carlo and Langevin inner loops while preserving pure NumPy/SciPy as the default zero-compilation path
-- [ ] **(v0.8.0)** Expand `phasebench-mcp` from 7 to 9 tools by adding `phasebench_gallery` and `phasebench_compare_runs`
+- [x] **(v0.8.0)** Expand `phasebench-mcp` from 7 to 9 tools by adding `phasebench_gallery` and `phasebench_compare_runs`
 - [ ] **(v0.8.0)** CI benchmark & gallery freshness workflow running `pytest`, `ruff`, and `phasebench gallery --check` on every pull request
 
 ## v0.7.0 Delivery Summary

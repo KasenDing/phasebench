@@ -13,7 +13,13 @@ import jsonschema
 import yaml
 
 from phasebench import __version__
+from phasebench.core.compare import compare_runs
 from phasebench.core.contracts import AuditReport, ObservableValue, RunArtifact
+from phasebench.core.gallery import (
+    collect_gallery_entries,
+    render_gallery_markdown,
+    write_gallery_badges,
+)
 from phasebench.core.runner import DefaultExperimentRunner, _repo_root
 from phasebench.core.storage import SUPPORTED_STORAGE_BACKENDS, infer_storage_backend
 from phasebench.viz import RECIPES, get_recipe, resolve_style
@@ -153,6 +159,68 @@ TOOL_SCHEMAS: list[dict[str, Any]] = [
                     },
                 },
             },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "phasebench_gallery",
+        "description": (
+            "Inspect the Community Reproduction Gallery, validate all reproduction specs "
+            "and arxiv_doi provenance links, and optionally write Markdown or local SVG badges."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "reproductions_dir": {
+                    "type": "string",
+                    "description": "Optional path to reproductions directory (defaults to repo reproductions/).",
+                },
+                "include_markdown": {
+                    "type": "boolean",
+                    "default": False,
+                    "description": "When True, include the full rendered Markdown gallery in the response.",
+                },
+                "badges_dir": {
+                    "type": "string",
+                    "description": "Optional directory to write deterministic local SVG audit badges.",
+                },
+                "output_path": {
+                    "type": "string",
+                    "description": "Optional path to write the rendered Markdown gallery file.",
+                },
+            },
+            "additionalProperties": False,
+        },
+    },
+    {
+        "name": "phasebench_compare_runs",
+        "description": (
+            "Compare two persisted runs (by run ID or run directory), returning physics diffs, "
+            "audit residual deltas, observable deltas/z-scores, a Markdown table, and an "
+            "optional 1:1 side-by-side comparison plate."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "run_a": {
+                    "type": "string",
+                    "description": "Baseline run ID or path to run directory.",
+                },
+                "run_b": {
+                    "type": "string",
+                    "description": "Candidate run ID or path to run directory.",
+                },
+                "plot_out_dir": {
+                    "type": "string",
+                    "description": "Optional output directory to render comparison_plate.pdf/.svg/.png.",
+                },
+                "style": {
+                    "type": "string",
+                    "default": "nature_double",
+                    "description": "Optional JournalStyle preset for the comparison plate.",
+                },
+            },
+            "required": ["run_a", "run_b"],
             "additionalProperties": False,
         },
     },
@@ -301,6 +369,7 @@ def dispatch_tool(
                 "experiment_id": spec.get("experiment_id"),
                 "solver": spec.get("solver"),
                 "arxiv_doi": spec.get("arxiv_doi"),
+                "seeds": spec.get("seeds"),
             }
         except jsonschema.ValidationError as exc:
             return {"valid": False, "error": exc.message}
@@ -479,6 +548,73 @@ def dispatch_tool(
             "runs": summaries,
             "pareto_frontier": frontier,
         }
+
+    if name == "phasebench_gallery":
+        repro_dir = (
+            Path(arguments["reproductions_dir"])
+            if arguments.get("reproductions_dir")
+            else None
+        )
+        ledger_path = runner.ledger_path if runner.ledger_path.exists() else None
+        entries = collect_gallery_entries(
+            reproductions_dir=repro_dir,
+            ledger_path=ledger_path,
+        )
+
+        badges_rel_dir: str | None = None
+        badges_dir_str: str | None = None
+        if arguments.get("badges_dir"):
+            badges_dir = Path(arguments["badges_dir"])
+            write_gallery_badges(entries, badges_dir)
+            badges_dir_str = str(badges_dir.resolve())
+            if arguments.get("output_path"):
+                try:
+                    badges_rel_dir = (
+                        badges_dir.resolve()
+                        .relative_to(Path(arguments["output_path"]).resolve().parent)
+                        .as_posix()
+                    )
+                except ValueError:
+                    badges_rel_dir = badges_dir.as_posix()
+
+        include_markdown = bool(arguments.get("include_markdown", False))
+        output_path_str: str | None = None
+        markdown_text: str | None = None
+        if include_markdown or arguments.get("output_path"):
+            markdown_text = render_gallery_markdown(entries, badges_rel_dir=badges_rel_dir)
+            if arguments.get("output_path"):
+                out_path = Path(arguments["output_path"])
+                out_path.parent.mkdir(parents=True, exist_ok=True)
+                out_path.write_text(markdown_text, encoding="utf-8")
+                output_path_str = str(out_path.resolve())
+
+        valid_count = sum(1 for e in entries if e.schema_valid and e.registry_valid)
+        doi_count = sum(1 for e in entries if e.arxiv_doi)
+        passed_audit_count = sum(1 for e in entries if e.audit_status == "PASS")
+
+        payload: dict[str, Any] = {
+            "total": len(entries),
+            "valid_count": valid_count,
+            "doi_count": doi_count,
+            "passed_audit_count": passed_audit_count,
+            "entries": [e.to_dict() for e in entries],
+        }
+        if badges_dir_str is not None:
+            payload["badges_dir"] = badges_dir_str
+        if output_path_str is not None:
+            payload["output_path"] = output_path_str
+        if include_markdown and markdown_text is not None:
+            payload["markdown"] = markdown_text
+        return payload
+
+    if name == "phasebench_compare_runs":
+        return compare_runs(
+            str(arguments["run_a"]),
+            str(arguments["run_b"]),
+            runs_dir=runner._runs_dir,
+            plot_out_dir=arguments.get("plot_out_dir"),
+            style=str(arguments.get("style", "nature_double")),
+        )
 
     raise KeyError(f"Unknown tool: {name!r}")
 

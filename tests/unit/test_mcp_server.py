@@ -29,6 +29,8 @@ def test_mcp_initialize_and_list_tools(tmp_path: Path) -> None:
         "phasebench_iterate_step",
         "phasebench_plot",
         "phasebench_inspect_ledger",
+        "phasebench_gallery",
+        "phasebench_compare_runs",
     }
 
 
@@ -248,3 +250,93 @@ def test_mcp_inspect_ledger_filtering_sorting_and_pareto(tmp_path: Path) -> None
     ]
     frontier_ids = {item["run_id"] for item in payload["pareto_frontier"]}
     assert frontier_ids == {"run_pareto_a", "run_pareto_b"}
+
+
+def test_mcp_gallery_and_compare_runs(tmp_path: Path) -> None:
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+
+    # 1. Inspect the full Community Reproduction Gallery via MCP
+    badges_dir = tmp_path / "badges"
+    gallery_resp = handle_jsonrpc_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 30,
+            "method": "tools/call",
+            "params": {
+                "name": "phasebench_gallery",
+                "arguments": {
+                    "include_markdown": True,
+                    "badges_dir": str(badges_dir),
+                },
+            },
+        },
+        runner,
+    )
+    assert gallery_resp is not None and not gallery_resp["result"]["isError"]
+    g_payload = json.loads(gallery_resp["result"]["content"][0]["text"])
+    assert g_payload["total"] >= 33
+    assert g_payload["valid_count"] == g_payload["total"]
+    assert g_payload["doi_count"] == g_payload["total"]
+    assert "Community Reproduction Gallery" in g_payload["markdown"]
+    assert any(badges_dir.glob("*.svg"))
+
+    # 2. Run a baseline + mutated candidate via MCP and compare them
+    spec = str(REPO_ROOT / "reproductions" / "quantum_tunneling_1d" / "experiment.yaml")
+    run_resp = handle_jsonrpc_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 31,
+            "method": "tools/call",
+            "params": {
+                "name": "phasebench_run_single",
+                "arguments": {"spec_path": spec, "profile": "web_preview"},
+            },
+        },
+        runner,
+    )
+    assert run_resp is not None and not run_resp["result"]["isError"]
+    run_a_id = json.loads(run_resp["result"]["content"][0]["text"])["run_id"]
+
+    iter_resp = handle_jsonrpc_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 32,
+            "method": "tools/call",
+            "params": {
+                "name": "phasebench_iterate_step",
+                "arguments": {
+                    "base_run_id": run_a_id,
+                    "config_patch": {"physics": {"barrier_height": 1.6}},
+                    "objective_name": "quantum.transmission_coeff",
+                    "maximize": True,
+                },
+            },
+        },
+        runner,
+    )
+    assert iter_resp is not None and not iter_resp["result"]["isError"]
+    run_b_id = json.loads(iter_resp["result"]["content"][0]["text"])["candidate_run"]["run_id"]
+
+    cmp_plot_dir = tmp_path / "mcp_compare_plate"
+    cmp_resp = handle_jsonrpc_message(
+        {
+            "jsonrpc": "2.0",
+            "id": 33,
+            "method": "tools/call",
+            "params": {
+                "name": "phasebench_compare_runs",
+                "arguments": {
+                    "run_a": run_a_id,
+                    "run_b": run_b_id,
+                    "plot_out_dir": str(cmp_plot_dir),
+                },
+            },
+        },
+        runner,
+    )
+    assert cmp_resp is not None and not cmp_resp["result"]["isError"]
+    cmp_payload = json.loads(cmp_resp["result"]["content"][0]["text"])
+    assert cmp_payload["same_solver"] is True
+    assert cmp_payload["both_audit_passed"] is True
+    assert Path(cmp_payload["figure"]["pdf_path"]).is_file()
+    assert cmp_payload["figure"]["qc_passed"] is True

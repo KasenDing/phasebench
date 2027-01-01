@@ -385,6 +385,9 @@ def compute_spec_hash(spec: dict[str, Any], profile: str) -> str:
         },
         "observables": spec.get("observables", []),
     }
+    raw_seeds = spec.get("seeds")
+    if isinstance(raw_seeds, list) and len(raw_seeds) > 0:
+        payload["seeds"] = [int(s) for s in raw_seeds]
     canonical_json = json.dumps(payload, sort_keys=True, separators=(",", ":"), default=str)
     return hashlib.sha256(canonical_json.encode("utf-8")).hexdigest()
 
@@ -447,6 +450,127 @@ def _set_nested(config: dict[str, Any], dotted_key: str, value: Any) -> None:
     cursor[parts[-1]] = value
 
 
+def _is_scalar_number(value: Any) -> bool:
+    """Return True if ``value`` is a real numeric scalar (excluding bool)."""
+    return isinstance(value, (int, float, np.number)) and not isinstance(value, bool)
+
+
+def _bootstrap_mean_ci95(
+    values: list[float],
+    rng_seed: int,
+    n_resamples: int = 2000,
+) -> tuple[float, float]:
+    """Compute a deterministic percentile bootstrap 95% confidence interval for the mean."""
+    if len(values) <= 1:
+        val = float(values[0])
+        return val, val
+    arr = np.asarray(values, dtype=np.float64)
+    rng = np.random.default_rng(rng_seed)
+    indices = rng.integers(0, len(arr), size=(n_resamples, len(arr)))
+    means = np.mean(arr[indices], axis=1)
+    low, high = np.percentile(means, [2.5, 97.5])
+    return float(low), float(high)
+
+
+def _aggregate_ensemble_audits(
+    seed_audits: list[tuple[int, AuditReport]],
+) -> AuditReport:
+    """Aggregate per-seed AuditReports using all-pass gating and worst-case residuals."""
+    passed = all(audit.passed for _seed, audit in seed_audits)
+    all_residual_keys = sorted(
+        {key for _seed, audit in seed_audits for key in audit.residuals.keys()}
+    )
+    residuals: dict[str, float] = {}
+    for key in all_residual_keys:
+        vals = [float(audit.residuals[key]) for _seed, audit in seed_audits if key in audit.residuals]
+        residuals[key] = max(vals)
+
+    thresholds: dict[str, float] = {}
+    for _seed, audit in seed_audits:
+        for key, val in audit.thresholds.items():
+            thresholds.setdefault(key, float(val))
+
+    warnings: list[str] = []
+    seen_warnings: set[str] = set()
+    for seed_val, audit in seed_audits:
+        for warning in audit.warnings:
+            tagged = f"[seed={seed_val}] {warning}" if len(seed_audits) > 1 else warning
+            if tagged not in seen_warnings:
+                seen_warnings.add(tagged)
+                warnings.append(tagged)
+
+    return AuditReport(
+        passed=passed,
+        residuals=residuals,
+        thresholds=thresholds,
+        warnings=tuple(warnings),
+    )
+
+
+def _aggregate_ensemble_observables(
+    seed_observables: list[tuple[int, dict[str, ObservableValue]]],
+    bootstrap_seed: int,
+) -> tuple[dict[str, ObservableValue], dict[str, dict[str, Any]]]:
+    """Aggregate scalar observables across seeds with sample std, SEM, and bootstrap 95% CI."""
+    if not seed_observables:
+        return {}, {}
+
+    first_seed, first_obs_map = seed_observables[0]
+    _ = first_seed
+    aggregated: dict[str, ObservableValue] = {}
+    ensemble_stats: dict[str, dict[str, Any]] = {}
+
+    for idx, obs_name in enumerate(first_obs_map.keys()):
+        first_val = first_obs_map[obs_name]
+        per_seed_entries = [
+            (seed_val, obs_map[obs_name])
+            for seed_val, obs_map in seed_observables
+            if obs_name in obs_map
+        ]
+        if all(_is_scalar_number(obs.value) for _s, obs in per_seed_entries):
+            scalar_vals = [float(obs.value) for _s, obs in per_seed_entries]
+            arr = np.asarray(scalar_vals, dtype=np.float64)
+            mean = float(np.mean(arr))
+            if len(arr) > 1:
+                std = float(np.std(arr, ddof=1))
+                stderr = float(std / np.sqrt(len(arr)))
+            else:
+                std = 0.0
+                stderr = (
+                    float(first_val.stderr)
+                    if _is_scalar_number(first_val.stderr)
+                    else 0.0
+                )
+            ci_low, ci_high = _bootstrap_mean_ci95(
+                scalar_vals,
+                rng_seed=int(bootstrap_seed) + idx * 1009 + 17,
+            )
+            aggregated[obs_name] = ObservableValue(
+                name=first_val.name,
+                value=mean,
+                units=first_val.units,
+                stderr=stderr,
+                autocorr_time=first_val.autocorr_time,
+                latex_macro=first_val.latex_macro,
+            )
+            ensemble_stats[obs_name] = {
+                "mean": mean,
+                "std": std,
+                "stderr": stderr,
+                "ci95_low": ci_low,
+                "ci95_high": ci_high,
+                "per_seed": {
+                    str(seed_val): float(obs.value)
+                    for seed_val, obs in per_seed_entries
+                },
+            }
+        else:
+            # Non-scalar observables retain the representative first-seed value.
+            aggregated[obs_name] = first_val
+
+    return aggregated, ensemble_stats
+
+
 class DefaultExperimentRunner:
     """Validates experiment specs, runs solvers, persists NPZ/HDF5 + JSONL artifacts, and iterates."""
 
@@ -505,6 +629,7 @@ class DefaultExperimentRunner:
         result_data: dict[str, Any],
         audit: AuditReport,
         observables: dict[str, ObservableValue],
+        ensemble: dict[str, Any] | None = None,
     ) -> RunArtifact:
         """Save simulation arrays, ``metadata.json``, and a thread-safe ``ledger.jsonl`` entry."""
         run_dir = self._runs_dir / run_id
@@ -555,6 +680,8 @@ class DefaultExperimentRunner:
                 for name, observable in observables.items()
             },
         }
+        if ensemble is not None:
+            record["ensemble"] = ensemble
         (run_dir / "metadata.json").write_text(
             json.dumps(record, indent=2, default=str),
             encoding="utf-8",
@@ -663,10 +790,7 @@ class DefaultExperimentRunner:
         thresholds = {key: float(value) for key, value in spec["audit_thresholds"].items()}
 
         solver.validate_config(physics_cfg, grid_cfg)
-        result = solver.run(physics_cfg, grid_cfg, seed)
-        audit = solver.audit(result, thresholds)
-
-        computed_observables: dict[str, ObservableValue] = {}
+        observable_specs: list[tuple[str, dict[str, Any]]] = []
         for item in spec.get("observables", []):
             if isinstance(item, str):
                 observable_name = item
@@ -676,10 +800,52 @@ class DefaultExperimentRunner:
                 observable_params = dict(item.get("params", {}))
             if observable_name not in self._observables:
                 raise KeyError(f"Unknown observable: {observable_name!r}")
-            computed_observables[observable_name] = self._observables[observable_name].compute(
-                result,
-                **observable_params,
+            observable_specs.append((observable_name, observable_params))
+
+        raw_seeds = spec.get("seeds")
+        ensemble_payload: dict[str, Any] | None = None
+        if isinstance(raw_seeds, list) and len(raw_seeds) > 0:
+            seed_list = [int(s) for s in raw_seeds]
+            seed_audits: list[tuple[int, AuditReport]] = []
+            seed_observables: list[tuple[int, dict[str, ObservableValue]]] = []
+            representative_data: dict[str, Any] | None = None
+
+            for run_seed in seed_list:
+                seed_result = solver.run(physics_cfg, grid_cfg, run_seed)
+                if representative_data is None:
+                    representative_data = seed_result.data
+                seed_audit = solver.audit(seed_result, thresholds)
+                seed_audits.append((run_seed, seed_audit))
+                obs_map = {
+                    obs_name: self._observables[obs_name].compute(seed_result, **obs_params)
+                    for obs_name, obs_params in observable_specs
+                }
+                seed_observables.append((run_seed, obs_map))
+
+            audit = _aggregate_ensemble_audits(seed_audits)
+            computed_observables, obs_stats = _aggregate_ensemble_observables(
+                seed_observables,
+                bootstrap_seed=seed,
             )
+            result_data = representative_data if representative_data is not None else {}
+            ensemble_payload = {
+                "seeds": seed_list,
+                "n_seeds": len(seed_list),
+                "bootstrap_seed": seed,
+                "per_seed_audit_passed": {
+                    str(run_seed): bool(seed_audit.passed)
+                    for run_seed, seed_audit in seed_audits
+                },
+                "observables": obs_stats,
+            }
+        else:
+            result = solver.run(physics_cfg, grid_cfg, seed)
+            audit = solver.audit(result, thresholds)
+            computed_observables = {
+                obs_name: self._observables[obs_name].compute(result, **obs_params)
+                for obs_name, obs_params in observable_specs
+            }
+            result_data = result.data
 
         run_id = _make_run_id(str(spec["experiment_id"]), spec, profile)
         git_commit = _get_git_commit(spec_path.parent)
@@ -689,9 +855,10 @@ class DefaultExperimentRunner:
             spec=spec,
             profile=profile,
             git_commit=git_commit,
-            result_data=result.data,
+            result_data=result_data,
             audit=audit,
             observables=computed_observables,
+            ensemble=ensemble_payload,
         )
 
     def run_sweep(
