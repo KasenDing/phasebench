@@ -2,8 +2,8 @@ cff-version: 1.2.0
 title: "PhaseBench: Closed-Loop Computational Physics Workbench"
 message: "If you use PhaseBench in academic work, please cite it using the metadata below."
 type: software
-version: "0.7.0"
-date-released: "2026-12-31"
+version: "0.8.0"
+date-released: "2027-01-01"
 license: MIT
 repository-code: "https://github.com/KasenDing/phasebench"
 url: "https://github.com/KasenDing/phasebench"
@@ -13,13 +13,14 @@ authors:
     alias: KasenDing
 abstract: >-
   PhaseBench is a schema-first, closed-loop computational physics workbench spanning
-  quantum mechanics, statistical physics, and stochastic thermodynamics. Version 0.7.0
-  provides 30 physics-audited numerical solvers across a symmetric 10 x 3 domain matrix,
-  66 typed observables, 30 paired 1:1 journal-width publication figure recipes supporting
-  both .npz and native HDF5 (.h5) storage backends with automated layout quality control,
-  an automated Community Reproduction Gallery with 30/30 verified arXiv/DOI provenance
-  badges, reproducible experiment ledgers, 15 zero-backend browser probes, and an MCP
-  server interface.
+  quantum mechanics, statistical physics, and stochastic thermodynamics. Version 0.8.0
+  provides 33 physics-audited numerical solvers across a symmetric 11 x 3 domain matrix,
+  75 typed observables, 33 paired 1:1 journal-width publication figure recipes supporting
+  both .npz and native HDF5 (.h5) storage backends with zero Matplotlib layout warnings,
+  Schema v1.1 multi-seed ensemble aggregation, a multi-run comparison and diff engine,
+  opt-in Numba/JAX JIT inner-loop acceleration, an automated Community Reproduction
+  Gallery with 33/33 verified arXiv/DOI provenance badges, 18 zero-backend browser probes
+  (6 x 3 hub), and a 9-tool MCP server interface.
 keywords:
   - computational physics
   - quantum mechanics
@@ -27,6 +28,9 @@ keywords:
   - thermodynamics
   - reproducible science
   - scientific visualization
+  - many-body localization
+  - kpz growth
+  - kuramoto synchronization
   - floquet-lindblad
   - tasep
   - maxwell demon

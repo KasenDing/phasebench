@@ -4,6 +4,38 @@ All notable changes to PhaseBench are documented in this file.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.8.0] - 2027-01-01
+
+Expanded PhaseBench to a symmetric **11 × 3 audited physics matrix** (**33 solvers**, **75 typed observables**, **33 built-in 1:1 `FigureRecipe` classes**, **33 reference reproductions** with 33/33 verified `arxiv_doi` provenance badges, **18 zero-backend browser probes** forming a symmetric **6 × 3** hub, **Schema v1.1 multi-seed ensembles**, **multi-run comparison & diff engine**, **opt-in Numba/JAX JIT acceleration hooks**, a **9-tool MCP server**, zero Matplotlib layout warnings, and **360 passing tests**).
+
+### Added
+
+- **Physics Domains (`src/phasebench/domains/`) — +3 Solvers & +9 Observables (33 Solvers / 75 Observables Total)**
+  - *Quantum*:
+    - `quantum.anderson_mbl_1d` — 1D disordered spin-chain Many-Body / Anderson Localization solver auditing Poisson-to-GOE adjacent level-spacing ratio $\langle r \rangle \in [0.386, 0.531]$, long-time Néel imbalance $\overline{\mathcal{I}}_\infty$, and logarithmic entanglement growth $S(t) \sim \ln t$ (`quantum.mbl_level_spacing_ratio`, `quantum.mbl_neel_imbalance`, `quantum.mbl_entanglement_entropy`).
+  - *Statistical Physics*:
+    - `statphys.kpz_1d_growth` — 1D Kardar–Parisi–Zhang (KPZ) interface growth solver (RSOS / Random Deposition) auditing Family–Vicsek dynamic scaling ($\beta = 1/3$, $\alpha = 1/2$, $z = 3/2$) and Tracy–Widom GOE height-fluctuation skewness & kurtosis (`statphys.kpz_growth_exponent`, `statphys.kpz_saturation_width`, `statphys.kpz_height_skewness`).
+  - *Thermodynamics*:
+    - `thermo.kuramoto_noise_1d` — 1D stochastic Kuramoto oscillator synchronization solver auditing exact Sakaguchi–Kuramoto critical coupling $K_c = 2(\gamma + D)$, synchronization order parameter $R(K)$, and nonequilibrium phase-slip entropy production (`thermo.kuramoto_order_parameter`, `thermo.kuramoto_critical_coupling`, `thermo.kuramoto_entropy_production`).
+- **1:1 Publication Figure Pipeline (`src/phasebench/viz/`) — +3 Modular Recipes (33 Total) & Zero Layout Warnings**
+  - `anderson_mbl_1d_statistics` (`src/phasebench/viz/anderson_mbl_1d_recipe.py`), `kpz_1d_family_vicsek` (`src/phasebench/viz/kpz_1d_growth_recipe.py`), and `kuramoto_noise_synchronization` (`src/phasebench/viz/kuramoto_noise_1d_recipe.py`).
+  - Migrated `floquet_lindblad_1d_recipe.py`, `maxwell_demon_1d_recipe.py`, and `tasep_1d_recipe.py` to explicit `subplots_adjust` margins, achieving zero Matplotlib `tight_layout` warnings across the entire test suite.
+- **Zero-Backend Interactive Browser Probes (`web/`) — +3 New Probes (18 Total, Symmetric 6 × 3 Matrix)**
+  - `web/anderson_mbl.html`, `web/kpz_growth.html`, and `web/kuramoto_sync.html` integrated into `web/hub.html` (6 Quantum, 6 Statistical Physics, 6 Thermodynamics) with schema-valid YAML export.
+- **Core Engine, Schema v1.1, Multi-Run Comparison & Opt-In JIT Acceleration**
+  - Backward-compatible Schema v1.1 multi-seed ensemble aggregation (`seeds: [...]`) in `DefaultExperimentRunner` with automatic standard error and deterministic bootstrap 95% confidence intervals in `metadata.json` and `ledger.jsonl`.
+  - Multi-run comparison & diff engine (`src/phasebench/core/compare.py`, CLI `phasebench compare <run_a> <run_b>`) producing observable delta/z-score summaries and optional 1:1 comparison plates.
+  - Opt-in Numba/JAX JIT inner-loop acceleration hooks (`src/phasebench/core/accel.py`, `numba`/`jax`/`accel` extras in `pyproject.toml`) wired into `statphys.ising_2d_mc` and `thermo.langevin_baoab_1d` while preserving pure NumPy/SciPy as the default zero-compilation path.
+  - Expanded `phasebench-mcp` from 7 to 9 tools by adding `phasebench_gallery` and `phasebench_compare_runs`.
+- **Reference Reproductions, Visual Overview & Verification**
+  - Added `reproductions/quantum_anderson_mbl_1d/`, `reproductions/statphys_kpz_1d_growth/`, and `reproductions/thermo_kuramoto_noise_1d/` with verified `arxiv_doi` provenance (33/33 in `docs/GALLERY.md`).
+  - Upgraded `docs/assets/hero_plate.svg` (and `scripts/build_compact_hero_svg.py`) to the symmetric 11 × 3 v0.8.0 matrix, 18 probes, 9-tool MCP server, and 360 passing tests.
+  - Expanded automated test suite from 329 to **360 passing tests** with strict zero-warning enforcement for Matplotlib and PhaseBench.
+
+### Changed
+
+- Bumped package version (`pyproject.toml`, `phasebench.__version__`, `phasebench-mcp` `SERVER_INFO`, and `CITATION.cff`) to `0.8.0`.
+
 ## [0.7.0] - 2026-12-31
 
 Expanded PhaseBench to a symmetric **10 × 3 audited physics matrix** (**30 solvers**, **66 typed observables**, **30 built-in 1:1 `FigureRecipe` classes**, **30 reference reproductions** with 30/30 verified `arxiv_doi` provenance badges, **15 zero-backend browser probes** forming a symmetric **5 × 3** hub, optional native **HDF5 (`.h5`)** storage, and **329 passing tests**).

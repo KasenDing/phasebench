@@ -4,7 +4,7 @@ PhaseBench is organized around **four parallel capability pillars** rather than 
 
 ## Pillar 1: Audited Physics Solvers & Analytical Benchmarks (`domains/`)
 
-Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.7.0** symmetric **10 × 3** matrix is complete (**30 solvers**, **66 typed observables**, **30 recipes**, **30 reference reproductions** with 30/30 verified `arxiv_doi` provenance badges, **15 zero-backend browser probes** in a 5 × 3 symmetric hub, optional native **HDF5 (`.h5`)** storage, and **329 passing tests**).
+Every solver ships with physical invariant audits (`AuditReport`) and analytical test baselines. The **v0.8.0** symmetric **11 × 3** matrix is complete (**33 solvers**, **75 typed observables**, **33 recipes**, **33 reference reproductions** with 33/33 verified `arxiv_doi` provenance badges, **18 zero-backend browser probes** in a 6 × 3 symmetric hub, Schema v1.1 multi-seed ensembles, multi-run comparison, opt-in Numba/JAX JIT hooks, 9-tool MCP server, optional native **HDF5 (`.h5`)** storage, and **360 passing tests** with zero Matplotlib layout warnings).
 
 - **Quantum Mechanics (11 complete)**
   - [x] 1D Time-Dependent Schrödinger Equation (`quantum.tdse_1d_split_step`)
@@ -102,6 +102,12 @@ Goal: resilient high-throughput sweeps, reproducible audit-gated autonomous para
 - [x] **(v0.8.0)** Opt-in JIT acceleration hooks (`core/accel.py`, `numba` / `jax` extras in `pyproject.toml`, wired into `statphys.ising_2d_mc` and `thermo.langevin_baoab_1d`) while preserving pure NumPy/SciPy as the default zero-compilation path
 - [x] **(v0.8.0)** Expand `phasebench-mcp` from 7 to 9 tools by adding `phasebench_gallery` and `phasebench_compare_runs`
 - [ ] **(v0.8.0)** CI benchmark & gallery freshness workflow running `pytest`, `ruff`, and `phasebench gallery --check` on every pull request
+
+## v0.8.0 Delivery Summary
+
+- [x] **11 × 3 Symmetric Physics Matrix**: Landed `quantum.anderson_mbl_1d`, `statphys.kpz_1d_growth`, and `thermo.kuramoto_noise_1d`, each paired with analytical benchmarks, `arxiv_doi` provenance, 1:1 `FigureRecipe`s, and zero-backend browser probes (33 solvers, 75 observables, 33 recipes, 33/33 `arxiv_doi`, 18 probes in a 6 × 3 hub).
+- [x] **Multi-Seed Ensembles, Run Comparison & 9-Tool MCP**: Added Schema v1.1 `seeds: [...]` aggregation, `phasebench compare` (`core/compare.py`), and `phasebench_gallery` / `phasebench_compare_runs` in `phasebench-mcp`.
+- [x] **Warning-Free Figures & Opt-In JIT Acceleration**: Eliminated all Matplotlib `tight_layout` warnings across `viz/`, added opt-in Numba/JAX inner-loop hooks (`core/accel.py`) preserving pure NumPy as default, upgraded `docs/assets/hero_plate.svg` to the 11 × 3 matrix, and verified **360/360 passing tests**.
 
 ## v0.7.0 Delivery Summary
 
