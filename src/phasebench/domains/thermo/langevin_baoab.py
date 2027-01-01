@@ -8,6 +8,12 @@ from typing import Any
 
 import numpy as np
 
+from phasebench.core.accel import (
+    POTENTIAL_DOUBLE_WELL,
+    POTENTIAL_HARMONIC,
+    langevin_baoab_step,
+    resolve_accel_backend,
+)
 from phasebench.core.contracts import AuditReport, ObservableValue, SimulationResult
 
 
@@ -77,6 +83,8 @@ class LangevinBAOABSolver:
             raise ValueError("dt must be positive")
         if sample_every <= 0:
             raise ValueError("sample_every must be positive")
+        if "accel" in grid_cfg and grid_cfg["accel"] is not None:
+            resolve_accel_backend(str(grid_cfg["accel"]), strict=True)
 
     def run(
         self,
@@ -92,12 +100,21 @@ class LangevinBAOABSolver:
         gamma = float(physics_cfg.get("gamma", 1.0))
         potential_type = str(physics_cfg.get("potential_type", "harmonic"))
         k_spring = float(physics_cfg.get("k_spring", 1.0))
+        barrier_a = float(physics_cfg.get("barrier_a", 0.5))
+        well_x0 = float(physics_cfg.get("well_x0", 1.0))
+
+        potential_code = (
+            POTENTIAL_HARMONIC if potential_type == "harmonic" else POTENTIAL_DOUBLE_WELL
+        )
+        param1 = k_spring if potential_type == "harmonic" else barrier_a
+        param2 = well_x0
 
         n_trajectories = int(grid_cfg.get("n_trajectories", 2000))
         n_therm = int(grid_cfg.get("n_therm", 200))
         n_steps = int(grid_cfg.get("n_steps", 400))
         dt = float(grid_cfg.get("dt", 0.05))
         sample_every = int(grid_cfg.get("sample_every", 4))
+        accel_backend = resolve_accel_backend(grid_cfg.get("accel"), strict=True)
 
         rng = np.random.default_rng(seed)
         q = rng.normal(0.0, 0.5, size=n_trajectories).astype(np.float64)
@@ -110,12 +127,21 @@ class LangevinBAOABSolver:
         _, force = _potential_and_force(q, physics_cfg)
 
         for _ in range(n_therm):
-            p += half_dt * force
-            q += half_dt * (p / mass)
-            p = c1 * p + c2 * rng.standard_normal(n_trajectories)
-            q += half_dt * (p / mass)
-            _, force = _potential_and_force(q, physics_cfg)
-            p += half_dt * force
+            noise = rng.standard_normal(n_trajectories)
+            q, p, _, force = langevin_baoab_step(
+                q,
+                p,
+                force,
+                noise,
+                mass=mass,
+                half_dt=half_dt,
+                c1=c1,
+                c2=c2,
+                potential_code=potential_code,
+                param1=param1,
+                param2=param2,
+                backend=accel_backend,
+            )
 
         times: list[float] = []
         ke_means: list[float] = []
@@ -123,12 +149,21 @@ class LangevinBAOABSolver:
         t_kin_means: list[float] = []
 
         for step in range(1, n_steps + 1):
-            p += half_dt * force
-            q += half_dt * (p / mass)
-            p = c1 * p + c2 * rng.standard_normal(n_trajectories)
-            q += half_dt * (p / mass)
-            u_vals, force = _potential_and_force(q, physics_cfg)
-            p += half_dt * force
+            noise = rng.standard_normal(n_trajectories)
+            q, p, u_vals, force = langevin_baoab_step(
+                q,
+                p,
+                force,
+                noise,
+                mass=mass,
+                half_dt=half_dt,
+                c1=c1,
+                c2=c2,
+                potential_code=potential_code,
+                param1=param1,
+                param2=param2,
+                backend=accel_backend,
+            )
 
             if step % sample_every == 0 or step == n_steps:
                 t = step * dt
@@ -165,6 +200,7 @@ class LangevinBAOABSolver:
                 "dt": dt,
                 "sample_every": sample_every,
                 "seed": seed,
+                "accel_backend": accel_backend,
             },
         )
 

@@ -7,6 +7,7 @@ from typing import Any
 
 import numpy as np
 
+from phasebench.core.accel import ising_2d_checkerboard_step, resolve_accel_backend
 from phasebench.core.contracts import AuditReport, ObservableValue, SimulationResult
 
 
@@ -22,19 +23,20 @@ def _checkerboard_sweep(
     mask_even: np.ndarray,
     mask_odd: np.ndarray,
     rng: np.random.Generator,
+    *,
+    accel_backend: str = "numpy",
 ) -> None:
-    for mask in (mask_even, mask_odd):
-        neighbors = (
-            np.roll(spins, shift=1, axis=0)
-            + np.roll(spins, shift=-1, axis=0)
-            + np.roll(spins, shift=1, axis=1)
-            + np.roll(spins, shift=-1, axis=1)
-        )
-        delta_beta_e = 2.0 * beta_j * spins * neighbors
-        accept_prob = np.exp(-np.maximum(delta_beta_e, 0.0))
-        draws = rng.random(spins.shape)
-        flip = mask & ((delta_beta_e <= 0.0) | (draws < accept_prob))
-        spins[flip] *= -1
+    draws_even = rng.random(spins.shape)
+    draws_odd = rng.random(spins.shape)
+    ising_2d_checkerboard_step(
+        spins,
+        beta_j,
+        mask_even,
+        mask_odd,
+        draws_even,
+        draws_odd,
+        backend=accel_backend,
+    )
 
 
 class Ising2DSolver:
@@ -63,6 +65,8 @@ class Ising2DSolver:
             raise ValueError("n_sweeps must be positive")
         if sample_every <= 0:
             raise ValueError("sample_every must be positive")
+        if "accel" in grid_cfg and grid_cfg["accel"] is not None:
+            resolve_accel_backend(str(grid_cfg["accel"]), strict=True)
 
     def run(
         self,
@@ -83,6 +87,7 @@ class Ising2DSolver:
         n_sweeps = int(grid_cfg.get("n_sweeps", 400))
         sample_every = int(grid_cfg.get("sample_every", 1))
         init_mode = str(grid_cfg.get("init_mode", "random"))
+        accel_backend = resolve_accel_backend(grid_cfg.get("accel"), strict=True)
 
         rng = np.random.default_rng(seed)
         if init_mode == "aligned":
@@ -96,14 +101,28 @@ class Ising2DSolver:
         n_sites = float(lattice_size * lattice_size)
 
         for _ in range(n_therm):
-            _checkerboard_sweep(spins, beta_j, mask_even, mask_odd, rng)
+            _checkerboard_sweep(
+                spins,
+                beta_j,
+                mask_even,
+                mask_odd,
+                rng,
+                accel_backend=accel_backend,
+            )
 
         energies: list[float] = []
         abs_mags: list[float] = []
         signed_mags: list[float] = []
 
         for sweep in range(1, n_sweeps + 1):
-            _checkerboard_sweep(spins, beta_j, mask_even, mask_odd, rng)
+            _checkerboard_sweep(
+                spins,
+                beta_j,
+                mask_even,
+                mask_odd,
+                rng,
+                accel_backend=accel_backend,
+            )
             if sweep % sample_every == 0:
                 e_per_spin = _total_energy(spins, coupling_j) / n_sites
                 m_signed = float(np.sum(spins)) / n_sites
@@ -134,6 +153,7 @@ class Ising2DSolver:
                 "n_therm": n_therm,
                 "n_sweeps": n_sweeps,
                 "seed": seed,
+                "accel_backend": accel_backend,
             },
         )
 

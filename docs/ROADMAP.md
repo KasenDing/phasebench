@@ -99,7 +99,7 @@ Goal: resilient high-throughput sweeps, reproducible audit-gated autonomous para
 - [x] **(v0.7.0)** Community Reproduction Gallery (`docs/GALLERY.md`) with **30/30** verified `arxiv_doi` provenance links and automated SVG/Markdown audit badge generator (`phasebench gallery` / `core/gallery.py`)
 - [x] **(v0.7.0)** Beginner-friendly user & maintainer guide (`docs/GUIDE.md`) and core readability/docstring refactor across `core/` and `cli.py`
 - [x] **(v0.8.0)** Backward-compatible Schema v1.1 multi-seed ensemble aggregation (`seeds: [...]`) in `DefaultExperimentRunner` with automatic standard-error and deterministic bootstrap 95% CI reporting in `metadata.json` and `ledger.jsonl`
-- [ ] **(v0.8.0)** Opt-in JIT acceleration hooks (`numba` / `jax` extras) for Monte Carlo and Langevin inner loops while preserving pure NumPy/SciPy as the default zero-compilation path
+- [x] **(v0.8.0)** Opt-in JIT acceleration hooks (`core/accel.py`, `numba` / `jax` extras in `pyproject.toml`, wired into `statphys.ising_2d_mc` and `thermo.langevin_baoab_1d`) while preserving pure NumPy/SciPy as the default zero-compilation path
 - [x] **(v0.8.0)** Expand `phasebench-mcp` from 7 to 9 tools by adding `phasebench_gallery` and `phasebench_compare_runs`
 - [ ] **(v0.8.0)** CI benchmark & gallery freshness workflow running `pytest`, `ruff`, and `phasebench gallery --check` on every pull request
 

@@ -25,6 +25,16 @@ phasebench-mcp = "phasebench.agent.mcp_server:main"
 hdf5 = [
   "h5py>=3.11",
 ]
+numba = [
+  "numba>=0.60",
+]
+jax = [
+  "jax>=0.4.30",
+]
+accel = [
+  "numba>=0.60",
+  "jax>=0.4.30",
+]
 quantum = [
   "numpy>=2.0",
   "scipy>=1.14",
