@@ -30,7 +30,7 @@ Every solver ships with physical invariant audits (`AuditReport`) and analytical
   - [x] 2D $\pm J$ Edwards–Anderson spin glass with parallel tempering (`statphys.spin_glass_2d_pt`) benchmarked against the zero-frustration Mattis gauge exact Onsager limit, replica overlap distribution $P(q)$, and replica-exchange acceptance audit (`statphys.ea_order_parameter`, `statphys.sg_susceptibility`, `statphys.pt_swap_acceptance`)
   - [x] **(v0.7.0)** 1D open-boundary Totally Asymmetric Simple Exclusion Process (`statphys.tasep_1d`) audited against exact finite-$L$ DEHP Matrix Product Ansatz currents and density profiles (`statphys.tasep_current`, `statphys.tasep_bulk_density`, `statphys.tasep_density_gradient`)
   - [x] **(v0.8.0)** 1D Kardar–Parisi–Zhang (KPZ) Interface Growth (`statphys.kpz_1d_growth`) via RSOS / Random Deposition auditing Family–Vicsek dynamic scaling ($\beta = 1/3$, $\alpha = 1/2$, $z = 3/2$) and Tracy–Widom GOE height-fluctuation skewness & kurtosis (`statphys.kpz_growth_exponent`, `statphys.kpz_saturation_width`, `statphys.kpz_height_skewness`)
-- **Thermodynamics & Stochastic Dynamics (10 complete · #11 planned for v0.8.0)**
+- **Thermodynamics & Stochastic Dynamics (11 complete)**
   - [x] 1D Overdamped Langevin + Jarzynski equality (`thermo.langevin_jarzynski_1d`)
   - [x] Crooks fluctuation theorem bidirectional BAR estimator (`thermo.crooks_bar`)
   - [x] Underdamped Langevin BAOAB integrator (`thermo.langevin_baoab_1d`) with kinetic/potential equipartition audit (`thermo.kinetic_temperature`)
@@ -41,7 +41,7 @@ Every solver ships with physical invariant audits (`AuditReport`) and analytical
   - [x] 1D Brownian diffusion with Poisson stochastic resetting (`thermo.stochastic_resetting_1d`) benchmarking Evans–Majumdar optimal MFPT $\langle T(r^*) \rangle$, Pal–Reuveni universal $\mathrm{CV}(r^*) = 1$, and Laplace cusp NESS variance $2D/r$
   - [x] 2D Active Brownian Particles & Motility-Induced Phase Separation (`thermo.abp_mips_2d`) with WCA steric repulsion, dilute-limit exact ABP mean-squared displacement & passive-fluid equilibrium audits, local density bimodality, swim pressure, and giant number fluctuations (`thermo.mips_density_bimodality`, `thermo.swim_pressure`, `thermo.giant_number_fluct_exp`)
   - [x] **(v0.7.0)** 1D feedback-controlled Brownian Maxwell's demon (`thermo.maxwell_demon_1d`) benchmarking Sagawa–Ueda generalized second law, generalized Jarzynski equality $\langle e^{-\beta W - I} \rangle = 1$, feedback efficacy $\gamma$, and $\varepsilon = 0$ absolute irreversibility (`thermo.demon_extracted_work`, `thermo.demon_mutual_info`, `thermo.demon_info_efficiency`)
-  - [ ] **(v0.8.0)** Stochastic Kuramoto Oscillator Synchronization (`thermo.kuramoto_noise_1d`) auditing exact Sakaguchi–Kuramoto critical coupling $K_c = 2(\gamma + D)$, synchronization order parameter $R(K)$, and nonequilibrium phase-slip entropy production
+  - [x] **(v0.8.0)** Stochastic Kuramoto Oscillator Synchronization (`thermo.kuramoto_noise_1d`) auditing exact Sakaguchi–Kuramoto critical coupling $K_c = 2(\gamma + D)$, synchronization order parameter $R(K)$, and nonequilibrium phase-slip entropy production (`thermo.kuramoto_order_parameter`, `thermo.kuramoto_critical_coupling`, `thermo.kuramoto_entropy_production`)
 
 ## Pillar 2: 1:1 Publication Figure Gallery (`viz/`)
 
@@ -57,7 +57,7 @@ Goal: zero post-processing in Illustrator or Inkscape between simulation output 
 - [x] **(v0.7.0)** Unified `load_run_data` loading across all 30 `FigureRecipe` classes so every recipe renders directly from both `.npz` and native `.h5` run artifacts
 - [x] **(v0.8.0)** 1:1 `FigureRecipe` for 1D MBL / Anderson localization (`anderson_mbl_1d_statistics`)
 - [x] **(v0.8.0)** 1:1 `FigureRecipe` for 1D KPZ interface growth & Family–Vicsek scaling (`kpz_1d_family_vicsek`)
-- [ ] **(v0.8.0)** Remaining 1 paired 1:1 `FigureRecipe` class for the 11 × 3 matrix (`kuramoto_noise_synchronization`)
+- [x] **(v0.8.0)** 1:1 `FigureRecipe` for stochastic Kuramoto synchronization & dissipation (`kuramoto_noise_synchronization`) — completing the 11 × 3 = 33 paired recipe matrix
 - [x] **(v0.8.0)** Eliminate remaining Matplotlib `tight_layout` warnings on colorbar/inset/square-aspect figures (`floquet_lindblad_1d_recipe.py`, `maxwell_demon_1d_recipe.py`, `tasep_1d_recipe.py` migrated to explicit `subplots_adjust` margins; zero Matplotlib warnings across full pytest suite)
 - [ ] **(v0.8.0)** Multi-run comparison and diff plotter (`phasebench compare <run_a> <run_b>`) generating side-by-side observable delta tables and overlay plates
 

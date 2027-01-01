@@ -49,6 +49,7 @@ def test_all_twenty_four_domain_recipes_render_and_pass_qc(tmp_path: Path) -> No
         ("thermo_stochastic_resetting_1d", "stochastic_resetting_1d_mfpt", "nature_double"),
         ("thermo_abp_mips_2d", "abp_mips_2d_phase", "nature_double"),
         ("thermo_maxwell_demon_1d", "maxwell_demon_1d_info_engine", "nature_double"),
+        ("thermo_kuramoto_noise_1d", "kuramoto_noise_synchronization", "nature_double"),
     ]
     assert set(RECIPES.keys()) == {c[1] for c in cases}
 

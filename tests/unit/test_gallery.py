@@ -45,11 +45,11 @@ def test_badge_formatters_escape_and_render_valid_svg() -> None:
 
     parenthesized_badge = format_shields_badge(
         "DOI",
-        "10.1016/S0031-8914(40)90098-2",
+        "10.1016/S0032-8914(40)90098-2",
         "#162D4C",
-        link="https://doi.org/10.1016/S0031-8914(40)90098-2",
+        link="https://doi.org/10.1016/S0032-8914(40)90098-2",
     )
-    assert "](https://doi.org/10.1016/S0031-8914%2840%2990098-2)" in parenthesized_badge
+    assert "](https://doi.org/10.1016/S0032-8914%2840%2990098-2)" in parenthesized_badge
 
     svg_markup = render_svg_badge("PhaseBench", "PASS · 10.1103/PhysRevLett.104.090602", "#0F766E")
     assert svg_markup.startswith("<svg ")
@@ -59,9 +59,9 @@ def test_badge_formatters_escape_and_render_valid_svg() -> None:
 
 
 def test_collect_gallery_entries_covers_all_thirty_reproductions() -> None:
-    """Verify all 32 reproductions pass schema/registry checks and carry verified DOIs."""
+    """Verify all 33 reproductions pass schema/registry checks and carry verified DOIs."""
     entries = collect_gallery_entries()
-    assert len(entries) == 32
+    assert len(entries) == 33
     assert all(entry.schema_valid for entry in entries), [
         entry.errors for entry in entries if not entry.schema_valid
     ]
@@ -73,10 +73,10 @@ def test_collect_gallery_entries_covers_all_thirty_reproductions() -> None:
     domains = [entry.domain for entry in entries]
     assert domains.count("quantum") == 11
     assert domains.count("statphys") == 11
-    assert domains.count("thermo") == 10
+    assert domains.count("thermo") == 11
 
     entries_with_doi = [entry for entry in entries if entry.arxiv_doi]
-    assert len(entries_with_doi) == 32
+    assert len(entries_with_doi) == 33
     for entry in entries_with_doi:
         assert entry.reference_url is not None
         assert entry.reference_url.startswith("https://")
@@ -113,7 +113,7 @@ def test_gallery_ledger_status_and_local_svg_badges(tmp_path: Path) -> None:
 
     badges_dir = tmp_path / "badges"
     written_paths = write_gallery_badges(entries, badges_dir)
-    assert len(written_paths) == 32
+    assert len(written_paths) == 33
 
     tasep_svg = (badges_dir / "statphys_tasep_1d.svg").read_text(encoding="utf-8")
     assert "PASS" in tasep_svg
@@ -136,7 +136,7 @@ def test_cli_gallery_json_output_and_strict_audit(tmp_path: Path, capsys) -> Non
     exit_code = cli_main(["gallery", "--output", str(output_markdown), "--badges-dir", str(badges_dir)])
     assert exit_code == 0
     assert output_markdown.is_file()
-    assert len(list(badges_dir.glob("*.svg"))) == 32
+    assert len(list(badges_dir.glob("*.svg"))) == 33
 
     # Clear stdout from the first CLI call before testing --json output.
     capsys.readouterr()
@@ -145,7 +145,7 @@ def test_cli_gallery_json_output_and_strict_audit(tmp_path: Path, capsys) -> Non
     assert json_exit_code == 0
     json_stdout = capsys.readouterr().out
     payload = json.loads(json_stdout)
-    assert len(payload) == 32
+    assert len(payload) == 33
 
     # Strict audit must return exit code 1 when no ledger PASS records exist.
     strict_exit_code = cli_main(["gallery", "--strict-audit", "--output", str(output_markdown)])
@@ -153,16 +153,16 @@ def test_cli_gallery_json_output_and_strict_audit(tmp_path: Path, capsys) -> Non
 
 
 def test_docs_gallery_md_is_present_and_covers_all_thirty_benchmarks() -> None:
-    """Verify the checked-in docs/GALLERY.md matches the 32/32 provenance invariant."""
+    """Verify the checked-in docs/GALLERY.md matches the 33/33 provenance invariant."""
     gallery_path = REPO_ROOT / "docs" / "GALLERY.md"
     assert gallery_path.is_file(), "Missing docs/GALLERY.md"
     content = gallery_path.read_text(encoding="utf-8")
-    assert "32/32" in content
+    assert "33/33" in content
     assert "## Quantum Mechanics (11)" in content
     assert "## Statistical Physics (11)" in content
-    assert "## Thermodynamics & Stochastic Dynamics (10)" in content
+    assert "## Thermodynamics & Stochastic Dynamics (11)" in content
     assert "10.1088/0305-4470/26/7/011" in content
     assert "10.1103/PhysRevLett.104.090602" in content
     assert "10.1209/0295-5075/81/20003" in content
-    assert "![Provenance: 32/32 arxiv_doi]" in content
+    assert "![Provenance: 33/33 arxiv_doi]" in content
     assert "Reference: none" not in content

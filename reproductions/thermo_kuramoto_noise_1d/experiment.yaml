@@ -1,0 +1,37 @@
+schema_version: "1.0"
+experiment_id: thermo_kuramoto_noise_1d
+arxiv_doi: "10.1103/RevModPhys.77.137"
+domain: thermo
+solver: thermo.kuramoto_noise_1d
+seed: 42
+physics:
+  coupling_K: 3.0
+  noise_D: 0.3
+  freq_width: 0.5
+  freq_dist: lorentzian
+compute_profiles:
+  web_preview:
+    n_oscillators: 400
+    dt: 0.02
+    n_steps: 1800
+    burn_in_frac: 0.4
+  paper_grade:
+    n_oscillators: 1600
+    dt: 0.01
+    n_steps: 6000
+    burn_in_frac: 0.4
+audit_thresholds:
+  order_param_bounds_violation: 1.0e-12
+  second_law_violation: 1.0e-2
+  phase_wrap_error: 1.0e-12
+  frequency_symmetry_error: 1.0e-12
+observables:
+  - name: thermo.kuramoto_order_parameter
+  - name: thermo.kuramoto_critical_coupling
+  - name: thermo.kuramoto_entropy_production
+figures:
+  - recipe: kuramoto_noise_synchronization
+    style: nature_double
+    export_tex_macros: true
+sweep:
+  physics.coupling_K: [0.6, 1.2, 1.6, 2.2, 3.0, 4.0]

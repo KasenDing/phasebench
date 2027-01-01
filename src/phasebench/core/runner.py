@@ -174,6 +174,12 @@ from phasebench.domains.thermo.kramers_escape import (
     KramersEscape1DSolver,
     KramersEscapeRateObservable,
 )
+from phasebench.domains.thermo.kuramoto_noise_1d import (
+    KuramotoCriticalCouplingObservable,
+    KuramotoEntropyProductionObservable,
+    KuramotoNoise1DSolver,
+    KuramotoOrderParameterObservable,
+)
 from phasebench.domains.thermo.langevin_baoab import (
     KineticTemperatureObservable,
     LangevinBAOABSolver,
@@ -204,7 +210,7 @@ def _repo_root() -> Path:
 
 
 def _default_solvers() -> dict[str, Solver]:
-    """Instantiate and index all 32 built-in physics solvers by registered name."""
+    """Instantiate and index all 33 built-in physics solvers by registered name."""
     solvers: list[Solver] = [
         # Quantum Mechanics (11)
         TDSE1DSolver(),
@@ -230,7 +236,7 @@ def _default_solvers() -> dict[str, Solver]:
         SpinGlass2DPTSolver(),
         TASEP1DSolver(),
         KPZ1DGrowthSolver(),
-        # Thermodynamics & Stochastic Dynamics (10)
+        # Thermodynamics & Stochastic Dynamics (11)
         LangevinJarzynski1DSolver(),
         CrooksBARSolver(),
         LangevinBAOABSolver(),
@@ -241,12 +247,13 @@ def _default_solvers() -> dict[str, Solver]:
         StochasticResetting1DSolver(),
         ABPMIPS2DSolver(),
         MaxwellDemon1DSolver(),
+        KuramotoNoise1DSolver(),
     ]
     return {solver.name: solver for solver in solvers}
 
 
 def _default_observables() -> dict[str, Observable]:
-    """Instantiate and index all 72 built-in observables by registered name."""
+    """Instantiate and index all 75 built-in observables by registered name."""
     observables: list[Observable] = [
         # Quantum Mechanics
         TransmissionCoeffObservable(),
@@ -323,6 +330,9 @@ def _default_observables() -> dict[str, Observable]:
         DemonExtractedWorkObservable(),
         DemonMutualInfoObservable(),
         DemonInfoEfficiencyObservable(),
+        KuramotoOrderParameterObservable(),
+        KuramotoCriticalCouplingObservable(),
+        KuramotoEntropyProductionObservable(),
     ]
     return {observable.name: observable for observable in observables}
 
