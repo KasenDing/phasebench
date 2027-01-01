@@ -75,6 +75,12 @@ from phasebench.domains.quantum.gpe_2d_vortex import (
     GPE2DVortexPrecessionObservable,
     GPE2DVortexSolver,
 )
+from phasebench.domains.quantum.kitaev_chain_1d import (
+    KitaevChain1DSolver,
+    KitaevEdgeWeightObservable,
+    KitaevMajoranaSplittingObservable,
+    KitaevZ2InvariantObservable,
+)
 from phasebench.domains.quantum.lindblad_rk4 import (
     FinalExcitedPopObservable,
     FinalPurityObservable,
@@ -94,6 +100,12 @@ from phasebench.domains.quantum.spin_chain_ed import (
 )
 from phasebench.domains.quantum.tdse_1d import TDSE1DSolver, TransmissionCoeffObservable
 from phasebench.domains.quantum.tdse_2d import TDSE2DSolver, Transmission2DObservable
+from phasebench.domains.statphys.directed_percolation_1d import (
+    DPDecayExponentObservable,
+    DPStationaryDensityObservable,
+    DPSurvivalProbObservable,
+    DirectedPercolation1DSolver,
+)
 from phasebench.domains.statphys.ising_2d import Ising2DSolver, MagnetizationObservable
 from phasebench.domains.statphys.ising_2d_wolff import (
     BinderCumulantObservable,
@@ -180,6 +192,12 @@ from phasebench.domains.thermo.kuramoto_noise_1d import (
     KuramotoNoise1DSolver,
     KuramotoOrderParameterObservable,
 )
+from phasebench.domains.thermo.landauer_erasure_1d import (
+    LandauerErasure1DSolver,
+    LandauerErasureFidelityObservable,
+    LandauerExcessDissipationObservable,
+    LandauerMeanWorkObservable,
+)
 from phasebench.domains.thermo.langevin_baoab import (
     KineticTemperatureObservable,
     LangevinBAOABSolver,
@@ -210,9 +228,9 @@ def _repo_root() -> Path:
 
 
 def _default_solvers() -> dict[str, Solver]:
-    """Instantiate and index all 33 built-in physics solvers by registered name."""
+    """Instantiate and index all 36 built-in physics solvers by registered name."""
     solvers: list[Solver] = [
-        # Quantum Mechanics (11)
+        # Quantum Mechanics (12)
         TDSE1DSolver(),
         TDSE2DSolver(),
         LindbladRK4Solver(),
@@ -224,7 +242,8 @@ def _default_solvers() -> dict[str, Solver]:
         NonHermitianSkin1DSolver(),
         ChernInsulator2DSolver(),
         AndersonMBL1DSolver(),
-        # Statistical Physics (11)
+        KitaevChain1DSolver(),
+        # Statistical Physics (12)
         Ising2DSolver(),
         Ising2DWolffSolver(),
         Ising3DWolffSolver(),
@@ -236,7 +255,8 @@ def _default_solvers() -> dict[str, Solver]:
         SpinGlass2DPTSolver(),
         TASEP1DSolver(),
         KPZ1DGrowthSolver(),
-        # Thermodynamics & Stochastic Dynamics (11)
+        DirectedPercolation1DSolver(),
+        # Thermodynamics & Stochastic Dynamics (12)
         LangevinJarzynski1DSolver(),
         CrooksBARSolver(),
         LangevinBAOABSolver(),
@@ -248,12 +268,13 @@ def _default_solvers() -> dict[str, Solver]:
         ABPMIPS2DSolver(),
         MaxwellDemon1DSolver(),
         KuramotoNoise1DSolver(),
+        LandauerErasure1DSolver(),
     ]
     return {solver.name: solver for solver in solvers}
 
 
 def _default_observables() -> dict[str, Observable]:
-    """Instantiate and index all 75 built-in observables by registered name."""
+    """Instantiate and index all 84 built-in observables by registered name."""
     observables: list[Observable] = [
         # Quantum Mechanics
         TransmissionCoeffObservable(),
@@ -283,6 +304,9 @@ def _default_observables() -> dict[str, Observable]:
         MBLSpacingRatioObservable(),
         MBLNeelImbalanceObservable(),
         MBLEntanglementEntropyObservable(),
+        KitaevZ2InvariantObservable(),
+        KitaevMajoranaSplittingObservable(),
+        KitaevEdgeWeightObservable(),
         # Statistical Physics
         MagnetizationObservable(),
         BinderCumulantObservable(),
@@ -308,6 +332,9 @@ def _default_observables() -> dict[str, Observable]:
         KPZGrowthExponentObservable(),
         KPZSaturationWidthObservable(),
         KPZHeightSkewnessObservable(),
+        DPStationaryDensityObservable(),
+        DPDecayExponentObservable(),
+        DPSurvivalProbObservable(),
         # Thermodynamics & Stochastic Dynamics
         FreeEnergyObservable(),
         CrooksFreeEnergyObservable(),
@@ -333,6 +360,9 @@ def _default_observables() -> dict[str, Observable]:
         KuramotoOrderParameterObservable(),
         KuramotoCriticalCouplingObservable(),
         KuramotoEntropyProductionObservable(),
+        LandauerMeanWorkObservable(),
+        LandauerErasureFidelityObservable(),
+        LandauerExcessDissipationObservable(),
     ]
     return {observable.name: observable for observable in observables}
 

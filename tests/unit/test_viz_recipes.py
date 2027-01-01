@@ -28,6 +28,7 @@ def test_all_twenty_four_domain_recipes_render_and_pass_qc(tmp_path: Path) -> No
         ("quantum_chern_insulator_2d", "chern_insulator_2d_topology", "nature_double"),
         ("quantum_floquet_lindblad_1d", "floquet_lindblad_1d_ness", "nature_double"),
         ("quantum_anderson_mbl_1d", "anderson_mbl_1d_statistics", "nature_double"),
+        ("quantum_kitaev_chain_1d", "kitaev_chain_1d_majorana", "nature_double"),
         ("ising_2d_phase_transition", "ising_2d_order_parameter", "nature_single"),
         ("ising_2d_wolff_critical", "ising_2d_binder_crossing", "nature_single"),
         ("ising_3d_wolff_critical", "ising_3d_binder_susceptibility", "nature_single"),
@@ -39,6 +40,7 @@ def test_all_twenty_four_domain_recipes_render_and_pass_qc(tmp_path: Path) -> No
         ("statphys_spin_glass_2d_pt", "spin_glass_2d_pt_overlap", "nature_double"),
         ("statphys_tasep_1d", "tasep_1d_phase_diagram", "nature_double"),
         ("statphys_kpz_1d_growth", "kpz_1d_family_vicsek", "nature_double"),
+        ("statphys_directed_percolation_1d", "directed_percolation_1d_scaling", "nature_double"),
         ("jarzynski_1d_work", "jarzynski_work_distribution", "nature_single"),
         ("crooks_1d_bar", "crooks_work_overlap", "nature_single"),
         ("thermo_baoab_equipartition", "baoab_equipartition_convergence", "nature_single"),
@@ -50,6 +52,7 @@ def test_all_twenty_four_domain_recipes_render_and_pass_qc(tmp_path: Path) -> No
         ("thermo_abp_mips_2d", "abp_mips_2d_phase", "nature_double"),
         ("thermo_maxwell_demon_1d", "maxwell_demon_1d_info_engine", "nature_double"),
         ("thermo_kuramoto_noise_1d", "kuramoto_noise_synchronization", "nature_double"),
+        ("thermo_landauer_erasure_1d", "landauer_erasure_1d_bound", "nature_double"),
     ]
     assert set(RECIPES.keys()) == {c[1] for c in cases}
 

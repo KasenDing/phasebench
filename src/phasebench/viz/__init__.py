@@ -3,6 +3,7 @@
 from phasebench.viz.abp_mips_2d_recipe import ABPMIPS2DPhaseRecipe
 from phasebench.viz.anderson_mbl_1d_recipe import AndersonMBL1DStatisticsRecipe
 from phasebench.viz.chern_insulator_2d_recipe import ChernInsulator2DTopologyRecipe
+from phasebench.viz.directed_percolation_1d_recipe import DirectedPercolation1DScalingRecipe
 from phasebench.viz.complex_field import (
     ComplexFieldArtists,
     add_complex_colorwheel,
@@ -21,8 +22,10 @@ from phasebench.viz.fss import (
     scale_curve,
 )
 from phasebench.viz.gpe_2d_vortex_recipe import GPE2DVortexRecipe
+from phasebench.viz.kitaev_chain_1d_recipe import KitaevChain1DMajoranaRecipe
 from phasebench.viz.kpz_1d_growth_recipe import KPZ1DFamilyVicsekRecipe
 from phasebench.viz.kuramoto_noise_1d_recipe import KuramotoNoiseSyncRecipe
+from phasebench.viz.landauer_erasure_1d_recipe import LandauerErasure1DBoundRecipe
 from phasebench.viz.macros import export_tex_macros
 from phasebench.viz.maxwell_demon_1d_recipe import MaxwellDemon1DInfoEngineRecipe
 from phasebench.viz.non_hermitian_skin_1d_recipe import NonHermitianSkin1DSpectrumRecipe
@@ -74,6 +77,9 @@ RECIPES.setdefault(MaxwellDemon1DInfoEngineRecipe.name, MaxwellDemon1DInfoEngine
 RECIPES.setdefault(AndersonMBL1DStatisticsRecipe.name, AndersonMBL1DStatisticsRecipe())
 RECIPES.setdefault(KPZ1DFamilyVicsekRecipe.name, KPZ1DFamilyVicsekRecipe())
 RECIPES.setdefault(KuramotoNoiseSyncRecipe.name, KuramotoNoiseSyncRecipe())
+RECIPES.setdefault(KitaevChain1DMajoranaRecipe.name, KitaevChain1DMajoranaRecipe())
+RECIPES.setdefault(DirectedPercolation1DScalingRecipe.name, DirectedPercolation1DScalingRecipe())
+RECIPES.setdefault(LandauerErasure1DBoundRecipe.name, LandauerErasure1DBoundRecipe())
 
 __all__ = [
     "DEFAULT_PALETTE",
@@ -88,6 +94,7 @@ __all__ = [
     "ChernInsulator2DTopologyRecipe",
     "ComplexFieldArtists",
     "CrooksBARRecipe",
+    "DirectedPercolation1DScalingRecipe",
     "FlashingRatchetTransportRecipe",
     "Floquet1DLocalizationRecipe",
     "FloquetLindblad1DNESSRecipe",
@@ -98,8 +105,10 @@ __all__ = [
     "Ising3DCriticalRecipe",
     "JarzynskiWorkRecipe",
     "KPZ1DFamilyVicsekRecipe",
+    "KitaevChain1DMajoranaRecipe",
     "KramersEscapeRecipe",
     "KuramotoNoiseSyncRecipe",
+    "LandauerErasure1DBoundRecipe",
     "LindbladQubitRecipe",
     "MaxwellDemon1DInfoEngineRecipe",
     "NonHermitianSkin1DSpectrumRecipe",
