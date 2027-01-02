@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PhaseBench — Interactive Physics Probe Hub (18 Zero-Backend Probes)</title>
+  <title>PhaseBench — Interactive Physics Probe Hub (21 Zero-Backend Probes)</title>
   <style>
     :root {
       --navy: #162D4C;
@@ -426,7 +426,7 @@
   <header>
     <div class="brand">
       <h1>PhaseBench</h1>
-      <span class="version-pill">v0.8.0-dev</span>
+      <span class="version-pill">v0.9.0-dev</span>
       <span class="brand-sub">Unified Interactive Physics Probe Hub · Zero-Backend HTML5</span>
     </div>
     <nav class="header-links" aria-label="Repository links">
@@ -439,25 +439,25 @@
   <main>
     <section class="hero">
       <div>
-        <h2>Explore 18 Live Solvers Directly in the Browser</h2>
+        <h2>Explore 21 Live Solvers Directly in the Browser</h2>
         <p>
           Every probe runs locally in pure HTML5 Canvas and vanilla JavaScript with zero backend or build step.
           Tune physical parameters interactively, inspect real-time conservation and phase diagnostics, and export
           schema-validated <code>ExperimentSpec</code> YAML ready for paper-grade Python runs and 1:1 publication figures.
         </p>
       </div>
-      <div class="metrics-grid" aria-label="PhaseBench v0.8.0 summary metrics">
+      <div class="metrics-grid" aria-label="PhaseBench v0.9.0 summary metrics">
         <div class="metric-card">
-          <span class="val">18 Probes</span>
-          <span class="lbl">6 Quantum · 6 StatPhys · 6 Thermo</span>
+          <span class="val">21 Probes</span>
+          <span class="lbl">7 Quantum · 7 StatPhys · 7 Thermo</span>
         </div>
         <div class="metric-card">
-          <span class="val">33 Solvers</span>
-          <span class="lbl">11 × 3 Audited Physics Matrix</span>
+          <span class="val">36 Solvers</span>
+          <span class="lbl">12 × 3 Audited Physics Matrix</span>
         </div>
         <div class="metric-card">
-          <span class="val">75 Observables</span>
-          <span class="lbl">33 1:1 FigureRecipes · 33 Repros</span>
+          <span class="val">84 Observables</span>
+          <span class="lbl">36 1:1 FigureRecipes · 36 Repros</span>
         </div>
         <div class="metric-card">
           <span class="val">0 Backend</span>
@@ -468,10 +468,10 @@
 
     <section class="controls-bar" aria-label="Filter probes">
       <div class="filter-group" role="group" aria-label="Domain filter">
-        <button class="filter-btn active" type="button" data-domain="all">All (18)</button>
-        <button class="filter-btn" type="button" data-domain="quantum">Quantum (6)</button>
-        <button class="filter-btn" type="button" data-domain="statphys">StatPhys (6)</button>
-        <button class="filter-btn" type="button" data-domain="thermo">Thermo (6)</button>
+        <button class="filter-btn active" type="button" data-domain="all">All (21)</button>
+        <button class="filter-btn" type="button" data-domain="quantum">Quantum (7)</button>
+        <button class="filter-btn" type="button" data-domain="statphys">StatPhys (7)</button>
+        <button class="filter-btn" type="button" data-domain="thermo">Thermo (7)</button>
       </div>
       <div class="search-wrap">
         <input
@@ -481,7 +481,7 @@
           placeholder="Filter by solver, recipe, or keyword (press /)..."
           aria-label="Filter probes"
         />
-        <span id="visibleCount" class="count-note">18 / 18 shown</span>
+        <span id="visibleCount" class="count-note">21 / 21 shown</span>
       </div>
     </section>
 
@@ -633,6 +633,7 @@
         </div>
       </article>
 
+
       <!-- 6. Quantum · 1D Anderson / Many-Body Localization -->
       <article class="probe-card" data-domain="quantum" data-search="quantum anderson mbl many-body localization xxz spin chain disorder level spacing ratio goe poisson neel imbalance entanglement entropy v0.8">
         <div class="card-top">
@@ -663,6 +664,38 @@
           <button class="btn-copy" type="button" data-cli="phasebench run reproductions/quantum_anderson_mbl_1d/experiment.yaml">Copy CLI</button>
         </div>
       </article>
+
+      <!-- 7. Quantum · 1D Kitaev Topological Superconductor Chain -->
+      <article class="probe-card" data-domain="quantum" data-search="quantum kitaev chain 1d topological superconductor majorana zero mode bdi winding z2 bdg spectrum edge localization v0.9">
+        <div class="card-top">
+          <div class="badge-row">
+            <span class="domain-tag quantum">Quantum</span>
+            <span class="ver-tag new">v0.9</span>
+          </div>
+          <svg class="glyph" viewBox="0 0 44 28" aria-hidden="true">
+            <line x1="6" y1="14" x2="38" y2="14" stroke="#94A3B8" stroke-width="1.4" />
+            <circle cx="8" cy="14" r="3.5" fill="#0F766E" />
+            <circle cx="17" cy="14" r="2.1" fill="#162D4C" />
+            <circle cx="27" cy="14" r="2.1" fill="#162D4C" />
+            <circle cx="36" cy="14" r="3.5" fill="#9E2A2B" />
+            <path d="M5 24 Q22 14 39 24" fill="none" stroke="#162D4C" stroke-width="1.3" stroke-dasharray="2 2" />
+          </svg>
+        </div>
+        <h3 class="probe-title">1D Kitaev Chain &amp; Majorana Zero Modes</h3>
+        <p class="probe-desc">
+          Exact open-boundary BdG diagonalization with clickable <code>Eₙ(μ)</code> spectrum, opposite-end Majorana <code>γ_A</code>/<code>γ_B</code> localization, and BDI winding loop.
+        </p>
+        <div class="meta-table">
+          <span class="meta-k">Solver</span><span class="meta-v">quantum.kitaev_chain_1d</span>
+          <span class="meta-k">Recipe</span><span class="meta-v">kitaev_chain_1d_majorana</span>
+          <span class="meta-k">File</span><span class="meta-v">kitaev_chain.html</span>
+        </div>
+        <div class="card-actions">
+          <a class="btn-launch" href="kitaev_chain.html">Launch Probe →</a>
+          <button class="btn-copy" type="button" data-cli="phasebench run reproductions/quantum_kitaev_chain_1d/experiment.yaml">Copy CLI</button>
+        </div>
+      </article>
+
 
       <!-- 6. StatPhys · 2D Ising Spin-Lattice -->
       <article class="probe-card" data-domain="statphys" data-search="statphys ising 2d metropolis onsager critical temperature magnetization spin lattice v0.2">
@@ -814,6 +847,7 @@
         </div>
       </article>
 
+
       <!-- 12. StatPhys · 1D KPZ Interface Growth (RSOS) -->
       <article class="probe-card" data-domain="statphys" data-search="statphys kpz kardar parisi zhang interface growth rsos random deposition family vicsek scaling tracy widom skewness roughness v0.8">
         <div class="card-top">
@@ -840,6 +874,34 @@
           <button class="btn-copy" type="button" data-cli="phasebench run reproductions/statphys_kpz_1d_growth/experiment.yaml">Copy CLI</button>
         </div>
       </article>
+
+      <!-- 14. StatPhys · 1+1D Directed Percolation -->
+      <article class="probe-card" data-domain="statphys" data-search="statphys directed percolation 1+1d domany kinzel absorbing state phase transition critical decay exponent survival probability v0.9">
+        <div class="card-top">
+          <div class="badge-row">
+            <span class="domain-tag statphys">StatPhys</span>
+            <span class="ver-tag new">v0.9</span>
+          </div>
+          <svg class="glyph" viewBox="0 0 44 28" aria-hidden="true">
+            <path d="M22 3 L16 11 L20 19 L12 26 M22 3 L28 11 L24 19 L31 26 M16 11 L24 19" fill="none" stroke="#0F766E" stroke-width="1.7" />
+            <circle cx="22" cy="3" r="2.2" fill="#162D4C" />
+          </svg>
+        </div>
+        <h3 class="probe-title">1+1D Directed Percolation (Domany–Kinzel)</h3>
+        <p class="probe-desc">
+          Live space–time percolation tapestry, 20-run active density decay <code>ρ(t) ~ t^{-δ}</code>, single-seed survival tracking, and clickable <code>ρ_∞(p)</code> phase diagram.
+        </p>
+        <div class="meta-table">
+          <span class="meta-k">Solver</span><span class="meta-v">statphys.directed_percolation_1d</span>
+          <span class="meta-k">Recipe</span><span class="meta-v">directed_percolation_1d_scaling</span>
+          <span class="meta-k">File</span><span class="meta-v">directed_percolation.html</span>
+        </div>
+        <div class="card-actions">
+          <a class="btn-launch" href="directed_percolation.html">Launch Probe →</a>
+          <button class="btn-copy" type="button" data-cli="phasebench run reproductions/statphys_directed_percolation_1d/experiment.yaml">Copy CLI</button>
+        </div>
+      </article>
+
 
       <!-- 9. Thermo · 1D TUR & Reimann Giant Diffusion -->
       <article class="probe-card" data-domain="thermo" data-search="thermo tur thermodynamic uncertainty relation reimann giant diffusion ring tilted washboard entropy production v0.5">
@@ -1014,10 +1076,39 @@
           <button class="btn-copy" type="button" data-cli="phasebench run reproductions/thermo_kuramoto_noise_1d/experiment.yaml">Copy CLI</button>
         </div>
       </article>
+
+      <!-- 21. Thermo · 1D Finite-Time Landauer Bit Erasure -->
+      <article class="probe-card" data-domain="thermo" data-search="thermo landauer bit erasure finite time double well langevin dissipation ln2 entropy fidelity sekimoto work v0.9">
+        <div class="card-top">
+          <div class="badge-row">
+            <span class="domain-tag thermo">Thermo</span>
+            <span class="ver-tag new">v0.9</span>
+          </div>
+          <svg class="glyph" viewBox="0 0 44 28" aria-hidden="true">
+            <path d="M4 6 Q13 28 22 14 Q31 28 40 6" fill="none" stroke="#162D4C" stroke-width="1.6" />
+            <circle cx="31" cy="19" r="2.4" fill="#9E2A2B" />
+            <circle cx="34" cy="17" r="2.0" fill="#0F766E" />
+          </svg>
+        </div>
+        <h3 class="probe-title">1D Finite-Time Landauer Bit Erasure</h3>
+        <p class="probe-desc">
+          Live 400-trajectory double-well bit erasure protocol with work distribution <code>P(W)</code>, generalized Landauer bound <code>k_B T[ln 2 − H(p_R)]</code>, and <code>O(1/τ)</code> dissipation scaling.
+        </p>
+        <div class="meta-table">
+          <span class="meta-k">Solver</span><span class="meta-v">thermo.landauer_erasure_1d</span>
+          <span class="meta-k">Recipe</span><span class="meta-v">landauer_erasure_1d_bound</span>
+          <span class="meta-k">File</span><span class="meta-v">landauer_erasure.html</span>
+        </div>
+        <div class="card-actions">
+          <a class="btn-launch" href="landauer_erasure.html">Launch Probe →</a>
+          <button class="btn-copy" type="button" data-cli="phasebench run reproductions/thermo_landauer_erasure_1d/experiment.yaml">Copy CLI</button>
+        </div>
+      </article>
+
     </section>
 
     <div id="emptyState" class="empty-state" role="status">
-      No probes match your current filter. Clear the search box or switch back to All (18).
+      No probes match your current filter. Clear the search box or switch back to All (21).
     </div>
 
     <section class="workflow-strip" aria-label="Reproducible research workflow">
@@ -1045,7 +1136,7 @@
   </main>
 
   <footer>
-    <span>PhaseBench v0.8.0-dev · MIT License · Zero-Backend Interactive Physics Workbench</span>
+    <span>PhaseBench v0.9.0-dev · MIT License · Zero-Backend Interactive Physics Workbench</span>
     <span><a href="https://github.com/KasenDing/phasebench" target="_blank" rel="noopener">github.com/KasenDing/phasebench</a></span>
   </footer>
 
