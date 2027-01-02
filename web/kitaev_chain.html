@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PhaseBench · 1D Kitaev Topological Superconductor Chain Probe</title>
+  <style>
+    :root {
+      --bg: #F8FAFC;
+      --surface: #FFFFFF;
+      --border: #DCE2E8;
+      --text: #1A202C;
+      --muted: #5A6778;
+      --navy: #162D4C;
+      --teal: #0F766E;
+      --crimson: #9E2A2B;
+      --slate: #475569;
+      --mono: "JetBrains Mono", "Fira Code", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: var(--sans);
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 24px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+    .brand h1 {
+      margin: 0;
+      font-size: 18px;
+      letter-spacing: -0.02em;
+      color: var(--navy);
+    }
+    .brand span {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+    .nav-links {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .nav-links a {
+      font-size: 11px;
+      font-family: var(--mono);
+      text-decoration: none;
+      color: var(--navy);
+      padding: 4px 8px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: var(--bg);
+    }
+    .nav-links a.active {
+      background: var(--navy);
+      color: #FFFFFF;
+      border-color: var(--navy);
+    }
+    main {
+      max-width: 1320px;
+      margin: 20px auto;
+      padding: 0 20px 36px;
+      display: grid;
+      grid-template-columns: 330px 1fr;
+      gap: 20px;
+    }
+    @media (max-width: 980px) {
+      main { grid-template-columns: 1fr; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 18px;
+    }
+    .card h2 {
+      margin: 0 0 12px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--navy);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+    }
+    .control-group { margin-bottom: 12px; }
+    .control-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    .control-header .val {
+      font-family: var(--mono);
+      font-weight: 600;
+      color: var(--navy);
+    }
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--navy);
+      cursor: pointer;
+    }
+    select {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      background: var(--bg);
+      font-family: var(--mono);
+      font-size: 12px;
+      color: var(--text);
+    }
+    .preset-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+    button {
+      font-family: var(--sans);
+      font-size: 12px;
+      font-weight: 600;
+      padding: 7px 10px;
+      border-radius: 5px;
+      border: 1px solid var(--border);
+      background: var(--bg);
+      color: var(--navy);
+      cursor: pointer;
+    }
+    button:hover { background: #EBF1F6; }
+    button.primary {
+      background: var(--navy);
+      color: #FFFFFF;
+      border-color: var(--navy);
+    }
+    button.primary:hover { background: #0E1F36; }
+    .btn-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .btn-row button { flex: 1; }
+    .telemetry-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    @media (max-width: 720px) {
+      .telemetry-grid { grid-template-columns: repeat(2, 1fr); }
+    }
+    .metric {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+    }
+    .metric .label {
+      font-size: 11px;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .metric .value {
+      font-family: var(--mono);
+      font-size: 17px;
+      font-weight: 700;
+      color: var(--navy);
+      margin-top: 2px;
+    }
+    .metric .sub {
+      font-family: var(--mono);
+      font-size: 10.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .canvas-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+    @media (max-width: 820px) {
+      .canvas-grid { grid-template-columns: 1fr; }
+    }
+    .canvas-box {
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 10px 12px;
+      background: #FFFFFF;
+    }
+    .canvas-box.full { grid-column: 1 / -1; }
+    .canvas-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--navy);
+      margin-bottom: 6px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .canvas-title span {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-weight: 400;
+    }
+    canvas {
+      width: 100%;
+      display: block;
+      border-radius: 4px;
+      background: #FAFBFD;
+    }
+    canvas.clickable { cursor: crosshair; }
+    .note {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 8px;
+      line-height: 1.5;
+    }
+    pre.yaml-preview {
+      background: #0F172A;
+      color: #E2E8F0;
+      padding: 12px 14px;
+      border-radius: 6px;
+      font-family: var(--mono);
+      font-size: 11.5px;
+      overflow-x: auto;
+      margin: 10px 0 0;
+      max-height: 280px;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <h1>PhaseBench · 1D Kitaev Topological Superconductor Chain</h1>
+      <span>quantum.kitaev_chain_1d · Kitaev (2001) · BDI Majorana Zero Modes</span>
+    </div>
+    <nav class="nav-links" aria-label="Probe navigation">
+      <a href="hub.html">Hub (21)</a>
+      <a href="index.html">TDSE 2D</a>
+      <a href="gpe_vortex.html">GPE Vortex</a>
+      <a href="non_hermitian_skin.html">NH Skin</a>
+      <a href="chern_insulator.html">Chern 2D</a>
+      <a href="floquet_lindblad.html">Floquet NESS</a>
+      <a href="anderson_mbl.html">MBL 1D</a>
+      <a href="kitaev_chain.html" class="active">Kitaev 1D</a>
+      <a href="ising.html">Ising 2D</a>
+      <a href="swendsen_wang.html">Swendsen–Wang</a>
+      <a href="wang_landau.html">Wang–Landau</a>
+      <a href="spin_glass_pt.html">Spin Glass PT</a>
+      <a href="tasep.html">TASEP 1D</a>
+      <a href="kpz_growth.html">KPZ 1D</a>
+      <a href="directed_percolation.html">Directed Perc</a>
+      <a href="tur_ring.html">TUR Ring</a>
+      <a href="stochastic_resetting.html">Resetting</a>
+      <a href="abp_mips.html">ABP MIPS</a>
+      <a href="maxwell_demon.html">Maxwell Demon</a>
+      <a href="brownian_heat_engine.html">Heat Engine</a>
+      <a href="kuramoto_sync.html">Kuramoto Sync</a>
+      <a href="landauer_erasure.html">Landauer</a>
+    </nav>
+  </header>
+
+  <main>
+    <section class="card" aria-label="Kitaev Chain Controls">
+      <h2>BdG Hamiltonian Parameters</h2>
+
+      <div class="preset-grid">
+        <button type="button" id="presetSweet">Sweet Spot (μ=0)</button>
+        <button type="button" id="presetTopo">Topological (μ=0.5)</button>
+        <button type="button" id="presetCrit">Critical (μ=2t)</button>
+        <button type="button" id="presetTrivial">Trivial (μ=3.0)</button>
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <label for="muSlider">Chemical potential μ</label>
+          <span class="val" id="muVal">0.50</span>
+        </div>
+        <input id="muSlider" type="range" min="0.00" max="3.50" step="0.05" value="0.50" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <label for="tSlider">Nearest-neighbor hopping t</label>
+          <span class="val" id="tVal">1.00</span>
+        </div>
+        <input id="tSlider" type="range" min="0.50" max="2.00" step="0.05" value="1.00" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <label for="deltaSlider">p-wave pairing amplitude Δ</label>
+          <span class="val" id="deltaVal">1.00</span>
+        </div>
+        <input id="deltaSlider" type="range" min="0.10" max="2.00" step="0.05" value="1.00" />
+      </div>
+
+      <div class="control-group">
+        <div class="control-header">
+          <label for="lSelect">Open chain length L</label>
+          <span class="val" id="lVal">24</span>
+        </div>
+        <select id="lSelect">
+          <option value="12">L = 12 sites</option>
+          <option value="16">L = 16 sites</option>
+          <option value="20">L = 20 sites</option>
+          <option value="24" selected>L = 24 sites</option>
+          <option value="32">L = 32 sites</option>
+        </select>
+      </div>
+
+      <div class="btn-row">
+        <button type="button" class="primary" id="btnDownloadYaml">Download experiment.yaml</button>
+      </div>
+
+      <p class="note">
+        Diagonalizes the exact open-boundary Bogoliubov–de Gennes (BdG) Majorana coupling matrix
+        <code>M = A + B</code> in real time. Whenever <code>|μ| &lt; 2|t|</code> and <code>Δ ≠ 0</code>,
+        the BDI winding loop encloses the origin (<code>ν = 1</code>) and unpaired Majorana zero modes
+        <code>γ_A</code>, <code>γ_B</code> localize exponentially at opposite ends of the chain.
+        Click the spectrum panel to jump directly to any chemical potential <code>μ</code>.
+      </p>
+
+      <pre class="yaml-preview" id="yamlPreview"></pre>
+    </section>
+
+    <section class="card" aria-label="Kitaev Chain Visualization">
+      <h2>Topological Phase &amp; Majorana Telemetry</h2>
+
+      <div class="telemetry-grid">
+        <div class="metric">
+          <div class="label">Z₂ Invariant ν</div>
+          <div class="value" id="metricZ2">1</div>
+          <div class="sub" id="metricPhase">Topological (|μ| &lt; 2t)</div>
+        </div>
+        <div class="metric">
+          <div class="label">Majorana Splitting E₀</div>
+          <div class="value" id="metricE0">0.00e+0</div>
+          <div class="sub">lowest BdG level</div>
+        </div>
+        <div class="metric">
+          <div class="label">Edge Weight W_edge</div>
+          <div class="value" id="metricEdge">0.999</div>
+          <div class="sub">boundary 2 sites</div>
+        </div>
+        <div class="metric">
+          <div class="label">Bulk Gap Δ_bulk</div>
+          <div class="value" id="metricGap">1.500</div>
+          <div class="sub" id="metricCritRef">μ_c = 2.00</div>
+        </div>
+      </div>
+
+      <div class="canvas-grid">
+        <div class="canvas-box full">
+          <div class="canvas-title">
+            OBC Bogoliubov–de Gennes Spectrum Eₙ(μ) · Click to Set μ
+            <span id="specSubtitle">Zero-energy Majorana mode splits exponentially as μ → 2t</span>
+          </div>
+          <canvas id="specCanvas" class="clickable" width="900" height="260"></canvas>
+        </div>
+
+        <div class="canvas-box">
+          <div class="canvas-title">
+            Majorana Zero-Mode Spatial Profile
+            <span>|γ_A(j)|² (teal) &amp; |γ_B(j)|² (crimson)</span>
+          </div>
+          <canvas id="edgeCanvas" width="440" height="250"></canvas>
+        </div>
+
+        <div class="canvas-box">
+          <div class="canvas-title">
+            Momentum-Space BDI Winding Loop
+            <span>(d_z(k), d_y(k)) around origin (0, 0)</span>
+          </div>
+          <canvas id="windingCanvas" width="440" height="250"></canvas>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const state = {
+        mu: 0.50,
+        t: 1.00,
+        Delta: 1.00,
+        L: 24,
+        edgeSites: 2,
+        sweepMu: [],
+        sweepEigs: [],
+      };
+
+      const muSlider = document.getElementById('muSlider');
+      const tSlider = document.getElementById('tSlider');
+      const deltaSlider = document.getElementById('deltaSlider');
+      const lSelect = document.getElementById('lSelect');
+      const muVal = document.getElementById('muVal');
+      const tVal = document.getElementById('tVal');
+      const deltaVal = document.getElementById('deltaVal');
+      const lVal = document.getElementById('lVal');
+      const yamlPreview = document.getElementById('yamlPreview');
+
+      const metricZ2 = document.getElementById('metricZ2');
+      const metricPhase = document.getElementById('metricPhase');
+      const metricE0 = document.getElementById('metricE0');
+      const metricEdge = document.getElementById('metricEdge');
+      const metricGap = document.getElementById('metricGap');
+      const metricCritRef = document.getElementById('metricCritRef');
+
+      const specCanvas = document.getElementById('specCanvas');
+      const edgeCanvas = document.getElementById('edgeCanvas');
+      const windingCanvas = document.getElementById('windingCanvas');
+
+      // Symmetric Jacobi eigensolver for small L x L matrices (L <= 32).
+      function jacobiSymmetric(A, n) {
+        const M = new Float64Array(A);
+        const V = new Float64Array(n * n);
+        for (let i = 0; i < n; i++) V[i * n + i] = 1.0;
+
+        const maxIter = 12 * n * n;
+        for (let iter = 0; iter < maxIter; iter++) {
+          let p = 0;
+          let q = 1;
+          let maxVal = 0.0;
+          for (let i = 0; i < n; i++) {
+            const row = i * n;
+            for (let j = i + 1; j < n; j++) {
+              const v = Math.abs(M[row + j]);
+              if (v > maxVal) {
+                maxVal = v;
+                p = i;
+                q = j;
+              }
+            }
+          }
+          if (maxVal < 1e-12) break;
+
+          const app = M[p * n + p];
+          const aqq = M[q * n + q];
+          const apq = M[p * n + q];
+          const tau = (aqq - app) / (2.0 * apq);
+          const t = tau >= 0 ? 1.0 / (tau + Math.sqrt(1.0 + tau * tau)) : -1.0 / (-tau + Math.sqrt(1.0 + tau * tau));
+          const c = 1.0 / Math.sqrt(1.0 + t * t);
+          const s = t * c;
+
+          M[p * n + p] = app - t * apq;
+          M[q * n + q] = aqq + t * apq;
+          M[p * n + q] = 0.0;
+          M[q * n + p] = 0.0;
+
+          for (let k = 0; k < n; k++) {
+            if (k !== p && k !== q) {
+              const mkp = M[k * n + p];
+              const mkq = M[k * n + q];
+              const nkp = c * mkp - s * mkq;
+              const nkq = s * mkp + c * mkq;
+              M[k * n + p] = nkp;
+              M[p * n + k] = nkp;
+              M[k * n + q] = nkq;
+              M[q * n + k] = nkq;
+            }
+            const vkp = V[k * n + p];
+            const vkq = V[k * n + q];
+            V[k * n + p] = c * vkp - s * vkq;
+            V[k * n + q] = s * vkp + c * vkq;
+          }
+        }
+
+        const vals = new Array(n);
+        for (let i = 0; i < n; i++) vals[i] = { val: M[i * n + i], idx: i };
+        vals.sort((a, b) => a.val - b.val);
+
+        const eigvals = new Float64Array(n);
+        const eigvecs = new Float64Array(n * n);
+        for (let col = 0; col < n; col++) {
+          eigvals[col] = Math.max(0.0, vals[col].val);
+          const src = vals[col].idx;
+          for (let row = 0; row < n; row++) {
+            eigvecs[row * n + col] = V[row * n + src];
+          }
+        }
+        return { eigvals, eigvecs };
+      }
+
+      // Build Majorana coupling matrix M = A + B where A_jj = -mu, A_{j,j+1} = -t, B_{j,j+1} = +Delta.
+      // Singular values of M are exact non-negative BdG eigenenergies E_n >= 0.
+      function solveKitaevOBC(L, t, Delta, mu) {
+        const M = new Float64Array(L * L);
+        for (let i = 0; i < L; i++) {
+          M[i * L + i] = -mu;
+          if (i + 1 < L) {
+            M[i * L + (i + 1)] = -t + Delta;
+            M[(i + 1) * L + i] = -t - Delta;
+          }
+        }
+
+        // Compute G1 = M^T M (for gamma_A right singular vectors) and G2 = M M^T (for gamma_B left singular vectors)
+        const G1 = new Float64Array(L * L);
+        const G2 = new Float64Array(L * L);
+        for (let i = 0; i < L; i++) {
+          for (let j = i; j < L; j++) {
+            let s1 = 0.0;
+            let s2 = 0.0;
+            for (let k = 0; k < L; k++) {
+              s1 += M[k * L + i] * M[k * L + j];
+              s2 += M[i * L + k] * M[j * L + k];
+            }
+            G1[i * L + j] = s1;
+            G1[j * L + i] = s1;
+            G2[i * L + j] = s2;
+            G2[j * L + i] = s2;
+          }
+        }
+
+        const resA = jacobiSymmetric(G1, L);
+        const resB = jacobiSymmetric(G2, L);
+
+        const energies = new Float64Array(L);
+        for (let i = 0; i < L; i++) energies[i] = Math.sqrt(Math.max(0.0, resA.eigvals[i]));
+
+        const probA = new Float64Array(L);
+        const probB = new Float64Array(L);
+        for (let j = 0; j < L; j++) {
+          const a = resA.eigvecs[j * L + 0];
+          const b = resB.eigvecs[j * L + 0];
+          probA[j] = a * a;
+          probB[j] = b * b;
+        }
+        return { energies, probA, probB };
+      }
+
+      function computeBulkGap(t, Delta, mu) {
+        let minE = Infinity;
+        const nk = 256;
+        for (let i = 0; i < nk; i++) {
+          const k = (2.0 * Math.PI * i) / nk;
+          const dz = -mu - 2.0 * t * Math.cos(k);
+          const dy = 2.0 * Delta * Math.sin(k);
+          const e = Math.sqrt(dz * dz + dy * dy);
+          if (e < minE) minE = e;
+        }
+        return minE;
+      }
+
+      function recomputeSweep() {
+        const nMu = 36;
+        const maxMu = 3.5;
+        state.sweepMu = [];
+        state.sweepEigs = [];
+        const sweepL = Math.min(state.L, 20);
+        for (let i = 0; i < nMu; i++) {
+          const mu = (maxMu * i) / (nMu - 1);
+          state.sweepMu.push(mu);
+          const res = solveKitaevOBC(sweepL, state.t, state.Delta, mu);
+          state.sweepEigs.push(res.energies);
+        }
+      }
+
+      function buildKitaevChainExperimentYAML() {
+        const tStr = state.t.toFixed(2);
+        const deltaStr = state.Delta.toFixed(2);
+        const muStr = state.mu.toFixed(2);
+        const previewL = String(state.L);
+        const paperL = String(Math.max(64, state.L * 2));
+        return [
+          'schema_version: "1.0"',
+          'experiment_id: quantum_kitaev_chain_1d',
+          'arxiv_doi: "10.1070/1063-7869/44/10S/S29"',
+          'domain: quantum',
+          'solver: quantum.kitaev_chain_1d',
+          'seed: 42',
+          'physics:',
+          `  t: ${tStr}`,
+          `  Delta: ${deltaStr}`,
+          `  mu: ${muStr}`,
+          '  edge_sites: 2',
+          'compute_profiles:',
+          '  web_preview:',
+          `    L: ${previewL}`,
+          '    n_k: 256',
+          '  paper_grade:',
+          `    L: ${paperL}`,
+          '    n_k: 512',
+          'audit_thresholds:',
+          '  max_hermiticity_err: 1.0e-12',
+          '  max_particle_hole_err: 1.0e-12',
+          '  max_spectrum_symmetry_err: 1.0e-11',
+          '  max_bulk_gap_err: 0.02',
+          '  max_winding_quant_err: 1.0e-6',
+          '  max_winding_exact_err: 1.0e-6',
+          'observables:',
+          '  - name: quantum.kitaev_z2_invariant',
+          '  - name: quantum.kitaev_majorana_splitting',
+          '  - name: quantum.kitaev_edge_weight',
+          'figures:',
+          '  - recipe: kitaev_chain_1d_majorana',
+          '    style: nature_double',
+          '    export_tex_macros: true',
+          'sweep:',
+          '  physics.mu: [0.0, 0.8, 1.5, 2.5, 3.2]',
+        ].join('\n') + '\n';
+      }
+
+      function drawSpectrum(currentSol) {
+        const ctx = specCanvas.getContext('2d');
+        const W = specCanvas.width;
+        const H = specCanvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        const padL = 58, padR = 24, padT = 18, padB = 34;
+        const pw = W - padL - padR;
+        const ph = H - padT - padB;
+        const maxMu = 3.5;
+        const maxE = Math.max(3.6, 2.0 * state.t + 2.0 * state.Delta + 0.5);
+
+        const xOf = (mu) => padL + (mu / maxMu) * pw;
+        const yOf = (e) => padT + ph * 0.5 - (e / maxE) * (ph * 0.46);
+
+        // Topological shaded region |mu| < 2t
+        const muCrit = Math.min(maxMu, 2.0 * state.t);
+        ctx.fillStyle = 'rgba(15, 118, 110, 0.07)';
+        ctx.fillRect(padL, padT, xOf(muCrit) - padL, ph);
+
+        // Grid & zero line
+        ctx.strokeStyle = '#DCE2E8';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(padL, yOf(0));
+        ctx.lineTo(W - padR, yOf(0));
+        ctx.stroke();
+
+        // Critical vertical marker mu = 2t
+        if (muCrit <= maxMu) {
+          ctx.save();
+          ctx.strokeStyle = '#9E2A2B';
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 1.4;
+          ctx.beginPath();
+          ctx.moveTo(xOf(muCrit), padT);
+          ctx.lineTo(xOf(muCrit), padT + ph);
+          ctx.stroke();
+          ctx.restore();
+          ctx.fillStyle = '#9E2A2B';
+          ctx.font = '11px monospace';
+          ctx.fillText('μ_c = 2t', xOf(muCrit) + 5, padT + 14);
+        }
+
+        // Bulk states (symmetric +E and -E)
+        const nBands = state.sweepEigs[0] ? state.sweepEigs[0].length : 0;
+        for (let b = 1; b < nBands; b++) {
+          ctx.strokeStyle = 'rgba(22, 45, 76, 0.25)';
+          ctx.lineWidth = 1.0;
+          ctx.beginPath();
+          for (let i = 0; i < state.sweepMu.length; i++) {
+            const x = xOf(state.sweepMu[i]);
+            const y = yOf(state.sweepEigs[i][b]);
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+
+          ctx.beginPath();
+          for (let i = 0; i < state.sweepMu.length; i++) {
+            const x = xOf(state.sweepMu[i]);
+            const y = yOf(-state.sweepEigs[i][b]);
+            if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+          }
+          ctx.stroke();
+        }
+
+        // Lowest mode (Majorana zero mode inside topological phase)
+        if (nBands > 0) {
+          ctx.strokeStyle = '#0F766E';
+          ctx.lineWidth = 2.4;
+          for (const sign of [1, -1]) {
+            ctx.beginPath();
+            for (let i = 0; i < state.sweepMu.length; i++) {
+              const x = xOf(state.sweepMu[i]);
+              const y = yOf(sign * state.sweepEigs[i][0]);
+              if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+            }
+            ctx.stroke();
+          }
+        }
+
+        // Current mu cursor
+        const cx = xOf(state.mu);
+        ctx.save();
+        ctx.strokeStyle = '#162D4C';
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.moveTo(cx, padT);
+        ctx.lineTo(cx, padT + ph);
+        ctx.stroke();
+        ctx.restore();
+
+        // Highlight current E0 points
+        const e0 = currentSol.energies[0];
+        ctx.fillStyle = '#0F766E';
+        for (const sign of [1, -1]) {
+          ctx.beginPath();
+          ctx.arc(cx, yOf(sign * e0), 4.5, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Axes & labels
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + ph);
+        ctx.lineTo(W - padR, padT + ph);
+        ctx.stroke();
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '11px monospace';
+        for (let m = 0; m <= 3.5; m += 0.5) {
+          const x = xOf(m);
+          ctx.fillText(m.toFixed(1), x - 10, padT + ph + 16);
+        }
+        ctx.fillText('μ', W - padR - 8, padT + ph + 28);
+        ctx.fillText('+E', 14, padT + 14);
+        ctx.fillText('0', 22, yOf(0) + 4);
+        ctx.fillText('-E', 14, padT + ph - 4);
+      }
+
+      function drawEdgeProfile(currentSol) {
+        const ctx = edgeCanvas.getContext('2d');
+        const W = edgeCanvas.width;
+        const H = edgeCanvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        const padL = 46, padR = 16, padT = 18, padB = 34;
+        const pw = W - padL - padR;
+        const ph = H - padT - padB;
+        const L = state.L;
+
+        let maxP = 0.01;
+        for (let j = 0; j < L; j++) {
+          if (currentSol.probA[j] > maxP) maxP = currentSol.probA[j];
+          if (currentSol.probB[j] > maxP) maxP = currentSol.probB[j];
+        }
+        maxP = Math.min(1.05, maxP * 1.15);
+
+        const barW = pw / L;
+        for (let j = 0; j < L; j++) {
+          const x = padL + j * barW;
+          const hA = (currentSol.probA[j] / maxP) * ph;
+          const hB = (currentSol.probB[j] / maxP) * ph;
+
+          ctx.fillStyle = 'rgba(15, 118, 110, 0.78)';
+          ctx.fillRect(x + 1, padT + ph - hA, Math.max(2, barW * 0.45), hA);
+
+          ctx.fillStyle = 'rgba(158, 42, 43, 0.78)';
+          ctx.fillRect(x + barW * 0.48, padT + ph - hB, Math.max(2, barW * 0.45), hB);
+        }
+
+        ctx.strokeStyle = '#94A3B8';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(padL, padT);
+        ctx.lineTo(padL, padT + ph);
+        ctx.lineTo(W - padR, padT + ph);
+        ctx.stroke();
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '11px monospace';
+        ctx.fillText('1', padL, padT + ph + 16);
+        ctx.fillText(String(Math.floor(L / 2)), padL + pw * 0.5 - 6, padT + ph + 16);
+        ctx.fillText(String(L), padL + pw - 14, padT + ph + 16);
+        ctx.fillText('Site j', padL + pw * 0.5 - 18, padT + ph + 30);
+        ctx.fillText(maxP.toFixed(2), 6, padT + 10);
+        ctx.fillText('0.00', 6, padT + ph);
+      }
+
+      function drawWindingLoop() {
+        const ctx = windingCanvas.getContext('2d');
+        const W = windingCanvas.width;
+        const H = windingCanvas.height;
+        ctx.clearRect(0, 0, W, H);
+
+        const pad = 34;
+        const cx = W * 0.5;
+        const cy = H * 0.5;
+        const maxR = Math.max(3.5, Math.abs(state.mu) + 2.0 * state.t + 0.6, 2.0 * state.Delta + 0.6);
+        const scale = Math.min(W - 2 * pad, H - 2 * pad) / (2.0 * maxR);
+
+        // Axes through origin
+        ctx.strokeStyle = '#DCE2E8';
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(pad, cy);
+        ctx.lineTo(W - pad, cy);
+        ctx.moveTo(cx, pad);
+        ctx.lineTo(cx, H - pad);
+        ctx.stroke();
+
+        const isTopo = Math.abs(state.mu) < 2.0 * Math.abs(state.t) && Math.abs(state.Delta) > 1e-6;
+
+        // Filled loop
+        ctx.beginPath();
+        const nk = 180;
+        for (let i = 0; i <= nk; i++) {
+          const k = (2.0 * Math.PI * i) / nk;
+          const dz = -state.mu - 2.0 * state.t * Math.cos(k);
+          const dy = 2.0 * state.Delta * Math.sin(k);
+          const x = cx + dz * scale;
+          const y = cy - dy * scale;
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fillStyle = isTopo ? 'rgba(15, 118, 110, 0.14)' : 'rgba(148, 163, 184, 0.14)';
+        ctx.fill();
+        ctx.strokeStyle = isTopo ? '#0F766E' : '#475569';
+        ctx.lineWidth = 2.2;
+        ctx.stroke();
+
+        // Origin marker
+        ctx.fillStyle = isTopo ? '#9E2A2B' : '#162D4C';
+        ctx.beginPath();
+        ctx.arc(cx, cy, 4.5, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = '#475569';
+        ctx.font = '11px monospace';
+        ctx.fillText('d_z(k)', W - 52, cy - 6);
+        ctx.fillText('d_y(k)', cx + 6, pad + 10);
+        ctx.fillStyle = isTopo ? '#0F766E' : '#475569';
+        ctx.fillText(isTopo ? 'Encloses (0,0) → ν = 1' : 'Outside (0,0) → ν = 0', 14, H - 10);
+      }
+
+      function renderAll(rebuildSweep) {
+        muVal.textContent = state.mu.toFixed(2);
+        tVal.textContent = state.t.toFixed(2);
+        deltaVal.textContent = state.Delta.toFixed(2);
+        lVal.textContent = String(state.L);
+
+        if (rebuildSweep) recomputeSweep();
+
+        const sol = solveKitaevOBC(state.L, state.t, state.Delta, state.mu);
+        const isTopo = Math.abs(state.mu) < 2.0 * Math.abs(state.t) && Math.abs(state.Delta) > 1e-6;
+        const z2 = isTopo ? 1 : 0;
+        const e0 = sol.energies[0];
+        const gap = computeBulkGap(state.t, state.Delta, state.mu);
+
+        let edgeWeight = 0.0;
+        const kEdge = Math.min(state.edgeSites, Math.floor(state.L / 2));
+        for (let j = 0; j < kEdge; j++) {
+          edgeWeight += 0.5 * (sol.probA[j] + sol.probA[state.L - 1 - j] + sol.probB[j] + sol.probB[state.L - 1 - j]);
+        }
+
+        metricZ2.textContent = String(z2);
+        metricZ2.style.color = z2 === 1 ? '#0F766E' : '#475569';
+        metricPhase.textContent = z2 === 1 ? 'Topological (|μ| < 2t)' : 'Trivial (|μ| ≥ 2t)';
+        metricE0.textContent = e0 < 1e-2 ? e0.toExponential(2) : e0.toFixed(4);
+        metricEdge.textContent = edgeWeight.toFixed(4);
+        metricGap.textContent = gap.toFixed(3);
+        metricCritRef.textContent = `μ_c = ${(2.0 * state.t).toFixed(2)}`;
+
+        drawSpectrum(sol);
+        drawEdgeProfile(sol);
+        drawWindingLoop();
+        yamlPreview.textContent = buildKitaevChainExperimentYAML();
+      }
+
+      muSlider.addEventListener('input', () => {
+        state.mu = parseFloat(muSlider.value);
+        renderAll(false);
+      });
+      tSlider.addEventListener('input', () => {
+        state.t = parseFloat(tSlider.value);
+        renderAll(true);
+      });
+      deltaSlider.addEventListener('input', () => {
+        state.Delta = parseFloat(deltaSlider.value);
+        renderAll(true);
+      });
+      lSelect.addEventListener('change', () => {
+        state.L = parseInt(lSelect.value, 10);
+        renderAll(true);
+      });
+
+      specCanvas.addEventListener('click', (e) => {
+        const rect = specCanvas.getBoundingClientRect();
+        const x = ((e.clientX - rect.left) / rect.width) * specCanvas.width;
+        const padL = 58, padR = 24;
+        const frac = Math.max(0, Math.min(1, (x - padL) / (specCanvas.width - padL - padR)));
+        state.mu = Math.round(frac * 3.5 * 20) / 20;
+        muSlider.value = state.mu.toFixed(2);
+        renderAll(false);
+      });
+
+      function applyPreset(mu, t, Delta, L) {
+        state.mu = mu;
+        state.t = t;
+        state.Delta = Delta;
+        state.L = L;
+        muSlider.value = mu.toFixed(2);
+        tSlider.value = t.toFixed(2);
+        deltaSlider.value = Delta.toFixed(2);
+        lSelect.value = String(L);
+        renderAll(true);
+      }
+
+      document.getElementById('presetSweet').addEventListener('click', () => applyPreset(0.0, 1.0, 1.0, 24));
+      document.getElementById('presetTopo').addEventListener('click', () => applyPreset(0.5, 1.0, 1.0, 24));
+      document.getElementById('presetCrit').addEventListener('click', () => applyPreset(2.0, 1.0, 1.0, 24));
+      document.getElementById('presetTrivial').addEventListener('click', () => applyPreset(3.0, 1.0, 1.0, 24));
+
+      document.getElementById('btnDownloadYaml').addEventListener('click', () => {
+        const blob = new Blob([buildKitaevChainExperimentYAML()], { type: 'text/yaml;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'quantum_kitaev_chain_1d_experiment.yaml';
+        a.click();
+        URL.revokeObjectURL(url);
+      });
+
+      renderAll(true);
+    })();
+  </script>
+</body>
+</html>
