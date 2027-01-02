@@ -79,14 +79,14 @@ Any contributor or maintainer can pick up work on an open track without blocking
 - [x] CLI figure pipeline (`phasebench plot` & `phasebench compare`)
 - [x] Shared complex amplitude-phase dual-encoding primitive (`viz/complex_field.py`: `plot_complex_field`, `complex_to_rgb`, `add_complex_colorwheel`)
 
-## Track D — Interactive Web Probes (`web/`) — Complete (v0.8.0)
+## Track D — Interactive Web Probes (`web/`) — Complete (v0.9.0-dev)
 
 **Goal**: Provide zero-backend, 60 fps browser sandboxes across all three domains for fast parameter intuition that export directly to `experiment.yaml`.
 
-- [x] 18 zero-backend probes forming a symmetric **6 × 3** matrix in [`web/hub.html`](web/hub.html):
-  - *Quantum (6)*: `web/index.html`, `web/gpe_vortex.html`, `web/non_hermitian_skin.html`, `web/chern_insulator.html`, `web/floquet_lindblad.html`, `web/anderson_mbl.html`
-  - *Statistical Physics (6)*: `web/ising.html`, `web/swendsen_wang.html`, `web/wang_landau.html`, `web/spin_glass_pt.html`, `web/tasep.html`, `web/kpz_growth.html`
-  - *Thermodynamics (6)*: `web/tur_ring.html`, `web/stochastic_resetting.html`, `web/abp_mips.html`, `web/maxwell_demon.html`, `web/brownian_heat_engine.html`, `web/kuramoto_sync.html`
+- [x] 21 zero-backend probes forming a symmetric **7 × 3** matrix in [`web/hub.html`](web/hub.html):
+  - *Quantum (7)*: `web/index.html`, `web/gpe_vortex.html`, `web/non_hermitian_skin.html`, `web/chern_insulator.html`, `web/floquet_lindblad.html`, `web/anderson_mbl.html`, `web/kitaev_chain.html`
+  - *Statistical Physics (7)*: `web/ising.html`, `web/swendsen_wang.html`, `web/wang_landau.html`, `web/spin_glass_pt.html`, `web/tasep.html`, `web/kpz_growth.html`, `web/directed_percolation.html`
+  - *Thermodynamics (7)*: `web/tur_ring.html`, `web/stochastic_resetting.html`, `web/abp_mips.html`, `web/maxwell_demon.html`, `web/brownian_heat_engine.html`, `web/kuramoto_sync.html`, `web/landauer_erasure.html`
 - [ ] **(v0.8.x)** Enable live GitHub Pages deployment (`.github/workflows/pages.yml`, requires `workflow` scope)
 - [ ] **(v0.9.0+)** WebGL2 / WebGPU solver option for `512x512` lattices and large active-matter swarms
 

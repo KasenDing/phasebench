@@ -47,18 +47,21 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         "chern_insulator.html",
         "floquet_lindblad.html",
         "anderson_mbl.html",
+        "kitaev_chain.html",
         "ising.html",
         "swendsen_wang.html",
         "wang_landau.html",
         "spin_glass_pt.html",
         "tasep.html",
         "kpz_growth.html",
+        "directed_percolation.html",
         "tur_ring.html",
         "stochastic_resetting.html",
         "abp_mips.html",
         "maxwell_demon.html",
         "brownian_heat_engine.html",
         "kuramoto_sync.html",
+        "landauer_erasure.html",
     ]
     for name in expected:
         path = WEB_DIR / name
@@ -85,6 +88,9 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
     mbl_html = (WEB_DIR / "anderson_mbl.html").read_text(encoding="utf-8")
     kpz_html = (WEB_DIR / "kpz_growth.html").read_text(encoding="utf-8")
     kuramoto_html = (WEB_DIR / "kuramoto_sync.html").read_text(encoding="utf-8")
+    kitaev_html = (WEB_DIR / "kitaev_chain.html").read_text(encoding="utf-8")
+    dp_html = (WEB_DIR / "directed_percolation.html").read_text(encoding="utf-8")
+    landauer_html = (WEB_DIR / "landauer_erasure.html").read_text(encoding="utf-8")
 
     for html in (
         gpe_html,
@@ -104,6 +110,9 @@ def test_all_browser_probes_present_and_cross_linked() -> None:
         mbl_html,
         kpz_html,
         kuramoto_html,
+        kitaev_html,
+        dp_html,
+        landauer_html,
     ):
         assert 'href="index.html"' in html
         assert 'href="gpe_vortex.html"' in html
@@ -709,6 +718,7 @@ def test_brownian_heat_engine_probe_exported_yaml_is_schema_valid_and_runnable(
     assert "thermo.heat_engine_entropy_production" in artifact.observables
 
 
+
 def test_anderson_mbl_probe_exported_yaml_is_schema_valid_and_runnable(
     tmp_path: Path,
 ) -> None:
@@ -861,7 +871,145 @@ def test_kuramoto_sync_probe_exported_yaml_is_schema_valid_and_runnable(
     assert "thermo.kuramoto_entropy_production" in artifact.observables
 
 
-def test_probe_hub_covers_all_eighteen_probes_and_metadata() -> None:
+
+
+def test_kitaev_chain_probe_exported_yaml_is_schema_valid_and_runnable(
+    tmp_path: Path,
+) -> None:
+    kitaev_html = (WEB_DIR / "kitaev_chain.html").read_text(encoding="utf-8")
+    assert not re.search(r'<script[^>]+src="https?://', kitaev_html)
+    assert not re.search(r'<link[^>]+href="https?://', kitaev_html)
+    assert 'href="hub.html"' in kitaev_html
+    assert 'href="kitaev_chain.html"' in kitaev_html
+
+    yaml_text = _extract_js_yaml_template(
+        kitaev_html,
+        "buildKitaevChainExperimentYAML",
+        {
+            "tStr": "1.00",
+            "deltaStr": "1.00",
+            "muStr": "0.50",
+            "previewL": "24",
+            "paperL": "64",
+        },
+    )
+    spec_path = tmp_path / "quantum_kitaev_chain_1d_experiment.yaml"
+    spec_path.write_text(yaml_text, encoding="utf-8")
+
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec = runner._load_and_validate(spec_path)
+    assert spec["solver"] == "quantum.kitaev_chain_1d"
+    assert spec["domain"] == "quantum"
+    assert spec["arxiv_doi"] == "10.1070/1063-7869/44/10S/S29"
+    assert spec["figures"][0]["recipe"] == "kitaev_chain_1d_majorana"
+    assert get_recipe(spec["figures"][0]["recipe"]).name == "kitaev_chain_1d_majorana"
+
+    artifact = runner.run_single(spec_path, profile="web_preview")
+    assert artifact.audit.passed
+    assert "quantum.kitaev_z2_invariant" in artifact.observables
+    assert "quantum.kitaev_majorana_splitting" in artifact.observables
+    assert "quantum.kitaev_edge_weight" in artifact.observables
+
+
+def test_directed_percolation_probe_exported_yaml_is_schema_valid_and_runnable(
+    tmp_path: Path,
+) -> None:
+    dp_html = (WEB_DIR / "directed_percolation.html").read_text(encoding="utf-8")
+    assert not re.search(r'<script[^>]+src="https?://', dp_html)
+    assert not re.search(r'<link[^>]+href="https?://', dp_html)
+    assert 'href="hub.html"' in dp_html
+    assert 'href="directed_percolation.html"' in dp_html
+
+    yaml_text = _extract_js_yaml_template(
+        dp_html,
+        "buildDirectedPercolationExperimentYAML",
+        {
+            "modeStr": "bond",
+            "pStr": "0.6447",
+            "previewL": "128",
+            "paperL": "512",
+        },
+    )
+    spec_path = tmp_path / "statphys_directed_percolation_1d_experiment.yaml"
+    spec_path.write_text(yaml_text, encoding="utf-8")
+
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec = runner._load_and_validate(spec_path)
+    assert spec["solver"] == "statphys.directed_percolation_1d"
+    assert spec["domain"] == "statphys"
+    assert spec["arxiv_doi"] == "10.1080/00018730050198152"
+    assert spec["figures"][0]["recipe"] == "directed_percolation_1d_scaling"
+    assert get_recipe(spec["figures"][0]["recipe"]).name == "directed_percolation_1d_scaling"
+
+    fast_spec = dict(spec)
+    fast_spec["compute_profiles"] = {
+        "web_preview": {
+            "L": 64,
+            "n_steps": 80,
+            "n_runs": 12,
+            "n_seed_runs": 24,
+            "fit_t_min": 10,
+            "fit_t_max": 80,
+        },
+        "paper_grade": spec["compute_profiles"]["paper_grade"],
+    }
+    fast_path = tmp_path / "fast_dp.yaml"
+    fast_path.write_text(yaml.safe_dump(fast_spec, sort_keys=False), encoding="utf-8")
+    artifact = runner.run_single(fast_path, profile="web_preview")
+    assert artifact.audit.passed
+    assert "statphys.dp_stationary_density" in artifact.observables
+    assert "statphys.dp_decay_exponent" in artifact.observables
+    assert "statphys.dp_survival_prob" in artifact.observables
+
+
+def test_landauer_erasure_probe_exported_yaml_is_schema_valid_and_runnable(
+    tmp_path: Path,
+) -> None:
+    landauer_html = (WEB_DIR / "landauer_erasure.html").read_text(encoding="utf-8")
+    assert not re.search(r'<script[^>]+src="https?://', landauer_html)
+    assert not re.search(r'<link[^>]+href="https?://', landauer_html)
+    assert 'href="hub.html"' in landauer_html
+    assert 'href="landauer_erasure.html"' in landauer_html
+
+    yaml_text = _extract_js_yaml_template(
+        landauer_html,
+        "buildLandauerErasureExperimentYAML",
+        {
+            "ebStr": "6.0",
+            "atStr": "4.0",
+            "ktStr": "1.00",
+            "tauStr": "12.0",
+        },
+    )
+    spec_path = tmp_path / "thermo_landauer_erasure_1d_experiment.yaml"
+    spec_path.write_text(yaml_text, encoding="utf-8")
+
+    runner = DefaultExperimentRunner(runs_dir=tmp_path / "runs")
+    spec = runner._load_and_validate(spec_path)
+    assert spec["solver"] == "thermo.landauer_erasure_1d"
+    assert spec["domain"] == "thermo"
+    assert spec["arxiv_doi"] == "10.1103/PhysRevLett.125.100602"
+    assert spec["figures"][0]["recipe"] == "landauer_erasure_1d_bound"
+    assert get_recipe(spec["figures"][0]["recipe"]).name == "landauer_erasure_1d_bound"
+
+    fast_spec = dict(spec)
+    fast_spec["compute_profiles"] = {
+        "web_preview": {
+            "n_steps": 240,
+            "n_trajectories": 400,
+        },
+        "paper_grade": spec["compute_profiles"]["paper_grade"],
+    }
+    fast_path = tmp_path / "fast_landauer.yaml"
+    fast_path.write_text(yaml.safe_dump(fast_spec, sort_keys=False), encoding="utf-8")
+    artifact = runner.run_single(fast_path, profile="web_preview")
+    assert artifact.audit.passed
+    assert "thermo.landauer_mean_work" in artifact.observables
+    assert "thermo.landauer_erasure_fidelity" in artifact.observables
+    assert "thermo.landauer_excess_dissipation" in artifact.observables
+
+
+def test_probe_hub_covers_all_twenty_one_probes_and_metadata() -> None:
     registered_solvers = set(DefaultExperimentRunner()._solvers.keys())
 
     hub_path = WEB_DIR / "hub.html"
@@ -881,18 +1029,21 @@ def test_probe_hub_covers_all_eighteen_probes_and_metadata() -> None:
         ("chern_insulator.html", "quantum.chern_insulator_2d", "chern_insulator_2d_topology"),
         ("floquet_lindblad.html", "quantum.floquet_lindblad_1d", "floquet_lindblad_1d_ness"),
         ("anderson_mbl.html", "quantum.anderson_mbl_1d", "anderson_mbl_1d_statistics"),
+        ("kitaev_chain.html", "quantum.kitaev_chain_1d", "kitaev_chain_1d_majorana"),
         ("ising.html", "statphys.ising_2d_mc", "ising_2d_order_parameter"),
         ("swendsen_wang.html", "statphys.swendsen_wang_2d", "swendsen_wang_2d_cluster_dynamics"),
         ("wang_landau.html", "statphys.wang_landau_ising_2d", "wang_landau_2d_dos"),
         ("spin_glass_pt.html", "statphys.spin_glass_2d_pt", "spin_glass_2d_pt_overlap"),
         ("tasep.html", "statphys.tasep_1d", "tasep_1d_phase_diagram"),
         ("kpz_growth.html", "statphys.kpz_1d_growth", "kpz_1d_family_vicsek"),
+        ("directed_percolation.html", "statphys.directed_percolation_1d", "directed_percolation_1d_scaling"),
         ("tur_ring.html", "thermo.tur_ring_1d", "tur_ring_1d_precision_bound"),
         ("stochastic_resetting.html", "thermo.stochastic_resetting_1d", "stochastic_resetting_1d_mfpt"),
         ("abp_mips.html", "thermo.abp_mips_2d", "abp_mips_2d_phase"),
         ("maxwell_demon.html", "thermo.maxwell_demon_1d", "maxwell_demon_1d_info_engine"),
         ("brownian_heat_engine.html", "thermo.brownian_heat_engine_1d", "brownian_heat_engine_tradeoff"),
         ("kuramoto_sync.html", "thermo.kuramoto_noise_1d", "kuramoto_noise_synchronization"),
+        ("landauer_erasure.html", "thermo.landauer_erasure_1d", "landauer_erasure_1d_bound"),
     ]
     for filename, solver_id, recipe_name in expected_probes:
         assert f'href="{filename}"' in html, f"hub.html missing href to {filename}"
@@ -905,6 +1056,6 @@ def test_probe_hub_covers_all_eighteen_probes_and_metadata() -> None:
     for domain in ("all", "quantum", "statphys", "thermo"):
         assert f'data-domain="{domain}"' in html
     cli_paths = re.findall(r'data-cli="phasebench run (reproductions/[^"]+)"', html)
-    assert len(cli_paths) == 18, f"Expected 18 CLI paths in hub.html, found {len(cli_paths)}"
+    assert len(cli_paths) == 21, f"Expected 21 CLI paths in hub.html, found {len(cli_paths)}"
     for rel_spec in cli_paths:
         assert (REPO_ROOT / rel_spec).is_file(), f"Missing reproduction spec referenced by hub: {rel_spec}"
